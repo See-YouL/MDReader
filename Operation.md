@@ -12,6 +12,28 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-15 20:07:00 (UTC+8)
+- **日期时间**：2026-12-15 20:07:00 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/package.json`、`Project/package-lock.json`、`Project/tsconfig.json`、`Project/tsconfig.node.json`、`Project/vite.config.ts`、`Project/index.html`、`Project/.gitignore`
+  - 新增 `Project/src/main.tsx`、`Project/src/vite-env.d.ts`、`Project/src/app/App.tsx`、`Project/src/app/WorkbenchShell.tsx`
+  - 新增 `Project/src/core/platform/ipc.ts`、`Project/src/stores/workbenchStore.ts`
+  - 新增 `Project/src/styles/tokens.css`、`Project/src/styles/workbench.css`
+  - 新增 `Project/src/features/explorer/ExplorerPanel.tsx`、`Project/src/features/search/SearchPanel.tsx`、`Project/src/features/git/GitPanel.tsx`、`Project/src/features/marketplace/MarketplacePanel.tsx`
+  - 新增 `Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/build.rs`、`Project/src-tauri/tauri.conf.json`、`Project/src-tauri/capabilities/default.json`、`Project/src-tauri/icons/`（多平台应用图标）
+  - 新增 `Project/src-tauri/src/main.rs`、`Project/src-tauri/src/lib.rs`、`Project/src-tauri/src/commands/mod.rs`、`Project/src-tauri/src/commands/system.rs`
+  - 修改 `README.md`
+  - 修改 `AGENTS.md`
+  - 修改 `Operation.md`
+- **修改文件的作用**：
+  - `Project/` 前端与 Tauri 2 配置文件及图标：初始化 M0 阶段 Tauri 2 + React 19 + TypeScript + Vite + Zustand 桌面工程，完成 npm 与 Cargo 依赖安装以及全套应用图标生成。
+  - `Project/src/` 前端工作台代码：搭建类 VS Code 左侧活动栏（资源管理器、搜索与替换、Git 版本管理、插件市场）、可拖拽调宽与 `Ctrl+B` 一键折叠侧边栏、主标签内容区、底部状态栏、WCAG Light / WCAG Dark 基础 CSS Design Tokens 以及前端强类型 IPC 封装层。
+  - `Project/src-tauri/src/` Rust 后端代码：搭建 Tauri 2 桌面运行时与 `ping_backend` / `get_runtime_info` IPC 测试命令及单元测试，完成前后端通信验收与 `tauri dev` 桌面窗口启动验证。
+  - `README.md` 与 `AGENTS.md`：同步更新工程目录结构，纳入 `Project/` 下初始化的前后端源码及配置文件清单。
+  - `Operation.md`：在操作日志顶部追加本次 M0 里程碑实施记录。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-15 16:12:05 (UTC+8)
 - **日期时间**：2026-12-15 16:12:05 (UTC+8)
 - **修改的文件**：

@@ -1,0 +1,468 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  background-color: var(--mdr-ui-bg);
+  color: var(--mdr-ui-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Workbench Root Grid */
+.mdr-workbench {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--mdr-ui-bg);
+  color: var(--mdr-ui-fg);
+}
+
+.mdr-workbench.is-resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.mdr-workbench-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Activity Bar */
+.mdr-activity-bar {
+  width: 48px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--mdr-ui-activity-bg);
+  border-right: 1px solid var(--mdr-ui-border);
+  padding: 6px 0;
+  user-select: none;
+}
+
+.mdr-activity-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.mdr-activity-btn {
+  position: relative;
+  width: 48px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--mdr-ui-activity-fg);
+  cursor: pointer;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.mdr-activity-btn:hover {
+  color: var(--mdr-ui-fg);
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-activity-btn:focus-visible {
+  outline: 2px solid var(--mdr-ui-focus);
+  outline-offset: -2px;
+}
+
+.mdr-activity-btn.is-active {
+  color: var(--mdr-ui-activity-fg-active);
+}
+
+.mdr-activity-btn.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2.5px;
+  border-radius: 0 2px 2px 0;
+  background: var(--mdr-ui-activity-indicator);
+}
+
+/* Side Bar */
+.mdr-sidebar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--mdr-ui-sidebar-bg);
+  border-right: 1px solid var(--mdr-ui-border);
+  overflow: hidden;
+}
+
+.mdr-sidebar-header {
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--mdr-ui-border);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mdr-ui-sidebar-header-fg);
+  user-select: none;
+}
+
+.mdr-sidebar-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.mdr-icon-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mdr-ui-fg-muted);
+  cursor: pointer;
+}
+
+.mdr-icon-btn:hover {
+  background: var(--mdr-ui-surface-hover);
+  color: var(--mdr-ui-fg);
+}
+
+/* Resize Handle */
+.mdr-sash {
+  width: 4px;
+  margin-left: -2px;
+  margin-right: -2px;
+  z-index: 10;
+  cursor: col-resize;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.mdr-sash:hover,
+.mdr-sash.is-dragging {
+  background: var(--mdr-ui-focus);
+}
+
+/* Sidebar Panel Skeleton Cards */
+.mdr-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mdr-panel-hint {
+  margin: 0;
+  color: var(--mdr-ui-fg-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.mdr-panel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--mdr-ui-surface-hover);
+  color: var(--mdr-ui-fg);
+}
+
+.mdr-panel-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mdr-panel-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--mdr-ui-bg);
+  border: 1px solid var(--mdr-ui-border);
+  font-size: 12px;
+}
+
+/* Main Editor / Tab Area */
+.mdr-main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--mdr-doc-bg);
+}
+
+.mdr-tabbar {
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  background: var(--mdr-ui-tabbar-bg);
+  border-bottom: 1px solid var(--mdr-ui-border);
+  user-select: none;
+}
+
+.mdr-tabs {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+}
+
+.mdr-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  color: var(--mdr-ui-tab-inactive-fg);
+  border-right: 1px solid var(--mdr-ui-border);
+  background: transparent;
+}
+
+.mdr-tab.is-active {
+  background: var(--mdr-ui-tab-active-bg);
+  color: var(--mdr-ui-tab-active-fg);
+  font-weight: 500;
+  box-shadow: inset 0 2px 0 var(--mdr-ui-accent);
+}
+
+.mdr-tabbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.mdr-content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 36px;
+}
+
+/* M0 Welcome & IPC Verification View */
+.mdr-welcome {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mdr-welcome-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mdr-welcome-hero h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.mdr-welcome-hero p {
+  margin: 0;
+  color: var(--mdr-ui-fg-muted);
+  font-size: 13.5px;
+}
+
+.mdr-card {
+  background: var(--mdr-ui-surface);
+  border: 1px solid var(--mdr-ui-border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mdr-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mdr-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mdr-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: none;
+  background: var(--mdr-ui-accent);
+  color: var(--mdr-ui-accent-fg);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mdr-btn-primary:hover:not(:disabled) {
+  background: var(--mdr-ui-accent-hover);
+}
+
+.mdr-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.mdr-ipc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.mdr-kv {
+  background: var(--mdr-ui-bg);
+  border: 1px solid var(--mdr-ui-border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mdr-kv-label {
+  font-size: 11px;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-kv-value {
+  font-size: 13px;
+  font-weight: 600;
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+.mdr-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+.mdr-status-pill.is-ok {
+  background: var(--mdr-ui-success-bg);
+  color: var(--mdr-ui-success);
+}
+
+.mdr-status-pill.is-error {
+  background: var(--mdr-ui-danger-bg);
+  color: var(--mdr-ui-danger);
+}
+
+.mdr-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.mdr-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--mdr-ui-bg);
+  border: 1px solid var(--mdr-ui-border);
+  font-size: 12px;
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  border-radius: 4px;
+  background: var(--mdr-ui-surface);
+  border: 1px solid var(--mdr-ui-border);
+}
+
+/* Status Bar */
+.mdr-statusbar {
+  height: 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  background: var(--mdr-ui-statusbar-bg);
+  color: var(--mdr-ui-statusbar-fg);
+  font-size: 11.5px;
+  user-select: none;
+}
+
+.mdr-statusbar-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mdr-statusbar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 0 4px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.mdr-statusbar-item:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
