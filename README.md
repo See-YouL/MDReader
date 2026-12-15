@@ -16,13 +16,15 @@ MDReader/
 │   │   │   ├── App.tsx                         # 根组件
 │   │   │   └── WorkbenchShell.tsx              # 类 VS Code 工作台、单实例/拖拽监听与主题调度
 │   │   ├── components/                         # 通用与主内容区组件
-│   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换）
-│   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、同步滚动与冲突提示条
+│   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换 / Git 放弃）
+│   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、同步滚动、PDF 导出与冲突提示条
 │   │   │   ├── FindReplaceBar.tsx              # 当前文档内查找与替换浮条（Ctrl+F / Ctrl+H）
+│   │   │   ├── GitDiffView.tsx                 # 基于 @codemirror/merge 的并排/行内 Git Diff 对比视图
 │   │   │   ├── MarkdownEditorPane.tsx          # CodeMirror 6 源码编辑面板（独立状态与行定位）
 │   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、大纲滚动联动与内链跳转
+│   │   │   ├── PdfExportModal.tsx              # 原生矢量 PDF 导出配置弹窗与打印就绪管线
 │   │   │   ├── SettingsView.tsx                # 主题切换模式、定时调度与首选主题设置页
-│   │   │   └── TabBar.tsx                      # 多标签页栏（中键关闭、未保存标记、右键菜单）
+│   │   │   └── TabBar.tsx                      # 多标签页栏（支持 markdown / diff / settings 标签）
 │   │   ├── core/                               # 核心抽象层
 │   │   │   ├── editor/                         # CodeMirror 6 编辑器核心适配
 │   │   │   │   ├── codemirrorTheme.ts          # 从当前 VS Code 主题 JSON 动态生成编辑器配色
@@ -33,7 +35,7 @@ MDReader/
 │   │   │   │   ├── renderer.ts                 # markdown-it + GFM + KaTeX + DOMPurify 渲染管线
 │   │   │   │   └── shikiHighlighter.ts         # Shiki 离线代码高亮（消费当前 VS Code 主题 JSON）
 │   │   │   ├── platform/                       # 跨平台桥接封装
-│   │   │   │   └── ipc.ts                      # Tauri IPC、对话框、全局搜索、文件监听与拖拽封装
+│   │   │   │   └── ipc.ts                      # Tauri IPC、Git、PDF 导出、全局搜索与文件监听封装
 │   │   │   └── theme/                          # 主题引擎与 VS Code 主题兼容适配
 │   │   │       ├── builtins/                   # 内置标准 VS Code 主题 JSON
 │   │   │       │   ├── wcag-dark.json          # 内置 WCAG Dark 主题定义
@@ -45,20 +47,22 @@ MDReader/
 │   │   │   ├── explorer/                       # 资源管理器模块
 │   │   │   │   └── ExplorerPanel.tsx           # 已打开文档、工作区目录树 CRUD 与底部大纲 Outline
 │   │   │   ├── git/                            # Git 版本管理模块
-│   │   │   │   └── GitPanel.tsx                # Git 版本管理骨架面板（M4 实现）
+│   │   │   │   └── GitPanel.tsx                # Git 仓库状态、变更分组、暂存/提交、分支、Pull/Push 与历史
 │   │   │   ├── marketplace/                    # 插件市场模块
 │   │   │   │   └── MarketplacePanel.tsx        # 插件市场骨架面板（M5 实现）
 │   │   │   └── search/                         # 搜索与替换模块
 │   │   │       └── SearchPanel.tsx             # 工作区全局搜索与批量替换面板（分组高亮与跳行）
 │   │   ├── stores/                             # Zustand 状态管理
+│   │   │   ├── gitStore.ts                     # Git 状态、角标计数、分支、提交历史与 Diff 调度状态
 │   │   │   ├── searchStore.ts                  # 全局搜索条件、分组结果与协同批量替换状态
 │   │   │   ├── settingsStore.ts                # 主题模式、首选主题与定时切换配置持久化
-│   │   │   ├── tabStore.ts                     # 多标签状态、三态视图、保存/另存为与热重载状态
+│   │   │   ├── tabStore.ts                     # 多标签状态（markdown/diff/settings）、保存与热重载
 │   │   │   ├── workbenchStore.ts               # 工作台面板、侧边栏宽/折叠与 IPC 诊断状态
 │   │   │   └── workspaceStore.ts               # 工作区根目录、目录树展开缓存与文件 CRUD
 │   │   ├── styles/                             # 样式与设计系统
+│   │   │   ├── print.css                       # PDF 导出专用 @media print 矢量排版样式
 │   │   │   ├── tokens.css                      # 基础回退 CSS Design Tokens
-│   │   │   └── workbench.css                   # 工作台、分屏编辑、全局搜索与离线阅读排版样式
+│   │   │   └── workbench.css                   # 工作台、分屏编辑、Git/Diff、搜索与阅读排版样式
 │   │   ├── types/                              # 前端补充类型声明
 │   │   │   └── markdown-it-plugins.d.ts        # markdown-it GFM 扩展插件类型声明
 │   │   ├── main.tsx                            # 前端渲染入口
@@ -73,11 +77,18 @@ MDReader/
 │   │   │   │   ├── mod.rs                      # 命令模块导出
 │   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
 │   │   │   │   └── window.rs                   # 原生窗口标题栏明暗主题同步命令
+│   │   │   ├── git/                            # Git CLI 安全封装模块
+│   │   │   │   └── mod.rs                      # 仓库状态、Diff 原文、Stage/Commit/Branch/Pull/Push 及单测
+│   │   │   ├── platform/                       # 分平台原生能力适配层
+│   │   │   │   ├── windows/                    # Windows 平台原生实现
+│   │   │   │   │   ├── mod.rs                  # Windows 平台模块导出
+│   │   │   │   │   └── pdf.rs                  # WebView2 ICoreWebView2_7::PrintToPdf 导出实现
+│   │   │   │   └── mod.rs                      # 跨平台 export_pdf 统一 IPC 入口
 │   │   │   ├── search/                         # 高速文本检索与批量替换模块
 │   │   │   │   └── mod.rs                      # ignore + grep-searcher 全局搜索/替换及单元测试
 │   │   │   ├── watcher/                        # 本地文件热重载监听模块
 │   │   │   │   └── mod.rs                      # notify 引用计数监听、防抖派发与自写入抑制
-│   │   │   ├── lib.rs                          # Tauri 初始化、单实例插件、文件监听与 IPC 注册
+│   │   │   ├── lib.rs                          # Tauri 初始化、单实例、文件监听、Git/PDF 等 IPC 注册
 │   │   │   └── main.rs                         # 桌面端可执行入口
 │   │   ├── build.rs                            # Tauri 构建脚本
 │   │   ├── Cargo.lock                          # Rust 依赖版本锁文件

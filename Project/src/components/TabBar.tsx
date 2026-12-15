@@ -3,6 +3,7 @@ import {
   FilePlus2,
   FileText,
   FolderOpen,
+  GitCompare,
   PanelLeftOpen,
   Settings,
   X,
@@ -109,6 +110,8 @@ export function TabBar({
             >
               {tab.kind === "settings" ? (
                 <Settings size={13} className="mdr-tab-icon" />
+              ) : tab.kind === "diff" ? (
+                <GitCompare size={13} className="mdr-tab-icon" />
               ) : (
                 <FileText size={13} className="mdr-tab-icon" />
               )}

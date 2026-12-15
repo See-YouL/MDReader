@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
+import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 
 export interface PingResponse {
   reply: string;
@@ -103,6 +103,59 @@ export interface WorkspaceReplaceResponse {
 export interface FileChangedEventPayload {
   path: string;
   normalizedKey: string;
+}
+
+export interface GitChangeItem {
+  path: string;
+  originalPath: string | null;
+  statusCode: string;
+  staged: boolean;
+  untracked: boolean;
+}
+
+export interface GitStatusResponse {
+  gitInstalled: boolean;
+  gitVersion: string | null;
+  isRepo: boolean;
+  repoRoot: string | null;
+  branch: string | null;
+  ahead: number;
+  behind: number;
+  staged: GitChangeItem[];
+  changes: GitChangeItem[];
+  untracked: GitChangeItem[];
+  totalCount: number;
+}
+
+export interface GitDiffContents {
+  relativePath: string;
+  staged: boolean;
+  original: string;
+  modified: string;
+  originalLabel: string;
+  modifiedLabel: string;
+}
+
+export interface GitBranchItem {
+  name: string;
+  isCurrent: boolean;
+}
+
+export interface GitCommitLogItem {
+  hash: string;
+  shortHash: string;
+  author: string;
+  relativeTime: string;
+  subject: string;
+}
+
+export interface PdfExportOptions {
+  outputPath: string;
+  paperSize: "a4" | "letter";
+  landscape: boolean;
+  marginMm: number;
+  printBackground: boolean;
+  displayHeaderFooter: boolean;
 }
 
 export function isTauriRuntime(): boolean {
@@ -276,6 +329,120 @@ export async function openExternalUrl(url: string): Promise<void> {
 export async function revealInFileManager(path: string): Promise<void> {
   if (!isTauriRuntime()) return;
   await revealItemInDir(path);
+}
+
+export async function openLocalPath(path: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await openPath(path);
+}
+
+export async function pickSavePdfPath(defaultName?: string): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  const baseName = (defaultName || "document")
+    .replace(/\.(md|markdown|mdx|mdown|mkd)$/i, "");
+  const selected = await saveDialog({
+    title: "导出 PDF 文件",
+    defaultPath: `${baseName}.pdf`,
+    filters: [{ name: "PDF 文档", extensions: ["pdf"] }],
+  });
+  return selected ?? null;
+}
+
+export async function exportDocumentPdf(
+  options: PdfExportOptions
+): Promise<string> {
+  if (!isTauriRuntime()) {
+    throw new Error("当前未运行在 Tauri 桌面运行时环境中");
+  }
+  return invoke<string>("export_pdf", { options });
+}
+
+export async function gitGetStatus(
+  workspacePath: string
+): Promise<GitStatusResponse> {
+  return invoke<GitStatusResponse>("git_get_status", { workspacePath });
+}
+
+export async function gitGetFileDiffContents(
+  repoRoot: string,
+  relativePath: string,
+  staged: boolean
+): Promise<GitDiffContents> {
+  return invoke<GitDiffContents>("git_get_file_diff_contents", {
+    repoRoot,
+    relativePath,
+    staged,
+  });
+}
+
+export async function gitStageFiles(
+  repoRoot: string,
+  paths: string[]
+): Promise<void> {
+  return invoke<void>("git_stage_files", { repoRoot, paths });
+}
+
+export async function gitStageAll(repoRoot: string): Promise<void> {
+  return invoke<void>("git_stage_all", { repoRoot });
+}
+
+export async function gitUnstageFiles(
+  repoRoot: string,
+  paths: string[]
+): Promise<void> {
+  return invoke<void>("git_unstage_files", { repoRoot, paths });
+}
+
+export async function gitUnstageAll(repoRoot: string): Promise<void> {
+  return invoke<void>("git_unstage_all", { repoRoot });
+}
+
+export async function gitDiscardChanges(
+  repoRoot: string,
+  relativePath: string,
+  isUntracked: boolean
+): Promise<void> {
+  return invoke<void>("git_discard_changes", {
+    repoRoot,
+    relativePath,
+    isUntracked,
+  });
+}
+
+export async function gitCommit(
+  repoRoot: string,
+  message: string
+): Promise<string> {
+  return invoke<string>("git_commit", { repoRoot, message });
+}
+
+export async function gitListBranches(
+  repoRoot: string
+): Promise<GitBranchItem[]> {
+  return invoke<GitBranchItem[]>("git_list_branches", { repoRoot });
+}
+
+export async function gitCheckoutBranch(
+  repoRoot: string,
+  branch: string,
+  createNew: boolean
+): Promise<void> {
+  return invoke<void>("git_checkout_branch", { repoRoot, branch, createNew });
+}
+
+export async function gitPull(repoRoot: string): Promise<string> {
+  return invoke<string>("git_pull", { repoRoot });
+}
+
+export async function gitPush(repoRoot: string): Promise<string> {
+  return invoke<string>("git_push", { repoRoot });
+}
+
+export async function gitGetLog(
+  repoRoot: string,
+  limit = 20
+): Promise<GitCommitLogItem[]> {
+  return invoke<GitCommitLogItem[]>("git_get_log", { repoRoot, limit });
 }
 
 export async function listenOpenPaths(

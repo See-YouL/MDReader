@@ -1,0 +1,98 @@
+/* Dedicated @media print stylesheet for crisp vector PDF export via WebView2 PrintToPdf */
+
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body,
+  #root,
+  .mdr-workbench,
+  .mdr-workbench-body,
+  .mdr-main-area,
+  .mdr-doc-workspace,
+  .mdr-doc-panes,
+  .mdr-split-pane,
+  .mdr-content-scroll,
+  .mdr-reader-scroll {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+  }
+
+  /* Hide workbench chrome, editor pane, toolbar, findbar, modals, and status bar */
+  .mdr-activity-bar,
+  .mdr-sidebar,
+  .mdr-sash,
+  .mdr-tabbar,
+  .mdr-doc-toolbar,
+  .mdr-conflict-banner,
+  .mdr-banner-error,
+  .mdr-findbar,
+  .mdr-statusbar,
+  .mdr-editor-host,
+  .mdr-split-sash,
+  .mdr-code-copy-btn,
+  .mdr-no-print,
+  .mdr-modal-backdrop {
+    display: none !important;
+  }
+
+  .mdr-reader-scroll {
+    padding: 0 !important;
+  }
+
+  .mdr-markdown-body {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    font-size: 13.5px !important;
+    line-height: 1.65 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .mdr-markdown-body h1,
+  .mdr-markdown-body h2,
+  .mdr-markdown-body h3,
+  .mdr-markdown-body h4,
+  .mdr-markdown-body h5,
+  .mdr-markdown-body h6 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .mdr-markdown-body pre,
+  .mdr-markdown-body blockquote,
+  .mdr-markdown-body table,
+  .mdr-markdown-body img,
+  .mdr-code-block,
+  .mdr-math-block,
+  .mdr-mermaid-card,
+  .mdr-mermaid-svg {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .mdr-code-body pre,
+  .mdr-code-body pre.shiki {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-x: visible !important;
+  }
+
+  .mdr-mermaid-svg svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  .mdr-markdown-body table {
+    width: 100% !important;
+    table-layout: auto !important;
+  }
+}

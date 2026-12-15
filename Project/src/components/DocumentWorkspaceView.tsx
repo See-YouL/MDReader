@@ -4,6 +4,7 @@ import {
   BookOpen,
   Code2,
   Columns2,
+  FileDown,
   RefreshCw,
   Save,
   SaveAll,
@@ -22,6 +23,7 @@ import {
   MarkdownReaderView,
   type MarkdownReaderHandle,
 } from "./MarkdownReaderView";
+import { PdfExportModal } from "./PdfExportModal";
 
 export const OPEN_DOC_FIND_EVENT = "mdreader:open-doc-find";
 
@@ -61,6 +63,7 @@ export function DocumentWorkspaceView({
 
   const [splitRatio, setSplitRatio] = useState(0.5);
   const [draggingSplit, setDraggingSplit] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
 
   const [findState, setFindState] = useState<FindReplaceState>({
     open: false,
@@ -315,6 +318,15 @@ export function DocumentWorkspaceView({
           <button
             type="button"
             className="mdr-toolbar-btn"
+            title="导出为原生矢量 PDF"
+            onClick={() => setPdfModalOpen(true)}
+          >
+            <FileDown size={13} />
+            <span>导出 PDF</span>
+          </button>
+          <button
+            type="button"
+            className="mdr-toolbar-btn"
             title="另存为 (Ctrl+Shift+S)"
             onClick={() => void onSaveAs(tab.id)}
           >
@@ -432,6 +444,22 @@ export function DocumentWorkspaceView({
           </>
         )}
       </div>
+
+      <PdfExportModal
+        open={pdfModalOpen}
+        documentTitle={tab.title}
+        onBeforeExportPrepare={async () => {
+          onSyncPreview(tab.id, tab.content);
+          const prevMode = tab.viewMode;
+          if (prevMode === "source") {
+            onSetViewMode(tab.id, "read");
+            await new Promise((r) => window.setTimeout(r, 120));
+            return () => onSetViewMode(tab.id, prevMode);
+          }
+          return () => {};
+        }}
+        onClose={() => setPdfModalOpen(false)}
+      />
     </div>
   );
 }

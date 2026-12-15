@@ -26,6 +26,11 @@ grep-searcher = "0.1"
 grep-regex = "0.1"
 regex = "1"
 notify = "8"
+tokio = { version = "1", features = ["sync"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"

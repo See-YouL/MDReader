@@ -1,4 +1,6 @@
 pub mod commands;
+pub mod git;
+pub mod platform;
 pub mod search;
 pub mod watcher;
 
@@ -58,6 +60,20 @@ pub fn run() {
             search::replace_in_workspace,
             watcher::watch_file,
             watcher::unwatch_file,
+            git::git_get_status,
+            git::git_get_file_diff_contents,
+            git::git_stage_files,
+            git::git_stage_all,
+            git::git_unstage_files,
+            git::git_unstage_all,
+            git::git_discard_changes,
+            git::git_commit,
+            git::git_list_branches,
+            git::git_checkout_branch,
+            git::git_pull,
+            git::git_push,
+            git::git_get_log,
+            platform::export_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("error while running MDReader Tauri application");

@@ -4,6 +4,7 @@ import "katex/dist/katex.min.css";
 import App from "./app/App";
 import "./styles/tokens.css";
 import "./styles/workbench.css";
+import "./styles/print.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

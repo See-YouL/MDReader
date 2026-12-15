@@ -21,6 +21,7 @@ import {
   DocumentWorkspaceView,
   OPEN_DOC_FIND_EVENT,
 } from "../components/DocumentWorkspaceView";
+import { GitDiffView } from "../components/GitDiffView";
 import { SettingsView } from "../components/SettingsView";
 import { TabBar } from "../components/TabBar";
 import {
@@ -42,6 +43,7 @@ import { ExplorerPanel } from "../features/explorer/ExplorerPanel";
 import { GitPanel } from "../features/git/GitPanel";
 import { MarketplacePanel } from "../features/marketplace/MarketplacePanel";
 import { SearchPanel } from "../features/search/SearchPanel";
+import { useGitStore } from "../stores/gitStore";
 import { useSearchStore } from "../stores/searchStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { type TabItem, useTabStore } from "../stores/tabStore";
@@ -115,7 +117,10 @@ export function WorkbenchShell() {
     clearError: clearTabError,
   } = useTabStore();
 
-  const { openWorkspace, restoreLastWorkspace } = useWorkspaceStore();
+  const { rootPath: workspaceRoot, openWorkspace, restoreLastWorkspace } =
+    useWorkspaceStore();
+  const gitStatus = useGitStore((s) => s.status);
+  const refreshGit = useGitStore((s) => s.refresh);
 
   const [isDraggingSash, setIsDraggingSash] = useState(false);
   const [pendingCloseTab, setPendingCloseTab] = useState<TabItem | null>(null);
@@ -155,7 +160,7 @@ export function WorkbenchShell() {
     try {
       const [info, ping] = await Promise.all([
         getRuntimeInfo(),
-        pingBackend("M3 editor & search ready"),
+        pingBackend("M4 Git & PDF export ready"),
       ]);
       setRuntimeInfo(info);
       setLastPing(ping);
@@ -202,6 +207,16 @@ export function WorkbenchShell() {
       unlistenChanged?.();
     };
   }, [handleExternalFileChanged, handleIncomingPaths]);
+
+  // Keep Git status badge synced when workspace changes or window regains focus
+  useEffect(() => {
+    void refreshGit();
+    const onFocus = () => {
+      void refreshGit();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [workspaceRoot, refreshGit]);
 
   // Theme engine lifecycle
   useEffect(() => {
@@ -512,6 +527,10 @@ export function WorkbenchShell() {
             {ACTIVITY_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = sidebarVisible && activeView === item.id;
+              const gitBadge =
+                item.id === "git" && gitStatus?.isRepo && gitStatus.totalCount > 0
+                  ? gitStatus.totalCount
+                  : 0;
               return (
                 <button
                   key={item.id}
@@ -523,6 +542,11 @@ export function WorkbenchShell() {
                   onClick={() => selectActivityView(item.id)}
                 >
                   <Icon size={20} strokeWidth={1.8} />
+                  {gitBadge > 0 && (
+                    <span className="mdr-activity-badge" aria-label={`${gitBadge} 处变更`}>
+                      {gitBadge > 99 ? "99+" : gitBadge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -582,7 +606,9 @@ export function WorkbenchShell() {
               </div>
               <div
                 className={
-                  activeView === "explorer" || activeView === "search"
+                  activeView === "explorer" ||
+                  activeView === "search" ||
+                  activeView === "git"
                     ? "mdr-sidebar-content is-flush"
                     : "mdr-sidebar-content"
                 }
@@ -634,13 +660,29 @@ export function WorkbenchShell() {
               onSetViewMode={setTabViewMode}
               onContentChange={updateTabContentFromEditor}
               onSyncPreview={syncTabRenderedPreview}
-              onSave={saveTab}
-              onSaveAs={saveTabAs}
+              onSave={async (id) => {
+                const ok = await saveTab(id);
+                if (ok) void refreshGit();
+                return ok;
+              }}
+              onSaveAs={async (id) => {
+                const ok = await saveTabAs(id);
+                if (ok) void refreshGit();
+                return ok;
+              }}
               onReloadFromDisk={reloadTabFromDisk}
               onDismissConflict={dismissExternalConflict}
               onUpdateScroll={updateTabScroll}
               onOpenRelativeMarkdown={(resolvedPath) => {
                 void openFileTab(resolvedPath);
+              }}
+            />
+          ) : activeTab?.kind === "diff" && activeTab.diffData ? (
+            <GitDiffView
+              diffData={activeTab.diffData}
+              contentVersion={activeTab.contentVersion}
+              onOpenOriginalFile={(fullPath) => {
+                void openFileTab(fullPath);
               }}
             />
           ) : activeTab?.kind === "settings" ? (
@@ -799,6 +841,17 @@ export function WorkbenchShell() {
           >
             <span>侧边栏：{sidebarVisible ? `${sidebarWidth}px` : "已折叠"}</span>
           </button>
+          {gitStatus?.isRepo && gitStatus.branch && (
+            <button
+              type="button"
+              className="mdr-statusbar-item"
+              onClick={() => selectActivityView("git")}
+              title="打开 Git 版本管理面板 (Ctrl+Shift+G)"
+            >
+              <GitBranch size={12} />
+              <span>{gitStatus.branch}</span>
+            </button>
+          )}
           <span className="mdr-statusbar-item">标签：{tabs.length}</span>
           {activeTab?.kind === "markdown" && (
             <>
@@ -831,7 +884,7 @@ export function WorkbenchShell() {
           <span className="mdr-statusbar-item">
             {isTauriRuntime() ? "Tauri 2" : "Web Preview"}
           </span>
-          <span className="mdr-statusbar-item">M3 · v0.1.0</span>
+          <span className="mdr-statusbar-item">M4 · v0.1.0</span>
         </div>
       </footer>
 

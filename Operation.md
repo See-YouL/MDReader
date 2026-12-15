@@ -12,6 +12,24 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-15 21:29:36 (UTC+8)
+- **日期时间**：2026-12-15 21:29:36 (UTC+8)
+- **修改的文件**：
+  - 修改 `Project/package.json`、`Project/package-lock.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/capabilities/default.json`
+  - 新增 `Project/src-tauri/src/git/mod.rs`、`Project/src-tauri/src/platform/mod.rs`、`Project/src-tauri/src/platform/windows/mod.rs`、`Project/src-tauri/src/platform/windows/pdf.rs`
+  - 修改 `Project/src-tauri/src/lib.rs`
+  - 新增 `Project/src/stores/gitStore.ts`、`Project/src/components/GitDiffView.tsx`、`Project/src/components/PdfExportModal.tsx`、`Project/src/styles/print.css`
+  - 修改 `Project/src/core/platform/ipc.ts`、`Project/src/stores/tabStore.ts`、`Project/src/features/git/GitPanel.tsx`、`Project/src/components/DocumentWorkspaceView.tsx`、`Project/src/components/TabBar.tsx`、`Project/src/app/WorkbenchShell.tsx`、`Project/src/main.tsx`、`Project/src/styles/workbench.css`
+  - 修改 `README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - `Project/src-tauri/src/git/mod.rs`：安全封装本机 `git` CLI（隐藏 Windows 控制台窗口并开启 `core.quotepath=false` 支持中文路径），提供仓库检测、变更分组状态、Diff 两侧原文读取、暂存/取消暂存/放弃修改（未跟踪文件移入回收站）、Commit 提交、分支切换与新建、Pull/Push、提交历史查询及端到端单元测试。
+  - `Project/src-tauri/src/platform/`：建立跨平台 PDF 导出适配层，在 Windows 侧借助 WebView2 `ICoreWebView2_7::PrintToPdf` 与 `ICoreWebView2Environment6::CreatePrintSettings`（经 STA 回调 + `tokio::sync::oneshot`）原生导出高清矢量 PDF。
+  - `Project/src/stores/gitStore.ts`、`GitPanel.tsx`、`GitDiffView.tsx`：实现完整活动栏 Git 版本管理面板（含活动栏变更角标与底部状态栏分支显示）及基于 `@codemirror/merge` 的并排/行内 Diff 对比标签页。
+  - `Project/src/components/PdfExportModal.tsx`、`print.css`、`DocumentWorkspaceView.tsx`：实现原生 PDF 导出配置弹窗（纸张/方向/边距/背景色/页眉页脚/WCAG Light 浅色打印或跟随当前主题）、导出前异步 Mermaid/Shiki/图片就绪等待管线、专用 `@media print` 防截断样式及导出后直接打开/定位文件夹快捷入口。
+  - `README.md`、`AGENTS.md`、`Operation.md`：同步更新工程目录结构并在操作日志顶部追加本次 M4 里程碑实施记录。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-15 21:18:11 (UTC+8)
 - **日期时间**：2026-12-15 21:18:11 (UTC+8)
 - **修改的文件**：

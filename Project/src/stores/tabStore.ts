@@ -13,8 +13,18 @@ import {
   writeTextFile,
 } from "../core/platform/ipc";
 
-export type TabKind = "markdown" | "settings";
+export type TabKind = "markdown" | "diff" | "settings";
 export type DocumentViewMode = "read" | "split" | "source";
+
+export interface DiffTabData {
+  repoRoot: string;
+  relativePath: string;
+  staged: boolean;
+  original: string;
+  modified: string;
+  originalLabel: string;
+  modifiedLabel: string;
+}
 
 export interface PendingJumpTarget {
   line: number;
@@ -38,6 +48,7 @@ export interface TabItem {
   externalConflict: boolean;
   contentVersion: number;
   pendingJump: PendingJumpTarget | null;
+  diffData?: DiffTabData;
 }
 
 interface TabStoreState {
@@ -47,6 +58,7 @@ interface TabStoreState {
   untitledCounter: number;
 
   openFileTab: (path: string) => Promise<TabItem | null>;
+  openDiffTab: (diffData: DiffTabData) => void;
   createUntitledTab: () => TabItem;
   openSettingsTab: () => void;
   setActiveTab: (tabId: string) => void;
@@ -193,6 +205,52 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       set({ lastError: `无法打开文件：${message}` });
       return null;
     }
+  },
+
+  openDiffTab: (diffData) => {
+    const diffKey = `diff:${diffData.repoRoot}:${diffData.relativePath}:${diffData.staged ? "staged" : "working"}`.toLowerCase();
+    const fileName = diffData.relativePath.split("/").pop() ?? diffData.relativePath;
+    const title = `${fileName} (${diffData.staged ? "Staged Diff" : "Diff"})`;
+
+    const existing = get().tabs.find(
+      (t) => t.kind === "diff" && t.normalizedKey === diffKey
+    );
+    if (existing) {
+      set((state) => ({
+        tabs: state.tabs.map((t) =>
+          t.id === existing.id
+            ? { ...t, title, diffData, contentVersion: t.contentVersion + 1 }
+            : t
+        ),
+        activeTabId: existing.id,
+      }));
+      return;
+    }
+
+    const newTab: TabItem = {
+      id: makeTabId("diff"),
+      kind: "diff",
+      title,
+      filePath: `${diffData.repoRoot}/${diffData.relativePath}`,
+      normalizedKey: diffKey,
+      content: "",
+      savedContent: "",
+      html: "",
+      toc: [],
+      activeHeadingId: null,
+      scrollTop: 0,
+      isDirty: false,
+      viewMode: "read",
+      externalConflict: false,
+      contentVersion: 1,
+      pendingJump: null,
+      diffData,
+    };
+
+    set((state) => ({
+      tabs: [...state.tabs, newTab],
+      activeTabId: newTab.id,
+    }));
   },
 
   createUntitledTab: () => {
