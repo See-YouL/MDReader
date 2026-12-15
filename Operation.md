@@ -12,6 +12,23 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-15 16:05:49 (UTC+8)
+- **日期时间**：2026-12-15 16:05:49 (UTC+8)
+- **修改的文件**：
+  - 新增 `Plan/01-MDReader架构设计与开发计划.md`
+  - 新增 `Docs/01-Windows开发环境搭建手册.md`
+  - 修改 `README.md`
+  - 修改 `AGENTS.md`
+  - 修改 `Operation.md`
+- **修改文件的作用**：
+  - `Plan/01-MDReader架构设计与开发计划.md`：编写 MDReader 完整架构设计与分阶段开发计划（涵盖 Tauri 2 + React + TS、多标签页与单实例、CodeMirror 6 分屏编辑、KaTeX 公式、Mermaid 流程图、原生 PDF 导出、WCAG 明暗主题与系统/定时切换、类 VS Code 插件系统、跨平台预留及 Windows 安装包交付）。
+  - `Docs/01-Windows开发环境搭建手册.md`：编写针对本机环境的 Windows 本地开发环境安装、配置与一键验收手册（涵盖 PowerShell 执行策略、MSVC Build Tools、Rust 工具链与 WebView2 核验）。
+  - `README.md`：同步更新工程目录结构，补充新增的计划与手册文档条目。
+  - `AGENTS.md`：同步更新工程目录结构，保持与实际工程和 `README.md` 一致。
+  - `Operation.md`：在操作日志顶部追加本次文件新增与同步修改记录。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-15 15:49:13 (UTC+8)
 - **日期时间**：2026-12-15 15:49:13 (UTC+8)
 - **修改的文件**：
