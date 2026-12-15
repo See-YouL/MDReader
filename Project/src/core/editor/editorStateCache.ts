@@ -1,0 +1,110 @@
+import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+} from "@codemirror/commands";
+import { markdown } from "@codemirror/lang-markdown";
+import { bracketMatching, indentOnInput } from "@codemirror/language";
+import { search } from "@codemirror/search";
+import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import {
+  drawSelection,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers,
+  EditorView,
+} from "@codemirror/view";
+import type { RegisteredTheme } from "../theme/vscodeThemeAdapter";
+import { createCodeMirrorThemeExtension } from "./codemirrorTheme";
+
+export interface CachedEditorEntry {
+  state: EditorState;
+  themeCompartment: Compartment;
+  docVersion: number;
+}
+
+const editorStateCache = new Map<string, CachedEditorEntry>();
+
+export function getOrCreateEditorState(
+  tabId: string,
+  content: string,
+  docVersion: number,
+  theme: RegisteredTheme,
+  onDocChange: (nextContent: string) => void
+): CachedEditorEntry {
+  const existing = editorStateCache.get(tabId);
+  if (existing) {
+    // If content was externally reloaded or replaced while tab was unmounted, sync state
+    if (
+      existing.docVersion !== docVersion &&
+      existing.state.doc.toString() !== content
+    ) {
+      const tr = existing.state.update({
+        changes: { from: 0, to: existing.state.doc.length, insert: content },
+      });
+      existing.state = tr.state;
+      existing.docVersion = docVersion;
+    }
+    return existing;
+  }
+
+  const themeCompartment = new Compartment();
+
+  const extensions: Extension[] = [
+    lineNumbers(),
+    highlightActiveLineGutter(),
+    highlightActiveLine(),
+    drawSelection(),
+    history(),
+    indentOnInput(),
+    bracketMatching(),
+    closeBrackets(),
+    markdown(),
+    EditorView.lineWrapping,
+    search({ top: false }),
+    keymap.of([
+      ...closeBracketsKeymap,
+      ...historyKeymap,
+      ...defaultKeymap,
+      indentWithTab,
+    ]),
+    themeCompartment.of(createCodeMirrorThemeExtension(theme)),
+    EditorView.updateListener.of((update) => {
+      if (update.docChanged) {
+        onDocChange(update.state.doc.toString());
+      }
+    }),
+  ];
+
+  const state = EditorState.create({
+    doc: content,
+    extensions,
+  });
+
+  const entry: CachedEditorEntry = {
+    state,
+    themeCompartment,
+    docVersion,
+  };
+  editorStateCache.set(tabId, entry);
+  return entry;
+}
+
+export function saveEditorState(
+  tabId: string,
+  state: EditorState,
+  docVersion: number
+): void {
+  const existing = editorStateCache.get(tabId);
+  if (existing) {
+    existing.state = state;
+    existing.docVersion = docVersion;
+  }
+}
+
+export function clearEditorState(tabId: string): void {
+  editorStateCache.delete(tabId);
+}

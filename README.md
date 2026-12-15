@@ -16,18 +16,24 @@ MDReader/
 │   │   │   ├── App.tsx                         # 根组件
 │   │   │   └── WorkbenchShell.tsx              # 类 VS Code 工作台、单实例/拖拽监听与主题调度
 │   │   ├── components/                         # 通用与主内容区组件
-│   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站）
+│   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换）
+│   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、同步滚动与冲突提示条
+│   │   │   ├── FindReplaceBar.tsx              # 当前文档内查找与替换浮条（Ctrl+F / Ctrl+H）
+│   │   │   ├── MarkdownEditorPane.tsx          # CodeMirror 6 源码编辑面板（独立状态与行定位）
 │   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、大纲滚动联动与内链跳转
 │   │   │   ├── SettingsView.tsx                # 主题切换模式、定时调度与首选主题设置页
 │   │   │   └── TabBar.tsx                      # 多标签页栏（中键关闭、未保存标记、右键菜单）
 │   │   ├── core/                               # 核心抽象层
+│   │   │   ├── editor/                         # CodeMirror 6 编辑器核心适配
+│   │   │   │   ├── codemirrorTheme.ts          # 从当前 VS Code 主题 JSON 动态生成编辑器配色
+│   │   │   │   └── editorStateCache.ts         # 按标签隔离的 EditorState 撤销/重做栈缓存
 │   │   │   ├── markdown/                       # Markdown 全离线解析与扩展渲染
 │   │   │   │   ├── mathPlugin.ts               # KaTeX 离线数学公式插件（防金额 $ 误判）
 │   │   │   │   ├── mermaidRenderer.ts          # Mermaid 离线图表渲染、SVG 哈希缓存与语法容错
 │   │   │   │   ├── renderer.ts                 # markdown-it + GFM + KaTeX + DOMPurify 渲染管线
 │   │   │   │   └── shikiHighlighter.ts         # Shiki 离线代码高亮（消费当前 VS Code 主题 JSON）
 │   │   │   ├── platform/                       # 跨平台桥接封装
-│   │   │   │   └── ipc.ts                      # Tauri IPC、对话框、外链、单实例与拖拽封装
+│   │   │   │   └── ipc.ts                      # Tauri IPC、对话框、全局搜索、文件监听与拖拽封装
 │   │   │   └── theme/                          # 主题引擎与 VS Code 主题兼容适配
 │   │   │       ├── builtins/                   # 内置标准 VS Code 主题 JSON
 │   │   │       │   ├── wcag-dark.json          # 内置 WCAG Dark 主题定义
@@ -43,15 +49,16 @@ MDReader/
 │   │   │   ├── marketplace/                    # 插件市场模块
 │   │   │   │   └── MarketplacePanel.tsx        # 插件市场骨架面板（M5 实现）
 │   │   │   └── search/                         # 搜索与替换模块
-│   │   │       └── SearchPanel.tsx             # 搜索与替换骨架面板（M3 实现）
+│   │   │       └── SearchPanel.tsx             # 工作区全局搜索与批量替换面板（分组高亮与跳行）
 │   │   ├── stores/                             # Zustand 状态管理
+│   │   │   ├── searchStore.ts                  # 全局搜索条件、分组结果与协同批量替换状态
 │   │   │   ├── settingsStore.ts                # 主题模式、首选主题与定时切换配置持久化
-│   │   │   ├── tabStore.ts                     # 多标签状态、路径规范化去重与滚动/大纲状态
+│   │   │   ├── tabStore.ts                     # 多标签状态、三态视图、保存/另存为与热重载状态
 │   │   │   ├── workbenchStore.ts               # 工作台面板、侧边栏宽/折叠与 IPC 诊断状态
 │   │   │   └── workspaceStore.ts               # 工作区根目录、目录树展开缓存与文件 CRUD
 │   │   ├── styles/                             # 样式与设计系统
 │   │   │   ├── tokens.css                      # 基础回退 CSS Design Tokens
-│   │   │   └── workbench.css                   # 工作台、代码块/公式/图表阅读排版与弹窗样式
+│   │   │   └── workbench.css                   # 工作台、分屏编辑、全局搜索与离线阅读排版样式
 │   │   ├── types/                              # 前端补充类型声明
 │   │   │   └── markdown-it-plugins.d.ts        # markdown-it GFM 扩展插件类型声明
 │   │   ├── main.tsx                            # 前端渲染入口
@@ -66,7 +73,11 @@ MDReader/
 │   │   │   │   ├── mod.rs                      # 命令模块导出
 │   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
 │   │   │   │   └── window.rs                   # 原生窗口标题栏明暗主题同步命令
-│   │   │   ├── lib.rs                          # Tauri 初始化、单实例插件、启动参数与 IPC 注册
+│   │   │   ├── search/                         # 高速文本检索与批量替换模块
+│   │   │   │   └── mod.rs                      # ignore + grep-searcher 全局搜索/替换及单元测试
+│   │   │   ├── watcher/                        # 本地文件热重载监听模块
+│   │   │   │   └── mod.rs                      # notify 引用计数监听、防抖派发与自写入抑制
+│   │   │   ├── lib.rs                          # Tauri 初始化、单实例插件、文件监听与 IPC 注册
 │   │   │   └── main.rs                         # 桌面端可执行入口
 │   │   ├── build.rs                            # Tauri 构建脚本
 │   │   ├── Cargo.lock                          # Rust 依赖版本锁文件

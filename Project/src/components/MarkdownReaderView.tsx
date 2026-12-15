@@ -1,4 +1,12 @@
-import { forwardRef, memo, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  forwardRef,
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+} from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import DOMPurify from "dompurify";
 import { renderMermaidDiagram } from "../core/markdown/mermaidRenderer";
@@ -9,18 +17,31 @@ import {
   openExternalUrl,
   resolveRelativePath,
 } from "../core/platform/ipc";
+import { buildJsSearchRegex } from "../stores/searchStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import type { TabItem } from "../stores/tabStore";
 
 export const SCROLL_TO_HEADING_EVENT = "mdreader:scroll-to-heading";
 
+export interface MarkdownReaderHandle {
+  scrollToSourceLine: (lineZeroBased: number) => void;
+  highlightReadMatches: (
+    query: string,
+    opts: { caseSensitive: boolean; wholeWord: boolean; useRegex: boolean },
+    activeIndex: number
+  ) => { total: number; error: string | null };
+  clearReadHighlights: () => void;
+}
+
 interface MarkdownReaderViewProps {
   tab: TabItem;
+  showBreadcrumb?: boolean;
   onUpdateScroll: (
     tabId: string,
     scrollTop: number,
     activeHeadingId: string | null
   ) => void;
+  onPreviewTopLineChange?: (lineZeroBased: number) => void;
   onOpenRelativeMarkdown: (resolvedPath: string) => void;
 }
 
@@ -29,10 +50,6 @@ interface ArticleHostProps {
   onClick: (event: React.MouseEvent<HTMLElement>) => void;
 }
 
-/**
- * Memoized inner article host so scroll-spy state updates in parent never cause
- * React to reset DOM nodes enhanced by Shiki, Mermaid, or local image resolution.
- */
 const ArticleHost = memo(
   forwardRef<HTMLElement, ArticleHostProps>(function ArticleHost(
     { html, onClick },
@@ -57,14 +74,33 @@ function escapeHtml(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
-export function MarkdownReaderView({
-  tab,
-  onUpdateScroll,
-  onOpenRelativeMarkdown,
-}: MarkdownReaderViewProps) {
+function unwrapMarkHighlights(root: HTMLElement): void {
+  const marks = root.querySelectorAll("mark.mdr-find-hit");
+  for (const mark of marks) {
+    const parent = mark.parentNode;
+    if (!parent) continue;
+    parent.replaceChild(document.createTextNode(mark.textContent ?? ""), mark);
+    parent.normalize();
+  }
+}
+
+export const MarkdownReaderView = forwardRef<
+  MarkdownReaderHandle,
+  MarkdownReaderViewProps
+>(function MarkdownReaderView(
+  {
+    tab,
+    showBreadcrumb = true,
+    onUpdateScroll,
+    onPreviewTopLineChange,
+    onOpenRelativeMarkdown,
+  },
+  ref
+) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
   const rafRef = useRef<number | null>(null);
+  const suppressSyncReportUntilRef = useRef(0);
 
   const currentTheme = useSettingsStore((s) => s.appliedTheme.theme);
 
@@ -72,6 +108,7 @@ export function MarkdownReaderView({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    suppressSyncReportUntilRef.current = performance.now() + 180;
     el.scrollTop = tab.scrollTop;
   }, [tab.id]);
 
@@ -175,7 +212,7 @@ export function MarkdownReaderView({
           }
         }
       })();
-    }, 120);
+    }, 150);
 
     return () => {
       cancelled = true;
@@ -239,6 +276,143 @@ export function MarkdownReaderView({
     };
   }, []);
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToSourceLine: (lineZeroBased: number) => {
+        const container = containerRef.current;
+        const article = articleRef.current;
+        if (!container || !article) return;
+
+        const anchors = Array.from(
+          article.querySelectorAll<HTMLElement>("[data-source-line]")
+        );
+        if (anchors.length === 0) return;
+
+        let target: HTMLElement = anchors[0];
+        for (const el of anchors) {
+          const elLine = Number(el.getAttribute("data-source-line") ?? "0");
+          if (elLine <= lineZeroBased) {
+            target = el;
+          } else {
+            break;
+          }
+        }
+
+        const containerRect = container.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const desiredTop =
+          container.scrollTop + (targetRect.top - containerRect.top) - 16;
+
+        suppressSyncReportUntilRef.current = performance.now() + 180;
+        container.scrollTop = Math.max(0, desiredTop);
+      },
+
+      highlightReadMatches: (query, opts, activeIndex) => {
+        const article = articleRef.current;
+        if (!article) return { total: 0, error: null };
+        unwrapMarkHighlights(article);
+
+        if (!query) return { total: 0, error: null };
+
+        let re: RegExp;
+        try {
+          re = buildJsSearchRegex(
+            query,
+            opts.caseSensitive,
+            opts.wholeWord,
+            opts.useRegex
+          );
+        } catch (err) {
+          return {
+            total: 0,
+            error: err instanceof Error ? err.message : "无效正则",
+          };
+        }
+
+        const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, {
+          acceptNode: (node) => {
+            const parent = node.parentElement;
+            if (!parent) return NodeFilter.FILTER_REJECT;
+            if (
+              parent.closest(
+                "script, style, .katex, .mdr-mermaid-svg, .mdr-code-header"
+              )
+            ) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            if (!node.nodeValue || !node.nodeValue.trim()) {
+              return NodeFilter.FILTER_SKIP;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          },
+        });
+
+        const textNodes: Text[] = [];
+        let current = walker.nextNode();
+        while (current) {
+          textNodes.push(current as Text);
+          current = walker.nextNode();
+        }
+
+        const marks: HTMLElement[] = [];
+        for (const textNode of textNodes) {
+          const text = textNode.nodeValue ?? "";
+          re.lastIndex = 0;
+          let match = re.exec(text);
+          if (!match) continue;
+
+          const frag = document.createDocumentFragment();
+          let lastIdx = 0;
+
+          while (match) {
+            const matchedText = match[0];
+            if (matchedText.length === 0) {
+              re.lastIndex += 1;
+              match = re.exec(text);
+              continue;
+            }
+            if (match.index > lastIdx) {
+              frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+            }
+            const mark = document.createElement("mark");
+            mark.className = "mdr-find-hit";
+            mark.textContent = matchedText;
+            frag.appendChild(mark);
+            marks.push(mark);
+            lastIdx = match.index + matchedText.length;
+
+            if (marks.length >= 2000) break;
+            match = re.exec(text);
+          }
+
+          if (lastIdx < text.length) {
+            frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+          }
+          textNode.parentNode?.replaceChild(frag, textNode);
+          if (marks.length >= 2000) break;
+        }
+
+        if (marks.length > 0) {
+          const normalizedIndex =
+            ((activeIndex % marks.length) + marks.length) % marks.length;
+          const activeMark = marks[normalizedIndex];
+          activeMark.classList.add("is-current");
+          activeMark.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        return { total: marks.length, error: null };
+      },
+
+      clearReadHighlights: () => {
+        if (articleRef.current) {
+          unwrapMarkHighlights(articleRef.current);
+        }
+      },
+    }),
+    []
+  );
+
   const handleScroll = () => {
     if (rafRef.current !== null) return;
     rafRef.current = requestAnimationFrame(() => {
@@ -246,8 +420,8 @@ export function MarkdownReaderView({
       const container = containerRef.current;
       if (!container) return;
 
-      const headings = container.querySelectorAll<HTMLElement>("[data-heading-id]");
       const containerTop = container.getBoundingClientRect().top;
+      const headings = container.querySelectorAll<HTMLElement>("[data-heading-id]");
       let currentId: string | null = tab.toc[0]?.id ?? null;
 
       for (const h of headings) {
@@ -260,6 +434,24 @@ export function MarkdownReaderView({
       }
 
       onUpdateScroll(tab.id, container.scrollTop, currentId);
+
+      // Report top source line to paired editor for bidirectional sync scroll
+      if (
+        onPreviewTopLineChange &&
+        performance.now() >= suppressSyncReportUntilRef.current
+      ) {
+        const anchors = container.querySelectorAll<HTMLElement>("[data-source-line]");
+        let topLine = 0;
+        for (const el of anchors) {
+          const offset = el.getBoundingClientRect().top - containerTop;
+          if (offset <= 28) {
+            topLine = Number(el.getAttribute("data-source-line") ?? "0");
+          } else {
+            break;
+          }
+        }
+        onPreviewTopLineChange(topLine);
+      }
     });
   };
 
@@ -268,7 +460,6 @@ export function MarkdownReaderView({
       const targetEl = event.target as HTMLElement | null;
       if (!targetEl) return;
 
-      // 1. Copy button on code block
       const copyBtn = targetEl.closest<HTMLButtonElement>(
         "button[data-copy-code='true']"
       );
@@ -293,7 +484,6 @@ export function MarkdownReaderView({
         return;
       }
 
-      // 2. Anchor links
       const link = targetEl.closest("a");
       if (!link) return;
       const href = link.getAttribute("href");
@@ -301,7 +491,6 @@ export function MarkdownReaderView({
 
       event.preventDefault();
 
-      // Internal heading or footnote anchor
       if (href.startsWith("#")) {
         const anchorId = decodeURIComponent(href.slice(1));
         const container = containerRef.current;
@@ -316,13 +505,11 @@ export function MarkdownReaderView({
         return;
       }
 
-      // External URL
       if (/^(https?:|mailto:)/i.test(href)) {
         void openExternalUrl(href);
         return;
       }
 
-      // Relative Markdown path inside current document
       if (tab.filePath) {
         void (async () => {
           try {
@@ -345,7 +532,7 @@ export function MarkdownReaderView({
       className="mdr-content-scroll mdr-reader-scroll"
       onScroll={handleScroll}
     >
-      {tab.filePath && (
+      {showBreadcrumb && tab.filePath && (
         <div className="mdr-doc-breadcrumb" title={tab.filePath}>
           <span>{tab.filePath}</span>
         </div>
@@ -357,4 +544,4 @@ export function MarkdownReaderView({
       />
     </div>
   );
-}
+});

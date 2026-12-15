@@ -1,3 +1,4 @@
+use crate::watcher::FileWatcherState;
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -240,14 +241,23 @@ pub fn read_text_file(path: String) -> Result<FileContentResponse, String> {
 }
 
 #[tauri::command]
-pub fn write_text_file(path: String, content: String) -> Result<FileContentResponse, String> {
+pub fn write_text_file(
+    path: String,
+    content: String,
+    watcher: State<'_, FileWatcherState>,
+) -> Result<FileContentResponse, String> {
     let p = PathBuf::from(&path);
+    watcher.suppress_self_write(&p);
+    write_text_file_inner(&p, &content)
+}
+
+pub fn write_text_file_inner(p: &Path, content: &str) -> Result<FileContentResponse, String> {
     if let Some(parent) = p.parent() {
         if !parent.exists() {
             fs::create_dir_all(parent).map_err(|e| format!("创建上级目录失败: {}", e))?;
         }
     }
-    fs::write(&p, content.as_bytes()).map_err(|e| format!("保存文件失败: {}", e))?;
+    fs::write(p, content.as_bytes()).map_err(|e| format!("保存文件失败: {}", e))?;
     read_text_file(p.to_string_lossy().to_string())
 }
 
@@ -338,7 +348,7 @@ mod tests {
         let created = create_file(root_str.clone(), "guide.md".to_string()).unwrap();
         assert!(created.is_markdown);
 
-        let written = write_text_file(created.path.clone(), "# Hello MDReader\n".to_string()).unwrap();
+        let written = write_text_file_inner(Path::new(&created.path), "# Hello MDReader\n").unwrap();
         assert_eq!(written.content, "# Hello MDReader\n");
 
         let renamed = rename_entry(created.path, "intro.md".to_string()).unwrap();

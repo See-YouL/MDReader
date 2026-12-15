@@ -12,6 +12,24 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-15 21:18:11 (UTC+8)
+- **日期时间**：2026-12-15 21:18:11 (UTC+8)
+- **修改的文件**：
+  - 修改 `Project/package.json`、`Project/package-lock.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`
+  - 新增 `Project/src-tauri/src/search/mod.rs`、`Project/src-tauri/src/watcher/mod.rs`
+  - 修改 `Project/src-tauri/src/commands/fs.rs`、`Project/src-tauri/src/lib.rs`
+  - 新增 `Project/src/core/editor/codemirrorTheme.ts`、`Project/src/core/editor/editorStateCache.ts`、`Project/src/stores/searchStore.ts`
+  - 新增 `Project/src/components/MarkdownEditorPane.tsx`、`Project/src/components/FindReplaceBar.tsx`、`Project/src/components/DocumentWorkspaceView.tsx`
+  - 修改 `Project/src/components/MarkdownReaderView.tsx`、`Project/src/features/search/SearchPanel.tsx`、`Project/src/core/platform/ipc.ts`、`Project/src/stores/tabStore.ts`、`Project/src/app/WorkbenchShell.tsx`、`Project/src/styles/workbench.css`
+  - 修改 `README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - `Project/src-tauri/src/search/mod.rs` 与 `watcher/mod.rs`：基于 `ignore + grep-searcher + grep-regex` 实现遵循 `.gitignore` 的毫秒级工作区全局搜索与批量替换（附单元测试）；基于 `notify` 实现引用计数型本地文件变更监听、防抖派发 `mdreader://file-changed` 与自写入防抖过滤。
+  - `Project/src/core/editor/` 与 `MarkdownEditorPane.tsx`、`DocumentWorkspaceView.tsx`、`FindReplaceBar.tsx`：集成 CodeMirror 6（支持 Markdown 高亮、行号、括号闭合、与当前 VS Code 主题四端联动）、每标签独立 `EditorState` 撤销/重做栈隔离、纯阅读 / 可拖拽分屏实时预览 / 纯源码三态切换（`Ctrl+E`）、基于源码行号的双向同步滚动、文档内查找替换（`Ctrl+F`/`Ctrl+H`）、`Ctrl+S`/`Ctrl+Shift+S` 保存与另存为，以及外部修改静默热重载 / 冲突非阻塞选择条。
+  - `Project/src/stores/searchStore.ts` 与 `SearchPanel.tsx`：实现活动栏工作区全局搜索与替换面板（大小写/全词/正则/文件过滤、按文件分组高亮上下文、点击精准跳行、单文件/全局批量替换并同步已打开标签内存缓冲）。
+  - `README.md`、`AGENTS.md`、`Operation.md`：同步更新工程目录结构并在操作日志顶部追加本次 M3 里程碑实施记录。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-15 20:58:14 (UTC+8)
 - **日期时间**：2026-12-15 20:58:14 (UTC+8)
 - **修改的文件**：

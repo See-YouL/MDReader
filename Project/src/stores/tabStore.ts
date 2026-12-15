@@ -1,11 +1,25 @@
 import { create } from "zustand";
+import { clearEditorState } from "../core/editor/editorStateCache";
 import {
   renderMarkdownDocument,
   type TocItem,
 } from "../core/markdown/renderer";
-import { getPathInfo, readTextFile } from "../core/platform/ipc";
+import {
+  getPathInfo,
+  pickSaveMarkdownPath,
+  readTextFile,
+  unwatchFile,
+  watchFile,
+  writeTextFile,
+} from "../core/platform/ipc";
 
 export type TabKind = "markdown" | "settings";
+export type DocumentViewMode = "read" | "split" | "source";
+
+export interface PendingJumpTarget {
+  line: number;
+  token: number;
+}
 
 export interface TabItem {
   id: string;
@@ -20,6 +34,10 @@ export interface TabItem {
   activeHeadingId: string | null;
   scrollTop: number;
   isDirty: boolean;
+  viewMode: DocumentViewMode;
+  externalConflict: boolean;
+  contentVersion: number;
+  pendingJump: PendingJumpTarget | null;
 }
 
 interface TabStoreState {
@@ -32,6 +50,21 @@ interface TabStoreState {
   createUntitledTab: () => TabItem;
   openSettingsTab: () => void;
   setActiveTab: (tabId: string) => void;
+  setTabViewMode: (tabId: string, mode: DocumentViewMode) => void;
+  toggleTabEditMode: (tabId: string) => void;
+  updateTabContentFromEditor: (tabId: string, nextContent: string) => void;
+  syncTabRenderedPreview: (tabId: string, sourceContent: string) => void;
+  saveTab: (tabId: string) => Promise<boolean>;
+  saveTabAs: (tabId: string) => Promise<boolean>;
+  handleExternalFileChanged: (normalizedKey: string) => Promise<void>;
+  reloadTabFromDisk: (tabId: string) => Promise<void>;
+  dismissExternalConflict: (tabId: string) => void;
+  jumpToFileLine: (path: string, line: number) => Promise<void>;
+  applyTextReplaceToTab: (
+    tabId: string,
+    nextContent: string,
+    alsoSaveIfClean: boolean
+  ) => Promise<void>;
   closeTab: (tabId: string) => void;
   closeOtherTabs: (keepTabId: string) => void;
   closeTabsToRight: (anchorTabId: string) => void;
@@ -56,17 +89,18 @@ function makeTabId(prefix: string): string {
 
 const SAMPLE_UNTITLED_TEMPLATE = (index: number) => `# 未命名文档 ${index}
 
-欢迎使用 **MDReader**（M2 全离线渲染验收示例）[^m2]。
+欢迎使用 **MDReader**（M3 分屏编辑与离线渲染示例）[^m3]。
 
 ## 1. GFM 表格与任务列表
 
-- [x] **Shiki** 离线代码高亮（消费当前 VS Code 主题 \`tokenColors\`）与一键复制
-- [x] **KaTeX** 离线数学公式与严格金额 \`$\` 保护
-- [x] **Mermaid** 离线流程图/时序图（SVG 哈希缓存 + 主题联动 + 语法容错）
-- [x] Windows 本地相对路径图片（含中文路径、空格与反斜杠 \`\\\`）
+- [x] **CodeMirror 6** 分屏实时预览、纯源码编辑与双向同步滚动（按 \`Ctrl+E\` 快速切换）
+- [x] **多标签独立撤销栈**（切换标签保留各自的 \`Ctrl+Z\` / \`Ctrl+Y\` 历史）
+- [x] **Shiki + KaTeX + Mermaid** 全离线扩展渲染
+- [x] **工作区全局搜索替换**（\`Ctrl+Shift+F\`）与本地文件热重载
 
 | 能力模块 | 引擎 | 离线运行 | 主题联动 |
 | :--- | :--- | :---: | :---: |
+| 源码编辑 | CodeMirror 6 | ✅ | ✅ |
 | 代码高亮 | Shiki (JS Engine) | ✅ | ✅ |
 | 数学公式 | KaTeX (本地字体) | ✅ | ✅ |
 | 流程图 | Mermaid | ✅ | ✅ |
@@ -83,51 +117,26 @@ pub fn normalize_doc_path(raw: &str) -> PathBuf {
 }
 \`\`\`
 
-\`\`\`typescript
-export function greet(name: string): string {
-  const version = "0.1.0";
-  return \`Hello \${name}, MDReader v\${version}\`;
-}
-\`\`\`
-
 ## 3. KaTeX 离线数学公式（防金额误判）
 
 正文金额测试：单价 $100，活动区间 $50 - $80 不会被误判为数学公式。
 
-行内公式：质能方程 $E = mc^2$，以及欧拉恒等式 $e^{i\\pi} + 1 = 0$。
-
-块级公式：
+行内公式：质能方程 $E = mc^2$，欧拉恒等式 $e^{i\\pi} + 1 = 0$。
 
 $$
 \\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}, \\qquad \\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}
 $$
 
-## 4. Mermaid 离线流程图与时序图
+## 4. Mermaid 离线流程图
 
 \`\`\`mermaid
 flowchart LR
-    MD["Markdown 源码"] --> Pipe["markdown-it + KaTeX + DOMPurify"]
-    Pipe --> Shiki["Shiki 主题代码高亮"]
-    Pipe --> Mermaid["Mermaid SVG 哈希缓存"]
-    Pipe --> Asset["Tauri convertFileSrc 本地图片"]
-    Shiki --> View["MDReader 纯阅读视图"]
-    Mermaid --> View
-    Asset --> View
+    CM["CodeMirror 6 编辑区"] <--> Sync["行号双向同步滚动"]
+    Sync <--> View["MDReader 离线预览区"]
+    Watch["notify 文件监听"] --> Reload["未修改静默热刷新 / 已修改冲突提示"]
 \`\`\`
 
-\`\`\`mermaid
-sequenceDiagram
-    participant U as 用户
-    participant UI as MDReader 前端
-    participant Rust as Tauri 2 Rust 后端
-    U->>UI: 双击外部 .md 文件
-    Rust-->>UI: 单实例唤醒 + open-paths 事件
-    UI->>Rust: read_text_file & resolve_relative_path
-    Rust-->>UI: 返回 UTF-8 正文与规范化路径
-    UI->>U: 渲染完整文档与大纲联动
-\`\`\`
-
-[^m2]: 本示例文档所有公式字体、语法高亮与 Mermaid 图表均在本地完全离线渲染，零外部 CDN 依赖。
+[^m3]: 您可以按下 \`Ctrl+E\` 进入左右分屏实时预览，或按 \`Ctrl+F\` / \`Ctrl+H\` 在当前文档中查找替换。
 `;
 
 export const useTabStore = create<TabStoreState>((set, get) => ({
@@ -167,12 +176,17 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
         activeHeadingId: rendered.toc[0]?.id ?? null,
         scrollTop: 0,
         isDirty: false,
+        viewMode: "read",
+        externalConflict: false,
+        contentVersion: 1,
+        pendingJump: null,
       };
 
       set((state) => ({
         tabs: [...state.tabs, newTab],
         activeTabId: newTab.id,
       }));
+      void watchFile(fileData.path);
       return newTab;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -198,6 +212,10 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       activeHeadingId: rendered.toc[0]?.id ?? null,
       scrollTop: 0,
       isDirty: true,
+      viewMode: "split",
+      externalConflict: false,
+      contentVersion: 1,
+      pendingJump: null,
     };
 
     set((state) => ({
@@ -227,6 +245,10 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       activeHeadingId: null,
       scrollTop: 0,
       isDirty: false,
+      viewMode: "read",
+      externalConflict: false,
+      contentVersion: 1,
+      pendingJump: null,
     };
     set((state) => ({
       tabs: [...state.tabs, tab],
@@ -236,7 +258,266 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
 
   setActiveTab: (tabId) => set({ activeTabId: tabId }),
 
-  closeTab: (tabId) =>
+  setTabViewMode: (tabId, mode) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) => {
+        if (tab.id !== tabId) return tab;
+        // Ensure preview HTML is fresh when switching back into read/split
+        if (mode !== "source") {
+          const rendered = renderMarkdownDocument(tab.content);
+          return {
+            ...tab,
+            viewMode: mode,
+            html: rendered.html,
+            toc: rendered.toc,
+          };
+        }
+        return { ...tab, viewMode: mode };
+      }),
+    })),
+
+  toggleTabEditMode: (tabId) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    if (!tab || tab.kind !== "markdown") return;
+    const nextMode: DocumentViewMode = tab.viewMode === "read" ? "split" : "read";
+    get().setTabViewMode(tabId, nextMode);
+  },
+
+  updateTabContentFromEditor: (tabId, nextContent) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) =>
+        tab.id === tabId
+          ? {
+              ...tab,
+              content: nextContent,
+              isDirty: nextContent !== tab.savedContent,
+            }
+          : tab
+      ),
+    })),
+
+  syncTabRenderedPreview: (tabId, sourceContent) => {
+    const rendered = renderMarkdownDocument(sourceContent);
+    set((state) => ({
+      tabs: state.tabs.map((tab) =>
+        tab.id === tabId
+          ? {
+              ...tab,
+              html: rendered.html,
+              toc: rendered.toc,
+              activeHeadingId:
+                tab.activeHeadingId &&
+                rendered.toc.some((item) => item.id === tab.activeHeadingId)
+                  ? tab.activeHeadingId
+                  : rendered.toc[0]?.id ?? null,
+            }
+          : tab
+      ),
+    }));
+  },
+
+  saveTab: async (tabId) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    if (!tab || tab.kind !== "markdown") return false;
+    if (!tab.filePath) {
+      return get().saveTabAs(tabId);
+    }
+
+    try {
+      const saved = await writeTextFile(tab.filePath, tab.content);
+      set((state) => ({
+        lastError: null,
+        tabs: state.tabs.map((t) =>
+          t.id === tabId
+            ? {
+                ...t,
+                title: saved.name,
+                filePath: saved.path,
+                normalizedKey: saved.normalizedKey,
+                savedContent: tab.content,
+                isDirty: false,
+                externalConflict: false,
+              }
+            : t
+        ),
+      }));
+      return true;
+    } catch (err) {
+      set({
+        lastError: `保存失败：${err instanceof Error ? err.message : String(err)}`,
+      });
+      return false;
+    }
+  },
+
+  saveTabAs: async (tabId) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    if (!tab || tab.kind !== "markdown") return false;
+
+    const targetPath = await pickSaveMarkdownPath(tab.title);
+    if (!targetPath) return false;
+
+    const prevPath = tab.filePath;
+    try {
+      const saved = await writeTextFile(targetPath, tab.content);
+      if (prevPath && prevPath !== saved.path) {
+        void unwatchFile(prevPath);
+      }
+      void watchFile(saved.path);
+
+      set((state) => ({
+        lastError: null,
+        tabs: state.tabs.map((t) =>
+          t.id === tabId
+            ? {
+                ...t,
+                title: saved.name,
+                filePath: saved.path,
+                normalizedKey: saved.normalizedKey,
+                savedContent: tab.content,
+                isDirty: false,
+                externalConflict: false,
+              }
+            : t
+        ),
+      }));
+      return true;
+    } catch (err) {
+      set({
+        lastError: `另存为失败：${err instanceof Error ? err.message : String(err)}`,
+      });
+      return false;
+    }
+  },
+
+  handleExternalFileChanged: async (normalizedKey) => {
+    const tab = get().tabs.find(
+      (t) => t.kind === "markdown" && t.normalizedKey === normalizedKey
+    );
+    if (!tab || !tab.filePath) return;
+
+    if (tab.isDirty) {
+      set((state) => ({
+        tabs: state.tabs.map((t) =>
+          t.id === tab.id ? { ...t, externalConflict: true } : t
+        ),
+      }));
+      return;
+    }
+
+    // Silent hot reload preserving current scroll position
+    try {
+      const disk = await readTextFile(tab.filePath);
+      if (disk.content === tab.content) return;
+      const rendered = renderMarkdownDocument(disk.content);
+      set((state) => ({
+        tabs: state.tabs.map((t) =>
+          t.id === tab.id
+            ? {
+                ...t,
+                content: disk.content,
+                savedContent: disk.content,
+                html: rendered.html,
+                toc: rendered.toc,
+                isDirty: false,
+                externalConflict: false,
+                contentVersion: t.contentVersion + 1,
+              }
+            : t
+        ),
+      }));
+    } catch {
+      // File might have been deleted or temporarily locked externally
+    }
+  },
+
+  reloadTabFromDisk: async (tabId) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    if (!tab || !tab.filePath) return;
+    try {
+      const disk = await readTextFile(tab.filePath);
+      const rendered = renderMarkdownDocument(disk.content);
+      set((state) => ({
+        lastError: null,
+        tabs: state.tabs.map((t) =>
+          t.id === tabId
+            ? {
+                ...t,
+                content: disk.content,
+                savedContent: disk.content,
+                html: rendered.html,
+                toc: rendered.toc,
+                isDirty: false,
+                externalConflict: false,
+                contentVersion: t.contentVersion + 1,
+              }
+            : t
+        ),
+      }));
+    } catch (err) {
+      set({
+        lastError: `重新加载失败：${err instanceof Error ? err.message : String(err)}`,
+      });
+    }
+  },
+
+  dismissExternalConflict: (tabId) =>
+    set((state) => ({
+      tabs: state.tabs.map((t) =>
+        t.id === tabId ? { ...t, externalConflict: false } : t
+      ),
+    })),
+
+  jumpToFileLine: async (path, line) => {
+    const tab = await get().openFileTab(path);
+    if (!tab) return;
+    set((state) => ({
+      tabs: state.tabs.map((t) =>
+        t.id === tab.id
+          ? {
+              ...t,
+              viewMode: t.viewMode === "read" ? "split" : t.viewMode,
+              pendingJump: { line, token: Date.now() },
+            }
+          : t
+      ),
+      activeTabId: tab.id,
+    }));
+  },
+
+  applyTextReplaceToTab: async (tabId, nextContent, alsoSaveIfClean) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    if (!tab || tab.kind !== "markdown") return;
+
+    const wasClean = !tab.isDirty;
+    const rendered = renderMarkdownDocument(nextContent);
+    set((state) => ({
+      tabs: state.tabs.map((t) =>
+        t.id === tabId
+          ? {
+              ...t,
+              content: nextContent,
+              html: rendered.html,
+              toc: rendered.toc,
+              isDirty: nextContent !== t.savedContent,
+              contentVersion: t.contentVersion + 1,
+            }
+          : t
+      ),
+    }));
+
+    if (alsoSaveIfClean && wasClean && tab.filePath) {
+      await get().saveTab(tabId);
+    }
+  },
+
+  closeTab: (tabId) => {
+    const target = get().tabs.find((t) => t.id === tabId);
+    if (target?.filePath) {
+      void unwatchFile(target.filePath);
+    }
+    clearEditorState(tabId);
+
     set((state) => {
       const idx = state.tabs.findIndex((t) => t.id === tabId);
       if (idx === -1) return state;
@@ -247,32 +528,44 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
         nextActiveId = fallback ? fallback.id : null;
       }
       return { tabs: nextTabs, activeTabId: nextActiveId };
-    }),
+    });
+  },
 
-  closeOtherTabs: (keepTabId) =>
+  closeOtherTabs: (keepTabId) => {
+    const closing = get().tabs.filter((t) => t.id !== keepTabId && !t.isDirty);
+    for (const tab of closing) {
+      if (tab.filePath) void unwatchFile(tab.filePath);
+      clearEditorState(tab.id);
+    }
     set((state) => {
-      const kept = state.tabs.filter(
-        (t) => t.id === keepTabId || t.isDirty
-      );
+      const kept = state.tabs.filter((t) => t.id === keepTabId || t.isDirty);
       return {
         tabs: kept,
         activeTabId: kept.some((t) => t.id === keepTabId)
           ? keepTabId
           : kept[0]?.id ?? null,
       };
-    }),
+    });
+  },
 
-  closeTabsToRight: (anchorTabId) =>
+  closeTabsToRight: (anchorTabId) => {
+    const tabs = get().tabs;
+    const idx = tabs.findIndex((t) => t.id === anchorTabId);
+    if (idx === -1) return;
+    const closing = tabs.filter((t, i) => i > idx && !t.isDirty);
+    for (const tab of closing) {
+      if (tab.filePath) void unwatchFile(tab.filePath);
+      clearEditorState(tab.id);
+    }
     set((state) => {
-      const idx = state.tabs.findIndex((t) => t.id === anchorTabId);
-      if (idx === -1) return state;
       const kept = state.tabs.filter((t, i) => i <= idx || t.isDirty);
       const activeStillExists = kept.some((t) => t.id === state.activeTabId);
       return {
         tabs: kept,
         activeTabId: activeStillExists ? state.activeTabId : anchorTabId,
       };
-    }),
+    });
+  },
 
   cycleTab: (direction) =>
     set((state) => {
@@ -302,7 +595,12 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     newPath,
     newNormalizedKey,
     newTitle
-  ) =>
+  ) => {
+    const match = get().tabs.find((t) => t.normalizedKey === oldNormalizedKey);
+    if (match?.filePath) {
+      void unwatchFile(match.filePath);
+      void watchFile(newPath);
+    }
     set((state) => ({
       tabs: state.tabs.map((tab) =>
         tab.normalizedKey === oldNormalizedKey
@@ -314,7 +612,8 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
             }
           : tab
       ),
-    })),
+    }));
+  },
 
   clearError: () => set({ lastError: null }),
 }));

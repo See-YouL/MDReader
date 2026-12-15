@@ -17,13 +17,17 @@ import {
   XCircle,
 } from "lucide-react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { MarkdownReaderView } from "../components/MarkdownReaderView";
+import {
+  DocumentWorkspaceView,
+  OPEN_DOC_FIND_EVENT,
+} from "../components/DocumentWorkspaceView";
 import { SettingsView } from "../components/SettingsView";
 import { TabBar } from "../components/TabBar";
 import {
   getPathInfo,
   getRuntimeInfo,
   isTauriRuntime,
+  listenFileChanged,
   listenFileDrop,
   listenOpenPaths,
   listenWindowCloseRequested,
@@ -38,6 +42,7 @@ import { ExplorerPanel } from "../features/explorer/ExplorerPanel";
 import { GitPanel } from "../features/git/GitPanel";
 import { MarketplacePanel } from "../features/marketplace/MarketplacePanel";
 import { SearchPanel } from "../features/search/SearchPanel";
+import { useSearchStore } from "../stores/searchStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { type TabItem, useTabStore } from "../stores/tabStore";
 import {
@@ -93,6 +98,15 @@ export function WorkbenchShell() {
     createUntitledTab,
     openSettingsTab,
     setActiveTab,
+    setTabViewMode,
+    toggleTabEditMode,
+    updateTabContentFromEditor,
+    syncTabRenderedPreview,
+    saveTab,
+    saveTabAs,
+    handleExternalFileChanged,
+    reloadTabFromDisk,
+    dismissExternalConflict,
     closeTab,
     closeOtherTabs,
     closeTabsToRight,
@@ -116,7 +130,6 @@ export function WorkbenchShell() {
     [tabs, activeTabId]
   );
 
-  // Open a batch of external paths (startup args, single-instance double-click, drag-drop)
   const handleIncomingPaths = useCallback(
     async (paths: string[]) => {
       for (const p of paths) {
@@ -142,7 +155,7 @@ export function WorkbenchShell() {
     try {
       const [info, ping] = await Promise.all([
         getRuntimeInfo(),
-        pingBackend("M2 offline renderer ready"),
+        pingBackend("M3 editor & search ready"),
       ]);
       setRuntimeInfo(info);
       setLastPing(ping);
@@ -165,10 +178,11 @@ export function WorkbenchShell() {
     })();
   }, [handleIncomingPaths, restoreLastWorkspace, runIpcVerification]);
 
-  // Listen to single-instance open-paths & file drag-drop
+  // Listen to single-instance open-paths, file drag-drop, and local file watcher hot-reload
   useEffect(() => {
     let unlistenOpen: (() => void) | undefined;
     let unlistenDrop: (() => void) | undefined;
+    let unlistenChanged: (() => void) | undefined;
 
     void (async () => {
       unlistenOpen = await listenOpenPaths((paths) => {
@@ -177,15 +191,19 @@ export function WorkbenchShell() {
       unlistenDrop = await listenFileDrop((paths) => {
         void handleIncomingPaths(paths);
       });
+      unlistenChanged = await listenFileChanged((payload) => {
+        void handleExternalFileChanged(payload.normalizedKey);
+      });
     })();
 
     return () => {
       unlistenOpen?.();
       unlistenDrop?.();
+      unlistenChanged?.();
     };
-  }, [handleIncomingPaths]);
+  }, [handleExternalFileChanged, handleIncomingPaths]);
 
-  // Theme engine lifecycle: apply on prefs change + system listener + schedule precision timer
+  // Theme engine lifecycle
   useEffect(() => {
     syncAppliedTheme();
 
@@ -219,7 +237,6 @@ export function WorkbenchShell() {
           themePrefs.scheduleLightStart,
           themePrefs.scheduleDarkStart
         );
-        // Clamp to safe 32-bit timer max
         const safeDelay = Math.min(delayMs, 2147483640);
         timerId = window.setTimeout(() => {
           syncAppliedTheme();
@@ -334,6 +351,42 @@ export function WorkbenchShell() {
         return;
       }
 
+      if (!event.shiftKey && key === "s") {
+        event.preventDefault();
+        const currentId = useTabStore.getState().activeTabId;
+        if (currentId) void saveTab(currentId);
+        return;
+      }
+
+      if (event.shiftKey && key === "s") {
+        event.preventDefault();
+        const currentId = useTabStore.getState().activeTabId;
+        if (currentId) void saveTabAs(currentId);
+        return;
+      }
+
+      if (!event.shiftKey && key === "e") {
+        event.preventDefault();
+        const currentId = useTabStore.getState().activeTabId;
+        if (currentId) toggleTabEditMode(currentId);
+        return;
+      }
+
+      if (!event.shiftKey && (key === "f" || key === "h")) {
+        const current = useTabStore
+          .getState()
+          .tabs.find((t) => t.id === useTabStore.getState().activeTabId);
+        if (current?.kind === "markdown") {
+          event.preventDefault();
+          window.dispatchEvent(
+            new CustomEvent(OPEN_DOC_FIND_EVENT, {
+              detail: { replace: key === "h" },
+            })
+          );
+        }
+        return;
+      }
+
       if (!event.shiftKey && key === "w") {
         event.preventDefault();
         const current = useTabStore
@@ -355,7 +408,11 @@ export function WorkbenchShell() {
           selectActivityView("explorer");
         } else if (key === "f") {
           event.preventDefault();
-          selectActivityView("search");
+          useWorkbenchStore.setState({ activeView: "search", sidebarVisible: true });
+        } else if (key === "h") {
+          event.preventDefault();
+          useSearchStore.getState().setShowReplace(true);
+          useWorkbenchStore.setState({ activeView: "search", sidebarVisible: true });
         } else if (key === "g") {
           event.preventDefault();
           selectActivityView("git");
@@ -374,8 +431,11 @@ export function WorkbenchShell() {
     handleOpenFilesDialog,
     openSettingsTab,
     requestCloseTab,
+    saveTab,
+    saveTabAs,
     selectActivityView,
     toggleSidebar,
+    toggleTabEditMode,
   ]);
 
   // Sidebar sash resizing
@@ -433,6 +493,15 @@ export function WorkbenchShell() {
       : themePrefs.mode === "schedule"
         ? `定时 ${themePrefs.scheduleLightStart}/${themePrefs.scheduleDarkStart}`
         : "手动";
+
+  const viewModeLabel =
+    activeTab?.kind === "markdown"
+      ? activeTab.viewMode === "read"
+        ? "纯阅读"
+        : activeTab.viewMode === "split"
+          ? "分屏预览"
+          : "纯源码"
+      : null;
 
   return (
     <div className={`mdr-workbench ${isDraggingSash ? "is-resizing" : ""}`}>
@@ -513,7 +582,7 @@ export function WorkbenchShell() {
               </div>
               <div
                 className={
-                  activeView === "explorer"
+                  activeView === "explorer" || activeView === "search"
                     ? "mdr-sidebar-content is-flush"
                     : "mdr-sidebar-content"
                 }
@@ -560,8 +629,15 @@ export function WorkbenchShell() {
           )}
 
           {activeTab?.kind === "markdown" ? (
-            <MarkdownReaderView
+            <DocumentWorkspaceView
               tab={activeTab}
+              onSetViewMode={setTabViewMode}
+              onContentChange={updateTabContentFromEditor}
+              onSyncPreview={syncTabRenderedPreview}
+              onSave={saveTab}
+              onSaveAs={saveTabAs}
+              onReloadFromDisk={reloadTabFromDisk}
+              onDismissConflict={dismissExternalConflict}
               onUpdateScroll={updateTabScroll}
               onOpenRelativeMarkdown={(resolvedPath) => {
                 void openFileTab(resolvedPath);
@@ -573,9 +649,9 @@ export function WorkbenchShell() {
             <div className="mdr-content-scroll">
               <section className="mdr-welcome">
                 <header className="mdr-welcome-hero">
-                  <h1>MDReader · 轻量纯本地 Markdown 阅读器</h1>
+                  <h1>MDReader · 轻量纯本地 Markdown 阅读与编辑器</h1>
                   <p>
-                    拖入任意 `.md` 文件或文件夹到窗口，或从下方快速开始阅读。双击外部 `.md` 文件将自动在单窗口中以新标签页打开且智能去重。
+                    打开本地 `.md` 默认进入无干扰阅读模式，按 <code>Ctrl+E</code> 一键切入 CodeMirror 6 分屏实时预览，支持全局搜索替换与外部修改热重载。
                   </p>
                 </header>
 
@@ -602,7 +678,7 @@ export function WorkbenchShell() {
                     onClick={createUntitledTab}
                   >
                     <FilePlus2 size={15} />
-                    <span>新建示例文档 (Ctrl+N)</span>
+                    <span>新建分屏示例文档 (Ctrl+N)</span>
                   </button>
                   <button
                     type="button"
@@ -681,28 +757,28 @@ export function WorkbenchShell() {
                   <h2 className="mdr-card-title">常用快捷键</h2>
                   <div className="mdr-shortcuts-grid">
                     <div className="mdr-shortcut-row">
-                      <span>打开文件</span>
-                      <kbd>Ctrl + O</kbd>
+                      <span>阅读 / 分屏编辑切换</span>
+                      <kbd>Ctrl + E</kbd>
                     </div>
                     <div className="mdr-shortcut-row">
-                      <span>新建文档标签</span>
-                      <kbd>Ctrl + N</kbd>
+                      <span>保存 / 另存为</span>
+                      <kbd>Ctrl + S / Shift+S</kbd>
                     </div>
                     <div className="mdr-shortcut-row">
-                      <span>关闭当前标签</span>
-                      <kbd>Ctrl + W</kbd>
+                      <span>当前文档查找 / 替换</span>
+                      <kbd>Ctrl + F / H</kbd>
                     </div>
                     <div className="mdr-shortcut-row">
-                      <span>切换标签页</span>
-                      <kbd>Ctrl + Tab</kbd>
+                      <span>工作区全局搜索 / 替换</span>
+                      <kbd>Ctrl + Shift + F / H</kbd>
                     </div>
                     <div className="mdr-shortcut-row">
-                      <span>折叠 / 展开侧边栏</span>
-                      <kbd>Ctrl + B</kbd>
+                      <span>打开 / 新建 / 关闭标签</span>
+                      <kbd>Ctrl + O / N / W</kbd>
                     </div>
                     <div className="mdr-shortcut-row">
-                      <span>主题与外观设置</span>
-                      <kbd>Ctrl + ,</kbd>
+                      <span>折叠侧边栏 / 打开设置</span>
+                      <kbd>Ctrl + B / ,</kbd>
                     </div>
                   </div>
                 </div>
@@ -723,13 +799,21 @@ export function WorkbenchShell() {
           >
             <span>侧边栏：{sidebarVisible ? `${sidebarWidth}px` : "已折叠"}</span>
           </button>
-          <span className="mdr-statusbar-item">
-            标签：{tabs.length}
-          </span>
+          <span className="mdr-statusbar-item">标签：{tabs.length}</span>
           {activeTab?.kind === "markdown" && (
-            <span className="mdr-statusbar-item">
-              标题：{activeTab.toc.length}
-            </span>
+            <>
+              <button
+                type="button"
+                className="mdr-statusbar-item"
+                onClick={() => toggleTabEditMode(activeTab.id)}
+                title="切换阅读 / 分屏编辑 (Ctrl+E)"
+              >
+                <span>视图：{viewModeLabel}</span>
+              </button>
+              <span className="mdr-statusbar-item">
+                标题：{activeTab.toc.length}
+              </span>
+            </>
           )}
         </div>
 
@@ -747,7 +831,7 @@ export function WorkbenchShell() {
           <span className="mdr-statusbar-item">
             {isTauriRuntime() ? "Tauri 2" : "Web Preview"}
           </span>
-          <span className="mdr-statusbar-item">M2 · v0.1.0</span>
+          <span className="mdr-statusbar-item">M3 · v0.1.0</span>
         </div>
       </footer>
 

@@ -1,9 +1,12 @@
 pub mod commands;
+pub mod search;
+pub mod watcher;
 
 use commands::fs::{collect_cli_paths, StartupPathsState};
 use std::path::Path;
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
+use watcher::FileWatcherState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -12,8 +15,14 @@ pub fn run() {
 
     let mut builder = tauri::Builder::default()
         .manage(StartupPathsState(Mutex::new(initial_paths)))
+        .manage(FileWatcherState::default())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init());
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let watcher_state = app.state::<FileWatcherState>();
+            watcher_state.init_with_app(app.handle().clone());
+            Ok(())
+        });
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
@@ -45,6 +54,10 @@ pub fn run() {
             commands::fs::rename_entry,
             commands::fs::delete_to_trash,
             commands::window::set_window_theme,
+            search::search_workspace,
+            search::replace_in_workspace,
+            watcher::watch_file,
+            watcher::unwatch_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running MDReader Tauri application");
