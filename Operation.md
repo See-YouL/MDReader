@@ -12,6 +12,28 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-15 20:27:43 (UTC+8)
+- **日期时间**：2026-12-15 20:27:43 (UTC+8)
+- **修改的文件**：
+  - 修改 `Project/package.json`、`Project/package-lock.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/capabilities/default.json`
+  - 新增 `Project/src-tauri/src/commands/fs.rs`、`Project/src-tauri/src/commands/window.rs`
+  - 修改 `Project/src-tauri/src/commands/mod.rs`、`Project/src-tauri/src/lib.rs`
+  - 新增 `Project/src/core/markdown/renderer.ts`、`Project/src/core/theme/builtins/wcag-light.json`、`Project/src/core/theme/builtins/wcag-dark.json`、`Project/src/core/theme/vscodeThemeAdapter.ts`、`Project/src/core/theme/schedule.ts`、`Project/src/core/theme/themeEngine.ts`
+  - 修改 `Project/src/core/platform/ipc.ts`
+  - 新增 `Project/src/stores/tabStore.ts`、`Project/src/stores/workspaceStore.ts`、`Project/src/stores/settingsStore.ts`
+  - 修改 `Project/src/stores/workbenchStore.ts`
+  - 新增 `Project/src/components/ConfirmDialog.tsx`、`Project/src/components/TabBar.tsx`、`Project/src/components/MarkdownReaderView.tsx`、`Project/src/components/SettingsView.tsx`
+  - 修改 `Project/src/features/explorer/ExplorerPanel.tsx`、`Project/src/app/WorkbenchShell.tsx`、`Project/src/styles/tokens.css`、`Project/src/styles/workbench.css`
+  - 修改 `README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - `Project/src-tauri/`：接入 `tauri-plugin-single-instance`、`tauri-plugin-dialog`、`tauri-plugin-opener`、`trash` 与 `dunce`；新增文件系统目录读取/读写/增删改查/回收站删除/相对路径解析与启动参数命令（含单元测试），以及 Windows 窗口标题栏明暗主题同步命令。
+  - `Project/src/core/theme/`：以标准 VS Code 主题 JSON 格式内置 WCAG Light / WCAG Dark，实现 `VSCodeThemeAdapter`（支持 JSONC 解析与 WCAG 回退映射）、支持跨午夜的精准时间段调度器 `schedule.ts` 与 `ThemeEngine`（支持跟随系统、自定义定时、手动三种切换模式与首选主题绑定）。
+  - `Project/src/core/markdown/renderer.ts`：实现基于 `markdown-it + DOMPurify` 的 M1 阅读渲染管线、稳定标题锚点生成与大纲 `TocItem[]` 提取。
+  - `Project/src/stores/` 与 `Project/src/components/`、`ExplorerPanel.tsx`、`WorkbenchShell.tsx`：实现完整多标签阅读器（路径规范化去重、中键/右键菜单、未保存关闭及窗口关闭二次确认、单实例外部双击与拖拽文件打开、相对 `.md` 内链跳转）、完整资源管理器（已打开文档、工作区目录树 CRUD、底部可折叠大纲滚动联动）及主题外观设置页。
+  - `README.md`、`AGENTS.md`、`Operation.md`：同步更新工程目录结构并在操作日志顶部追加本次 M1 里程碑实施记录。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-15 20:07:00 (UTC+8)
 - **日期时间**：2026-12-15 20:07:00 (UTC+8)
 - **修改的文件**：

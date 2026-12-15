@@ -1,8 +1,10 @@
-:root,
-[data-theme="wcag-light"] {
+/*
+ * Base fallback tokens before ThemeEngine hydrates CSS variables from
+ * standard VS Code Theme JSON definitions (WCAG Light / WCAG Dark).
+ */
+:root {
   color-scheme: light;
 
-  /* UI Layer Design Tokens (--mdr-ui-*) - WCAG AA/AAA High Readability Light */
   --mdr-ui-bg: #ffffff;
   --mdr-ui-fg: #1f2328;
   --mdr-ui-fg-muted: #57606a;
@@ -27,6 +29,11 @@
 
   --mdr-ui-surface: #f6f8fa;
   --mdr-ui-surface-hover: #eaeef2;
+  --mdr-ui-selection-bg: #ddf4ff;
+  --mdr-ui-selection-fg: #0969da;
+  --mdr-ui-input-bg: #ffffff;
+  --mdr-ui-input-border: #afb8c1;
+
   --mdr-ui-accent: #0969da;
   --mdr-ui-accent-hover: #0550ae;
   --mdr-ui-accent-fg: #ffffff;
@@ -35,52 +42,11 @@
   --mdr-ui-danger: #cf222e;
   --mdr-ui-danger-bg: #ffebe9;
 
-  /* Document Layer Design Tokens (--mdr-doc-*) */
   --mdr-doc-bg: #ffffff;
   --mdr-doc-fg: #1f2328;
   --mdr-doc-code-bg: #f6f8fa;
+  --mdr-doc-quote-bg: #f6f8fa;
+  --mdr-doc-quote-border: #0969da;
   --mdr-doc-link: #0969da;
-}
-
-[data-theme="wcag-dark"] {
-  color-scheme: dark;
-
-  /* UI Layer Design Tokens (--mdr-ui-*) - WCAG AA/AAA High Readability Dark */
-  --mdr-ui-bg: #12151a;
-  --mdr-ui-fg: #e6edf3;
-  --mdr-ui-fg-muted: #9da7b3;
-  --mdr-ui-border: #30363d;
-  --mdr-ui-focus: #58a6ff;
-
-  --mdr-ui-activity-bg: #0d1117;
-  --mdr-ui-activity-fg: #8b949e;
-  --mdr-ui-activity-fg-active: #79c0ff;
-  --mdr-ui-activity-indicator: #58a6ff;
-
-  --mdr-ui-sidebar-bg: #161b22;
-  --mdr-ui-sidebar-header-fg: #e6edf3;
-
-  --mdr-ui-tabbar-bg: #0d1117;
-  --mdr-ui-tab-active-bg: #12151a;
-  --mdr-ui-tab-active-fg: #f0f6fc;
-  --mdr-ui-tab-inactive-fg: #8b949e;
-
-  --mdr-ui-statusbar-bg: #1f6feb;
-  --mdr-ui-statusbar-fg: #ffffff;
-
-  --mdr-ui-surface: #1c2128;
-  --mdr-ui-surface-hover: #262c36;
-  --mdr-ui-accent: #2f81f7;
-  --mdr-ui-accent-hover: #58a6ff;
-  --mdr-ui-accent-fg: #ffffff;
-  --mdr-ui-success: #3fb950;
-  --mdr-ui-success-bg: rgba(46, 160, 67, 0.18);
-  --mdr-ui-danger: #f85149;
-  --mdr-ui-danger-bg: rgba(248, 81, 73, 0.18);
-
-  /* Document Layer Design Tokens (--mdr-doc-*) */
-  --mdr-doc-bg: #12151a;
-  --mdr-doc-fg: #e6edf3;
-  --mdr-doc-code-bg: #1c2128;
-  --mdr-doc-link: #79c0ff;
+  --mdr-doc-link-hover: #0550ae;
 }

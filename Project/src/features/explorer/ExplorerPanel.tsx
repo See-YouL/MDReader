@@ -1,26 +1,650 @@
-import { FileText, FolderOpen, ListTree } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  FileCode2,
+  FilePlus2,
+  FileText,
+  Folder,
+  FolderOpen,
+  FolderPlus,
+  ListTree,
+  Pencil,
+  RefreshCw,
+  Trash2,
+  X,
+} from "lucide-react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { SCROLL_TO_HEADING_EVENT } from "../../components/MarkdownReaderView";
+import {
+  type DirEntryItem,
+  pickWorkspaceFolder,
+  revealInFileManager,
+} from "../../core/platform/ipc";
+import { type TabItem, useTabStore } from "../../stores/tabStore";
+import { useWorkspaceStore } from "../../stores/workspaceStore";
 
-export function ExplorerPanel() {
+interface ExplorerPanelProps {
+  onRequestCloseTab: (tab: TabItem) => void;
+}
+
+interface InlineActionState {
+  mode: "create-file" | "create-folder" | "rename";
+  parentDir: string;
+  targetEntry?: DirEntryItem;
+  draftName: string;
+}
+
+interface TreeContextMenuState {
+  entry: DirEntryItem;
+  parentDir: string;
+  x: number;
+  y: number;
+}
+
+export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
+  const {
+    rootPath,
+    rootName,
+    entriesByDir,
+    expandedDirs,
+    selectedPath,
+    error: workspaceError,
+    openWorkspace,
+    toggleDirExpanded,
+    refreshDirectory,
+    setSelectedPath,
+    createFile,
+    createFolder,
+    renameEntry,
+    deleteEntry,
+    clearError,
+  } = useWorkspaceStore();
+
+  const {
+    tabs,
+    activeTabId,
+    openFileTab,
+    setActiveTab,
+    renameOpenFilePath,
+  } = useTabStore();
+
+  const [openEditorsExpanded, setOpenEditorsExpanded] = useState(true);
+  const [workspaceExpanded, setWorkspaceExpanded] = useState(true);
+  const [outlineExpanded, setOutlineExpanded] = useState(true);
+
+  const [inlineAction, setInlineAction] = useState<InlineActionState | null>(null);
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<TreeContextMenuState | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{
+    entry: DirEntryItem;
+    parentDir: string;
+  } | null>(null);
+
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const activeTab = useMemo(
+    () => tabs.find((t) => t.id === activeTabId) ?? null,
+    [tabs, activeTabId]
+  );
+
+  const minTocLevel = useMemo(() => {
+    if (!activeTab || activeTab.toc.length === 0) return 1;
+    return Math.min(...activeTab.toc.map((item) => item.level));
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (inlineAction) {
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      });
+    }
+  }, [inlineAction]);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setContextMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setContextMenu(null);
+    };
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [contextMenu]);
+
+  const handleOpenFolderDialog = async () => {
+    const selected = await pickWorkspaceFolder();
+    if (selected) {
+      await openWorkspace(selected);
+    }
+  };
+
+  const getCreationParentDir = (): string | null => {
+    if (!rootPath) return null;
+    if (!selectedPath) return rootPath;
+
+    // If selectedPath is a known directory, create inside it; otherwise use root
+    for (const [dir, entries] of Object.entries(entriesByDir)) {
+      const match = entries.find((e) => e.path === selectedPath);
+      if (match) {
+        return match.isDir ? match.path : dir;
+      }
+    }
+    return rootPath;
+  };
+
+  const startCreate = (mode: "create-file" | "create-folder", parentDir?: string) => {
+    const targetParent = parentDir ?? getCreationParentDir();
+    if (!targetParent) return;
+    setInlineError(null);
+    setWorkspaceExpanded(true);
+    setInlineAction({
+      mode,
+      parentDir: targetParent,
+      draftName: mode === "create-file" ? "新文档.md" : "新建文件夹",
+    });
+  };
+
+  const startRename = (entry: DirEntryItem, parentDir: string) => {
+    setInlineError(null);
+    setInlineAction({
+      mode: "rename",
+      parentDir,
+      targetEntry: entry,
+      draftName: entry.name,
+    });
+  };
+
+  const submitInlineAction = async () => {
+    if (!inlineAction) return;
+    const trimmed = inlineAction.draftName.trim();
+    if (!trimmed) {
+      setInlineAction(null);
+      return;
+    }
+
+    try {
+      setInlineError(null);
+      if (inlineAction.mode === "create-file") {
+        const created = await createFile(inlineAction.parentDir, trimmed);
+        setInlineAction(null);
+        await openFileTab(created.path);
+      } else if (inlineAction.mode === "create-folder") {
+        await createFolder(inlineAction.parentDir, trimmed);
+        setInlineAction(null);
+      } else if (inlineAction.mode === "rename" && inlineAction.targetEntry) {
+        const oldKey = inlineAction.targetEntry.normalizedKey;
+        const renamed = await renameEntry(
+          inlineAction.targetEntry,
+          inlineAction.parentDir,
+          trimmed
+        );
+        if (!renamed.isDir) {
+          renameOpenFilePath(oldKey, renamed.path, renamed.normalizedKey, renamed.name);
+        }
+        setInlineAction(null);
+      }
+    } catch (err) {
+      setInlineError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    try {
+      await deleteEntry(pendingDelete.entry, pendingDelete.parentDir);
+    } finally {
+      setPendingDelete(null);
+    }
+  };
+
+  const jumpToHeading = (headingId: string) => {
+    if (!activeTab) return;
+    window.dispatchEvent(
+      new CustomEvent(SCROLL_TO_HEADING_EVENT, {
+        detail: { tabId: activeTab.id, headingId },
+      })
+    );
+  };
+
+  const renderInlineInput = (depth: number) => {
+    if (!inlineAction) return null;
+    return (
+      <div
+        className="mdr-tree-inline-row"
+        style={{ paddingLeft: `${10 + depth * 14}px` }}
+      >
+        <input
+          ref={inputRef}
+          type="text"
+          className="mdr-tree-input"
+          value={inlineAction.draftName}
+          onChange={(e) =>
+            setInlineAction({ ...inlineAction, draftName: e.target.value })
+          }
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void submitInlineAction();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              setInlineAction(null);
+              setInlineError(null);
+            }
+          }}
+          onBlur={() => {
+            void submitInlineAction();
+          }}
+        />
+      </div>
+    );
+  };
+
+  const renderDirectory = (dirPath: string, depth: number) => {
+    const entries = entriesByDir[dirPath] ?? [];
+    const showCreateHere =
+      inlineAction &&
+      (inlineAction.mode === "create-file" ||
+        inlineAction.mode === "create-folder") &&
+      inlineAction.parentDir === dirPath;
+
+    return (
+      <>
+        {showCreateHere && renderInlineInput(depth)}
+        {entries.map((entry) => {
+          const isExpanded = Boolean(expandedDirs[entry.path]);
+          const isSelected = selectedPath === entry.path;
+          const isRenamingThis =
+            inlineAction?.mode === "rename" &&
+            inlineAction.targetEntry?.path === entry.path;
+          const isOpenedActive =
+            activeTab?.kind === "markdown" &&
+            activeTab.normalizedKey === entry.normalizedKey;
+
+          if (isRenamingThis) {
+            return <div key={entry.path}>{renderInlineInput(depth)}</div>;
+          }
+
+          return (
+            <div key={entry.path}>
+              <div
+                className={`mdr-tree-row ${
+                  isSelected || isOpenedActive ? "is-selected" : ""
+                } ${entry.isMarkdown ? "is-markdown" : ""}`}
+                style={{ paddingLeft: `${8 + depth * 14}px` }}
+                title={entry.path}
+                onClick={() => {
+                  setSelectedPath(entry.path);
+                  if (entry.isDir) {
+                    void toggleDirExpanded(entry.path);
+                  } else {
+                    void openFileTab(entry.path);
+                  }
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setSelectedPath(entry.path);
+                  setContextMenu({
+                    entry,
+                    parentDir: dirPath,
+                    x: e.clientX,
+                    y: e.clientY,
+                  });
+                }}
+              >
+                <span className="mdr-tree-chevron">
+                  {entry.isDir ? (
+                    isExpanded ? (
+                      <ChevronDown size={13} />
+                    ) : (
+                      <ChevronRight size={13} />
+                    )
+                  ) : null}
+                </span>
+                <span className="mdr-tree-icon">
+                  {entry.isDir ? (
+                    isExpanded ? (
+                      <FolderOpen size={14} />
+                    ) : (
+                      <Folder size={14} />
+                    )
+                  ) : entry.isMarkdown ? (
+                    <FileText size={14} />
+                  ) : (
+                    <FileCode2 size={14} />
+                  )}
+                </span>
+                <span className="mdr-tree-label">{entry.name}</span>
+              </div>
+
+              {entry.isDir && isExpanded && renderDirectory(entry.path, depth + 1)}
+            </div>
+          );
+        })}
+      </>
+    );
+  };
+
   return (
-    <div className="mdr-panel-section">
-      <span className="mdr-panel-badge">M1 规划模块</span>
-      <p className="mdr-panel-hint">
-        资源管理器将支持打开本地工作区目录、浏览 Markdown 文档树、文件增删改查以及底部实时文档大纲（Outline / TOC）。
-      </p>
-      <ul className="mdr-panel-list">
-        <li>
-          <FolderOpen size={14} />
-          <span>工作区目录树（支持 `.md` 优先展示）</span>
-        </li>
-        <li>
-          <FileText size={14} />
-          <span>已打开文档列表（多标签同步）</span>
-        </li>
-        <li>
-          <ListTree size={14} />
-          <span>大纲 Outline（标题跳转与滚动联动）</span>
-        </li>
-      </ul>
+    <div className="mdr-explorer">
+      {/* Section 1: Open Editors */}
+      <section className="mdr-accordion">
+        <div
+          className="mdr-accordion-header"
+          onClick={() => setOpenEditorsExpanded((v) => !v)}
+        >
+          <span className="mdr-accordion-title">
+            {openEditorsExpanded ? (
+              <ChevronDown size={13} />
+            ) : (
+              <ChevronRight size={13} />
+            )}
+            <span>已打开文档 ({tabs.length})</span>
+          </span>
+        </div>
+
+        {openEditorsExpanded && (
+          <div className="mdr-accordion-body mdr-open-editors-body">
+            {tabs.length === 0 ? (
+              <p className="mdr-empty-note">暂无已打开文档</p>
+            ) : (
+              tabs.map((tab) => (
+                <div
+                  key={tab.id}
+                  className={`mdr-tree-row ${
+                    tab.id === activeTabId ? "is-selected" : ""
+                  }`}
+                  style={{ paddingLeft: "10px" }}
+                  title={tab.filePath ?? tab.title}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  <FileText size={13} className="mdr-tree-icon" />
+                  <span className="mdr-tree-label">{tab.title}</span>
+                  {tab.isDirty && <span className="mdr-tab-dirty">●</span>}
+                  <button
+                    type="button"
+                    className="mdr-row-close-btn"
+                    title="关闭"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRequestCloseTab(tab);
+                    }}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Section 2: Workspace File Tree */}
+      <section className="mdr-accordion mdr-accordion-grow">
+        <div
+          className="mdr-accordion-header"
+          onClick={() => setWorkspaceExpanded((v) => !v)}
+        >
+          <span className="mdr-accordion-title" title={rootPath ?? undefined}>
+            {workspaceExpanded ? (
+              <ChevronDown size={13} />
+            ) : (
+              <ChevronRight size={13} />
+            )}
+            <span className="mdr-truncate">{rootName ?? "工作区"}</span>
+          </span>
+
+          {rootPath && (
+            <div
+              className="mdr-accordion-actions"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="mdr-mini-btn"
+                title="新建文件"
+                onClick={() => startCreate("create-file")}
+              >
+                <FilePlus2 size={13} />
+              </button>
+              <button
+                type="button"
+                className="mdr-mini-btn"
+                title="新建文件夹"
+                onClick={() => startCreate("create-folder")}
+              >
+                <FolderPlus size={13} />
+              </button>
+              <button
+                type="button"
+                className="mdr-mini-btn"
+                title="刷新目录"
+                onClick={() => void refreshDirectory()}
+              >
+                <RefreshCw size={13} />
+              </button>
+              <button
+                type="button"
+                className="mdr-mini-btn"
+                title="打开其他工作区文件夹"
+                onClick={() => void handleOpenFolderDialog()}
+              >
+                <FolderOpen size={13} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {workspaceExpanded && (
+          <div className="mdr-accordion-body mdr-tree-scroll">
+            {(workspaceError || inlineError) && (
+              <div className="mdr-inline-error">
+                <span>{inlineError ?? workspaceError}</span>
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  onClick={() => {
+                    setInlineError(null);
+                    clearError();
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            )}
+
+            {!rootPath ? (
+              <div className="mdr-empty-workspace">
+                <p className="mdr-panel-hint">
+                  尚未打开本地文件夹。选择工作区后即可浏览目录树、管理 `.md` 文档。
+                </p>
+                <button
+                  type="button"
+                  className="mdr-btn-primary"
+                  onClick={() => void handleOpenFolderDialog()}
+                >
+                  <FolderOpen size={14} />
+                  <span>打开文件夹</span>
+                </button>
+              </div>
+            ) : (
+              renderDirectory(rootPath, 0)
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Section 3: Outline / TOC */}
+      <section className="mdr-accordion mdr-accordion-outline">
+        <div
+          className="mdr-accordion-header"
+          onClick={() => setOutlineExpanded((v) => !v)}
+        >
+          <span className="mdr-accordion-title">
+            {outlineExpanded ? (
+              <ChevronDown size={13} />
+            ) : (
+              <ChevronRight size={13} />
+            )}
+            <ListTree size={13} />
+            <span>大纲 (Outline)</span>
+          </span>
+        </div>
+
+        {outlineExpanded && (
+          <div className="mdr-accordion-body mdr-outline-body">
+            {!activeTab || activeTab.kind !== "markdown" ? (
+              <p className="mdr-empty-note">打开 Markdown 文档后显示标题大纲</p>
+            ) : activeTab.toc.length === 0 ? (
+              <p className="mdr-empty-note">当前文档暂无标题</p>
+            ) : (
+              activeTab.toc.map((item) => {
+                const isCurrent = activeTab.activeHeadingId === item.id;
+                const indent = Math.max(0, item.level - minTocLevel) * 12;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`mdr-outline-item ${isCurrent ? "is-active" : ""}`}
+                    style={{ paddingLeft: `${10 + indent}px` }}
+                    title={item.text}
+                    onClick={() => jumpToHeading(item.id)}
+                  >
+                    <span className="mdr-outline-level">H{item.level}</span>
+                    <span className="mdr-tree-label">{item.text}</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Tree Context Menu */}
+      {contextMenu && (
+        <div
+          ref={menuRef}
+          className="mdr-context-menu"
+          style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
+          role="menu"
+        >
+          {contextMenu.entry.isDir && (
+            <>
+              <button
+                type="button"
+                className="mdr-context-item"
+                role="menuitem"
+                onClick={() => {
+                  const dir = contextMenu.entry.path;
+                  setContextMenu(null);
+                  startCreate("create-file", dir);
+                }}
+              >
+                <FilePlus2 size={13} />
+                <span>在此新建文件</span>
+              </button>
+              <button
+                type="button"
+                className="mdr-context-item"
+                role="menuitem"
+                onClick={() => {
+                  const dir = contextMenu.entry.path;
+                  setContextMenu(null);
+                  startCreate("create-folder", dir);
+                }}
+              >
+                <FolderPlus size={13} />
+                <span>在此新建文件夹</span>
+              </button>
+              <div className="mdr-context-sep" />
+            </>
+          )}
+
+          <button
+            type="button"
+            className="mdr-context-item"
+            role="menuitem"
+            onClick={() => {
+              const { entry, parentDir } = contextMenu;
+              setContextMenu(null);
+              startRename(entry, parentDir);
+            }}
+          >
+            <Pencil size={13} />
+            <span>重命名</span>
+          </button>
+
+          <button
+            type="button"
+            className="mdr-context-item"
+            role="menuitem"
+            onClick={() => {
+              const p = contextMenu.entry.path;
+              setContextMenu(null);
+              void navigator.clipboard?.writeText(p);
+            }}
+          >
+            <Copy size={13} />
+            <span>复制路径</span>
+          </button>
+
+          <button
+            type="button"
+            className="mdr-context-item"
+            role="menuitem"
+            onClick={() => {
+              const p = contextMenu.entry.path;
+              setContextMenu(null);
+              void revealInFileManager(p);
+            }}
+          >
+            <FolderOpen size={13} />
+            <span>在资源管理器中显示</span>
+          </button>
+
+          <div className="mdr-context-sep" />
+          <button
+            type="button"
+            className="mdr-context-item is-danger"
+            role="menuitem"
+            onClick={() => {
+              const target = {
+                entry: contextMenu.entry,
+                parentDir: contextMenu.parentDir,
+              };
+              setContextMenu(null);
+              setPendingDelete(target);
+            }}
+          >
+            <Trash2 size={13} />
+            <span>删除（移入回收站）</span>
+          </button>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="移入回收站"
+        message={
+          pendingDelete
+            ? `确定要将「${pendingDelete.entry.name}」移入系统回收站吗？`
+            : ""
+        }
+        confirmLabel="移入回收站"
+        danger
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

@@ -40,35 +40,54 @@ MDReader/
 │   ├── src/                                    # React + TypeScript 前端源码
 │   │   ├── app/                                # 应用入口与工作台外壳
 │   │   │   ├── App.tsx                         # 根组件
-│   │   │   └── WorkbenchShell.tsx              # 类 VS Code 活动栏/侧边栏/主标签区/状态栏骨架
+│   │   │   └── WorkbenchShell.tsx              # 类 VS Code 工作台、单实例/拖拽监听与主题调度
+│   │   ├── components/                         # 通用与主内容区组件
+│   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站）
+│   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、大纲滚动联动与内链跳转
+│   │   │   ├── SettingsView.tsx                # 主题切换模式、定时调度与首选主题设置页
+│   │   │   └── TabBar.tsx                      # 多标签页栏（中键关闭、未保存标记、右键菜单）
 │   │   ├── core/                               # 核心抽象层
-│   │   │   └── platform/                       # 跨平台桥接封装
-│   │   │       └── ipc.ts                      # Tauri IPC 强类型调用封装
+│   │   │   ├── markdown/                       # Markdown 解析与安全渲染
+│   │   │   │   └── renderer.ts                 # markdown-it + DOMPurify 渲染管线与 TOC 提取
+│   │   │   ├── platform/                       # 跨平台桥接封装
+│   │   │   │   └── ipc.ts                      # Tauri IPC、对话框、外链、单实例与拖拽封装
+│   │   │   └── theme/                          # 主题引擎与 VS Code 主题兼容适配
+│   │   │       ├── builtins/                   # 内置标准 VS Code 主题 JSON
+│   │   │       │   ├── wcag-dark.json          # 内置 WCAG Dark 主题定义
+│   │   │       │   └── wcag-light.json         # 内置 WCAG Light 主题定义
+│   │   │       ├── schedule.ts                 # 自定义明暗切换时间调度计算（支持跨午夜）
+│   │   │       ├── themeEngine.ts              # 主题注册表与自动切换/窗口标题栏同步引擎
+│   │   │       └── vscodeThemeAdapter.ts       # JSONC 解析与 VS Code 颜色到 Design Tokens 映射
 │   │   ├── features/                           # 左侧活动栏四大内置功能面板
 │   │   │   ├── explorer/                       # 资源管理器模块
-│   │   │   │   └── ExplorerPanel.tsx           # 资源管理器 M0 骨架面板
+│   │   │   │   └── ExplorerPanel.tsx           # 已打开文档、工作区目录树 CRUD 与底部大纲 Outline
 │   │   │   ├── git/                            # Git 版本管理模块
-│   │   │   │   └── GitPanel.tsx                # Git 版本管理 M0 骨架面板
+│   │   │   │   └── GitPanel.tsx                # Git 版本管理骨架面板（M4 实现）
 │   │   │   ├── marketplace/                    # 插件市场模块
-│   │   │   │   └── MarketplacePanel.tsx        # 插件市场 M0 骨架面板
+│   │   │   │   └── MarketplacePanel.tsx        # 插件市场骨架面板（M5 实现）
 │   │   │   └── search/                         # 搜索与替换模块
-│   │   │       └── SearchPanel.tsx             # 搜索与替换 M0 骨架面板
+│   │   │       └── SearchPanel.tsx             # 搜索与替换骨架面板（M3 实现）
 │   │   ├── stores/                             # Zustand 状态管理
-│   │   │   └── workbenchStore.ts               # 工作台面板、侧边栏宽/折叠、主题与 IPC 状态
+│   │   │   ├── settingsStore.ts                # 主题模式、首选主题与定时切换配置持久化
+│   │   │   ├── tabStore.ts                     # 多标签状态、路径规范化去重与滚动/大纲状态
+│   │   │   ├── workbenchStore.ts               # 工作台面板、侧边栏宽/折叠与 IPC 诊断状态
+│   │   │   └── workspaceStore.ts               # 工作区根目录、目录树展开缓存与文件 CRUD
 │   │   ├── styles/                             # 样式与设计系统
-│   │   │   ├── tokens.css                      # WCAG Light / WCAG Dark CSS Design Tokens
-│   │   │   └── workbench.css                   # 工作台布局与组件样式
+│   │   │   ├── tokens.css                      # 基础回退 CSS Design Tokens
+│   │   │   └── workbench.css                   # 工作台、资源管理器、阅读排版与弹窗样式
 │   │   ├── main.tsx                            # 前端渲染入口
 │   │   └── vite-env.d.ts                       # Vite 客户端类型声明
 │   ├── src-tauri/                              # Rust / Tauri 2 后端源码
 │   │   ├── capabilities/                       # Tauri 2 窗口权限配置
-│   │   │   └── default.json                    # 主窗口默认权限声明
+│   │   │   └── default.json                    # 主窗口与 dialog/opener/window 权限声明
 │   │   ├── icons/                              # 多平台应用图标资源（.ico/.icns/.png 等）
 │   │   ├── src/                                # Rust 源码
 │   │   │   ├── commands/                       # Tauri IPC 命令模块
+│   │   │   │   ├── fs.rs                       # 目录树读取、文件读写/CRUD、回收站删除、路径解析及单测
 │   │   │   │   ├── mod.rs                      # 命令模块导出
-│   │   │   │   └── system.rs                   # M0 后端连通性 ping 与运行时信息命令及单测
-│   │   │   ├── lib.rs                          # Tauri 应用初始化与 IPC 命令注册
+│   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
+│   │   │   │   └── window.rs                   # 原生窗口标题栏明暗主题同步命令
+│   │   │   ├── lib.rs                          # Tauri 初始化、单实例插件、启动参数与 IPC 注册
 │   │   │   └── main.rs                         # 桌面端可执行入口
 │   │   ├── build.rs                            # Tauri 构建脚本
 │   │   ├── Cargo.lock                          # Rust 依赖版本锁文件

@@ -2,17 +2,15 @@ import { create } from "zustand";
 import type { PingResponse, RuntimeInfo } from "../core/platform/ipc";
 
 export type ActivityViewId = "explorer" | "search" | "git" | "marketplace";
-export type ThemeAppearance = "wcag-light" | "wcag-dark";
 
-export const SIDEBAR_MIN_WIDTH = 190;
+export const SIDEBAR_MIN_WIDTH = 200;
 export const SIDEBAR_MAX_WIDTH = 520;
-export const SIDEBAR_DEFAULT_WIDTH = 264;
+export const SIDEBAR_DEFAULT_WIDTH = 276;
 
 interface WorkbenchState {
   activeView: ActivityViewId;
   sidebarVisible: boolean;
   sidebarWidth: number;
-  theme: ThemeAppearance;
   runtimeInfo: RuntimeInfo | null;
   lastPing: PingResponse | null;
   ipcError: string | null;
@@ -22,7 +20,6 @@ interface WorkbenchState {
   toggleSidebar: () => void;
   setSidebarVisible: (visible: boolean) => void;
   setSidebarWidth: (width: number) => void;
-  toggleTheme: () => void;
   setIpcLoading: (loading: boolean) => void;
   setRuntimeInfo: (info: RuntimeInfo | null) => void;
   setLastPing: (ping: PingResponse | null) => void;
@@ -33,7 +30,6 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
   activeView: "explorer",
   sidebarVisible: true,
   sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
-  theme: "wcag-light",
   runtimeInfo: null,
   lastPing: null,
   ipcError: null,
@@ -59,11 +55,6 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
         Math.max(SIDEBAR_MIN_WIDTH, Math.round(width))
       ),
     }),
-
-  toggleTheme: () =>
-    set((state) => ({
-      theme: state.theme === "wcag-light" ? "wcag-dark" : "wcag-light",
-    })),
 
   setIpcLoading: (ipcLoading) => set({ ipcLoading }),
   setRuntimeInfo: (runtimeInfo) => set({ runtimeInfo }),

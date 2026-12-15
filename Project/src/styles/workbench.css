@@ -21,7 +21,9 @@ body,
   -webkit-font-smoothing: antialiased;
 }
 
-button {
+button,
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -141,9 +143,15 @@ button {
   padding: 12px;
 }
 
-.mdr-icon-btn {
-  width: 24px;
-  height: 24px;
+.mdr-sidebar-content.is-flush {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mdr-icon-btn,
+.mdr-mini-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -154,7 +162,18 @@ button {
   cursor: pointer;
 }
 
-.mdr-icon-btn:hover {
+.mdr-icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.mdr-mini-btn {
+  width: 22px;
+  height: 22px;
+}
+
+.mdr-icon-btn:hover,
+.mdr-mini-btn:hover {
   background: var(--mdr-ui-surface-hover);
   color: var(--mdr-ui-fg);
 }
@@ -175,7 +194,237 @@ button {
   background: var(--mdr-ui-focus);
 }
 
-/* Sidebar Panel Skeleton Cards */
+/* Explorer Accordion Layout */
+.mdr-explorer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.mdr-accordion {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--mdr-ui-border);
+  min-height: 0;
+}
+
+.mdr-accordion-grow {
+  flex: 1;
+}
+
+.mdr-accordion-outline {
+  max-height: 36%;
+  border-bottom: none;
+}
+
+.mdr-accordion-header {
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--mdr-ui-sidebar-header-fg);
+  background: var(--mdr-ui-sidebar-bg);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mdr-accordion-header:hover {
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-accordion-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mdr-accordion-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mdr-accordion-body {
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.mdr-open-editors-body {
+  max-height: 140px;
+}
+
+.mdr-tree-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.mdr-outline-body {
+  max-height: 240px;
+}
+
+.mdr-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-empty-note {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-empty-workspace {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mdr-tree-row {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 8px;
+  font-size: 12.5px;
+  color: var(--mdr-ui-fg);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mdr-tree-row:hover {
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-tree-row.is-selected {
+  background: var(--mdr-ui-selection-bg);
+  color: var(--mdr-ui-selection-fg);
+  font-weight: 500;
+}
+
+.mdr-tree-row.is-markdown .mdr-tree-icon {
+  color: var(--mdr-ui-accent);
+}
+
+.mdr-tree-chevron {
+  width: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-tree-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-tree-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-row-close-btn {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--mdr-ui-fg-muted);
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.mdr-row-close-btn:hover {
+  opacity: 1;
+  background: var(--mdr-ui-surface-hover);
+  color: var(--mdr-ui-fg);
+}
+
+.mdr-tree-inline-row {
+  padding: 3px 8px;
+}
+
+.mdr-tree-input {
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--mdr-ui-focus);
+  background: var(--mdr-ui-input-bg);
+  color: var(--mdr-ui-fg);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.mdr-inline-error {
+  margin: 6px 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--mdr-ui-danger-bg);
+  color: var(--mdr-ui-danger);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* Outline Items */
+.mdr-outline-item {
+  width: 100%;
+  height: 25px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 10px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--mdr-ui-fg-muted);
+  cursor: pointer;
+}
+
+.mdr-outline-item:hover {
+  background: var(--mdr-ui-surface-hover);
+  color: var(--mdr-ui-fg);
+}
+
+.mdr-outline-item.is-active {
+  background: var(--mdr-ui-selection-bg);
+  color: var(--mdr-ui-selection-fg);
+  font-weight: 600;
+}
+
+.mdr-outline-level {
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.75;
+  flex-shrink: 0;
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+/* Sidebar Panel Skeleton Cards (M3/M4/M5 placeholders) */
 .mdr-panel-section {
   display: flex;
   flex-direction: column;
@@ -245,18 +494,46 @@ button {
 .mdr-tabs {
   display: flex;
   align-items: stretch;
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.mdr-tabbar-expand-btn {
+  width: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-right: 1px solid var(--mdr-ui-border);
+  background: transparent;
+  color: var(--mdr-ui-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mdr-tabbar-expand-btn:hover {
+  background: var(--mdr-ui-surface-hover);
+  color: var(--mdr-ui-fg);
 }
 
 .mdr-tab {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 14px;
+  gap: 7px;
+  max-width: 220px;
+  padding: 0 10px 0 12px;
   font-size: 12.5px;
   color: var(--mdr-ui-tab-inactive-fg);
   border-right: 1px solid var(--mdr-ui-border);
   background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mdr-tab:hover {
+  background: var(--mdr-ui-surface-hover);
 }
 
 .mdr-tab.is-active {
@@ -266,11 +543,59 @@ button {
   box-shadow: inset 0 2px 0 var(--mdr-ui-accent);
 }
 
+.mdr-tab-icon {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.mdr-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-tab-dirty {
+  color: var(--mdr-ui-accent);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.mdr-tab-close {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mdr-ui-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mdr-tab-close:hover {
+  background: var(--mdr-ui-surface-hover);
+  color: var(--mdr-ui-fg);
+}
+
 .mdr-tabbar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px;
+  gap: 4px;
+  padding: 0 8px;
+  border-left: 1px solid var(--mdr-ui-border);
+}
+
+.mdr-banner-error {
+  padding: 8px 14px;
+  background: var(--mdr-ui-danger-bg);
+  color: var(--mdr-ui-danger);
+  border-bottom: 1px solid var(--mdr-ui-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
 }
 
 .mdr-content-scroll {
@@ -280,25 +605,171 @@ button {
   padding: 28px 36px;
 }
 
-/* M0 Welcome & IPC Verification View */
-.mdr-welcome {
-  max-width: 780px;
+.mdr-reader-scroll {
+  padding: 20px 44px 56px;
+}
+
+/* Document Breadcrumb & Markdown Typography */
+.mdr-doc-breadcrumb {
+  max-width: 860px;
+  margin: 0 auto 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--mdr-ui-border);
+  font-size: 11.5px;
+  color: var(--mdr-ui-fg-muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-markdown-body {
+  max-width: 860px;
+  margin: 0 auto;
+  color: var(--mdr-doc-fg);
+  font-size: 15px;
+  line-height: 1.75;
+  word-wrap: break-word;
+}
+
+.mdr-markdown-body h1,
+.mdr-markdown-body h2,
+.mdr-markdown-body h3,
+.mdr-markdown-body h4,
+.mdr-markdown-body h5,
+.mdr-markdown-body h6 {
+  margin: 1.5em 0 0.6em;
+  font-weight: 650;
+  line-height: 1.3;
+  scroll-margin-top: 16px;
+}
+
+.mdr-markdown-body h1 {
+  font-size: 1.9em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--mdr-ui-border);
+}
+
+.mdr-markdown-body h2 {
+  font-size: 1.45em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--mdr-ui-border);
+}
+
+.mdr-markdown-body h3 {
+  font-size: 1.2em;
+}
+
+.mdr-markdown-body p {
+  margin: 0 0 1em;
+}
+
+.mdr-markdown-body a {
+  color: var(--mdr-doc-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mdr-markdown-body a:hover {
+  color: var(--mdr-doc-link-hover);
+}
+
+.mdr-markdown-body code {
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  background: var(--mdr-doc-code-bg);
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+  font-size: 0.9em;
+}
+
+.mdr-markdown-body pre {
+  margin: 0 0 1.2em;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--mdr-doc-code-bg);
+  border: 1px solid var(--mdr-ui-border);
+  overflow-x: auto;
+  line-height: 1.55;
+}
+
+.mdr-markdown-body pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.mdr-markdown-body blockquote {
+  margin: 0 0 1.1em;
+  padding: 10px 16px;
+  border-left: 4px solid var(--mdr-doc-quote-border);
+  background: var(--mdr-doc-quote-bg);
+  border-radius: 0 6px 6px 0;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-markdown-body blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.mdr-markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1.2em;
+  font-size: 14px;
+}
+
+.mdr-markdown-body th,
+.mdr-markdown-body td {
+  padding: 8px 12px;
+  border: 1px solid var(--mdr-ui-border);
+  text-align: left;
+}
+
+.mdr-markdown-body th {
+  background: var(--mdr-ui-surface);
+  font-weight: 600;
+}
+
+.mdr-markdown-body ul,
+.mdr-markdown-body ol {
+  margin: 0 0 1em;
+  padding-left: 1.6em;
+}
+
+.mdr-markdown-body li + li {
+  margin-top: 0.3em;
+}
+
+.mdr-markdown-body hr {
+  border: none;
+  border-top: 1px solid var(--mdr-ui-border);
+  margin: 1.6em 0;
+}
+
+.mdr-markdown-body img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+/* Welcome & Settings Views */
+.mdr-welcome,
+.mdr-settings {
+  max-width: 820px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .mdr-welcome-hero {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .mdr-welcome-hero h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 600;
+  font-size: 23px;
+  font-weight: 650;
   letter-spacing: -0.01em;
 }
 
@@ -306,6 +777,12 @@ button {
   margin: 0;
   color: var(--mdr-ui-fg-muted);
   font-size: 13.5px;
+}
+
+.mdr-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .mdr-card {
@@ -323,6 +800,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .mdr-card-title {
@@ -334,27 +812,120 @@ button {
   gap: 8px;
 }
 
-.mdr-btn-primary {
+/* Buttons */
+.mdr-btn-primary,
+.mdr-btn-secondary,
+.mdr-btn-danger {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 6px 12px;
   border-radius: 6px;
-  border: none;
-  background: var(--mdr-ui-accent);
-  color: var(--mdr-ui-accent-fg);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.mdr-btn-primary {
+  background: var(--mdr-ui-accent);
+  color: var(--mdr-ui-accent-fg);
 }
 
 .mdr-btn-primary:hover:not(:disabled) {
   background: var(--mdr-ui-accent-hover);
 }
 
-.mdr-btn-primary:disabled {
-  opacity: 0.65;
-  cursor: wait;
+.mdr-btn-secondary {
+  background: var(--mdr-ui-bg);
+  color: var(--mdr-ui-fg);
+  border-color: var(--mdr-ui-border);
+}
+
+.mdr-btn-secondary:hover:not(:disabled) {
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-btn-danger {
+  background: var(--mdr-ui-danger);
+  color: #ffffff;
+}
+
+.mdr-btn-danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+/* Settings Mode Cards & Form Controls */
+.mdr-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.mdr-mode-card {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--mdr-ui-bg);
+  border: 1.5px solid var(--mdr-ui-border);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mdr-mode-card:hover {
+  border-color: var(--mdr-ui-focus);
+}
+
+.mdr-mode-card.is-selected {
+  border-color: var(--mdr-ui-accent);
+  background: var(--mdr-ui-selection-bg);
+}
+
+.mdr-mode-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.mdr-mode-card p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.mdr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.mdr-field input,
+.mdr-field select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--mdr-ui-input-border);
+  background: var(--mdr-ui-input-bg);
+  color: var(--mdr-ui-fg);
+}
+
+.mdr-field input:focus,
+.mdr-field select:focus {
+  outline: 2px solid var(--mdr-ui-focus);
+  outline-offset: -1px;
 }
 
 .mdr-ipc-grid {
@@ -431,6 +1002,107 @@ kbd {
   border: 1px solid var(--mdr-ui-border);
 }
 
+/* Context Menu & Confirm Modal */
+.mdr-context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 176px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--mdr-ui-bg);
+  border: 1px solid var(--mdr-ui-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mdr-context-item {
+  width: 100%;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.mdr-context-item:hover {
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-context-item.is-danger {
+  color: var(--mdr-ui-danger);
+}
+
+.mdr-context-sep {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--mdr-ui-border);
+}
+
+.mdr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(0, 0, 0, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.mdr-modal {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 10px;
+  background: var(--mdr-ui-bg);
+  border: 1px solid var(--mdr-ui-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mdr-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mdr-modal-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.mdr-modal-body {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mdr-ui-fg-muted);
+  line-height: 1.6;
+}
+
+.mdr-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mdr-text-danger {
+  color: var(--mdr-ui-danger);
+}
+
+.mdr-text-accent {
+  color: var(--mdr-ui-accent);
+}
+
 /* Status Bar */
 .mdr-statusbar {
   height: 24px;
@@ -448,7 +1120,7 @@ kbd {
 .mdr-statusbar-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .mdr-statusbar-item {
