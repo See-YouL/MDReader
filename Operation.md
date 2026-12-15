@@ -12,6 +12,22 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-15 20:58:14 (UTC+8)
+- **日期时间**：2026-12-15 20:58:14 (UTC+8)
+- **修改的文件**：
+  - 修改 `Project/package.json`、`Project/package-lock.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/tauri.conf.json`
+  - 修改 `Project/src-tauri/src/commands/fs.rs`
+  - 新增 `Project/src/core/markdown/mathPlugin.ts`、`Project/src/core/markdown/shikiHighlighter.ts`、`Project/src/core/markdown/mermaidRenderer.ts`、`Project/src/types/markdown-it-plugins.d.ts`
+  - 修改 `Project/src/core/markdown/renderer.ts`、`Project/src/components/MarkdownReaderView.tsx`、`Project/src/stores/tabStore.ts`、`Project/src/app/WorkbenchShell.tsx`、`Project/src/main.tsx`、`Project/src/styles/workbench.css`
+  - 修改 `README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - `Project/src-tauri/tauri.conf.json`、`Cargo.toml`、`fs.rs`：开启 Tauri 2 `protocol-asset`（`assetProtocol`）能力支持 `convertFileSrc` 离线加载本地图片；使用 `urlencoding` 增强 `resolve_relative_path` 对 URL 编码中文、空格与 Windows 反斜杠 `\` 路径的解析，并补充对应单元测试。
+  - `Project/src/core/markdown/`：新增 `mathPlugin.ts`（离线 KaTeX 行内/块级公式，严格界定 `$` 防正文金额误判）、`shikiHighlighter.ts`（基于 JS Regex 引擎全离线 Shiki 代码高亮，直接消费当前 VS Code 主题 JSON `tokenColors` 并做高亮缓存）、`mermaidRenderer.ts`（离线 Mermaid 图表渲染，带 `(theme + code)` SVG 哈希缓存、明暗主题色板同步与语法错误保留上次合法渲染容错）；更新 `renderer.ts` 集成 GFM 任务列表、脚注、代码块复制槽位、本地图片原始路径标记与 `DOMPurify` 安全过滤。
+  - `Project/src/components/MarkdownReaderView.tsx`、`main.tsx`、`tabStore.ts`、`workbench.css`：在阅读视图中接入 Shiki 主题联动高亮与代码块一键复制、Mermaid 防抖渲染、本地相对路径图片解析加载及 KaTeX 本地离线 CSS/字体打包，并升级新建示例文档模板以覆盖 M2 全能力验收。
+  - `README.md`、`AGENTS.md`、`Operation.md`：同步更新工程目录结构并在操作日志顶部追加本次 M2 里程碑实施记录。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-15 20:27:43 (UTC+8)
 - **日期时间**：2026-12-15 20:27:43 (UTC+8)
 - **修改的文件**：

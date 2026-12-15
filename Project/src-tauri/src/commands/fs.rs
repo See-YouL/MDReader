@@ -165,9 +165,23 @@ pub fn resolve_relative_path(base_file: String, relative_target: String) -> Resu
     let parent = base_path
         .parent()
         .ok_or_else(|| "无法解析当前文件的上级目录".to_string())?;
-    let cleaned_target = relative_target.split('#').next().unwrap_or(&relative_target);
-    let decoded = cleaned_target.replace("%20", " ");
-    let joined = parent.join(decoded);
+    let without_hash = relative_target.split('#').next().unwrap_or(&relative_target);
+    let without_query = without_hash.split('?').next().unwrap_or(without_hash);
+    let decoded = urlencoding::decode(without_query)
+        .map(|s| s.into_owned())
+        .unwrap_or_else(|_| without_query.to_string());
+
+    #[cfg(not(target_os = "windows"))]
+    let normalized_rel = decoded.replace('\\', "/");
+    #[cfg(target_os = "windows")]
+    let normalized_rel = decoded;
+
+    let candidate = PathBuf::from(&normalized_rel);
+    let joined = if candidate.is_absolute() {
+        candidate
+    } else {
+        parent.join(candidate)
+    };
     Ok(get_path_info(joined.to_string_lossy().to_string()))
 }
 
@@ -346,5 +360,26 @@ mod tests {
         assert!(validate_entry_name("..").is_err());
         assert!(validate_entry_name("a/b.md").is_err());
         assert!(validate_entry_name("a\\b.md").is_err());
+    }
+
+    #[test]
+    fn resolve_relative_path_supports_unicode_spaces_and_backslashes() {
+        let root = make_temp_workspace("unicode_img");
+        let root_str = root.to_string_lossy().to_string();
+        let doc = create_file(root_str.clone(), "index.md".to_string()).unwrap();
+        let img_dir = create_directory(root_str, "图片 资源".to_string()).unwrap();
+        let img = create_file(img_dir.path, "架构 图 1.png".to_string()).unwrap();
+
+        let encoded_rel = "./%E5%9B%BE%E7%89%87%20%E8%B5%84%E6%BA%90/%E6%9E%B6%E6%9E%84%20%E5%9B%BE%201.png?v=1";
+        let resolved_encoded = resolve_relative_path(doc.path.clone(), encoded_rel.to_string()).unwrap();
+        assert!(resolved_encoded.exists);
+        assert_eq!(resolved_encoded.normalized_key, img.normalized_key);
+
+        let backslash_rel = ".\\图片 资源\\架构 图 1.png";
+        let resolved_bs = resolve_relative_path(doc.path, backslash_rel.to_string()).unwrap();
+        assert!(resolved_bs.exists);
+        assert_eq!(resolved_bs.normalized_key, img.normalized_key);
+
+        let _ = fs::remove_dir_all(&root);
     }
 }

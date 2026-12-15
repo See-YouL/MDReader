@@ -1,5 +1,15 @@
-import { useEffect, useRef } from "react";
-import { openExternalUrl, resolveRelativePath } from "../core/platform/ipc";
+import { forwardRef, memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import DOMPurify from "dompurify";
+import { renderMermaidDiagram } from "../core/markdown/mermaidRenderer";
+import { decodePayload } from "../core/markdown/renderer";
+import { highlightCodeWithTheme } from "../core/markdown/shikiHighlighter";
+import {
+  isTauriRuntime,
+  openExternalUrl,
+  resolveRelativePath,
+} from "../core/platform/ipc";
+import { useSettingsStore } from "../stores/settingsStore";
 import type { TabItem } from "../stores/tabStore";
 
 export const SCROLL_TO_HEADING_EVENT = "mdreader:scroll-to-heading";
@@ -14,13 +24,49 @@ interface MarkdownReaderViewProps {
   onOpenRelativeMarkdown: (resolvedPath: string) => void;
 }
 
+interface ArticleHostProps {
+  html: string;
+  onClick: (event: React.MouseEvent<HTMLElement>) => void;
+}
+
+/**
+ * Memoized inner article host so scroll-spy state updates in parent never cause
+ * React to reset DOM nodes enhanced by Shiki, Mermaid, or local image resolution.
+ */
+const ArticleHost = memo(
+  forwardRef<HTMLElement, ArticleHostProps>(function ArticleHost(
+    { html, onClick },
+    ref
+  ) {
+    const markup = useMemo(() => ({ __html: html }), [html]);
+    return (
+      <article
+        ref={ref}
+        className="mdr-markdown-body"
+        onClick={onClick}
+        dangerouslySetInnerHTML={markup}
+      />
+    );
+  })
+);
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 export function MarkdownReaderView({
   tab,
   onUpdateScroll,
   onOpenRelativeMarkdown,
 }: MarkdownReaderViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const articleRef = useRef<HTMLElement | null>(null);
   const rafRef = useRef<number | null>(null);
+
+  const currentTheme = useSettingsStore((s) => s.appliedTheme.theme);
 
   // Restore scroll position when switching tabs
   useEffect(() => {
@@ -47,6 +93,143 @@ export function MarkdownReaderView({
     window.addEventListener(SCROLL_TO_HEADING_EVENT, handler);
     return () => window.removeEventListener(SCROLL_TO_HEADING_EVENT, handler);
   }, [onUpdateScroll, tab.id]);
+
+  // Enhance code blocks with offline Shiki highlighting synced to current VS Code theme JSON
+  useEffect(() => {
+    const article = articleRef.current;
+    if (!article) return;
+
+    let cancelled = false;
+    const blocks = Array.from(
+      article.querySelectorAll<HTMLElement>(".mdr-code-block[data-code-raw]")
+    );
+
+    void Promise.all(
+      blocks.map(async (block) => {
+        const rawEncoded = block.getAttribute("data-code-raw") ?? "";
+        const lang = block.getAttribute("data-code-lang") ?? "text";
+        const bodyEl = block.querySelector<HTMLElement>(".mdr-code-body");
+        if (!bodyEl) return;
+
+        const code = decodePayload(rawEncoded);
+        try {
+          const highlighted = await highlightCodeWithTheme(
+            code,
+            lang,
+            currentTheme
+          );
+          if (cancelled) return;
+          bodyEl.innerHTML = DOMPurify.sanitize(highlighted, {
+            USE_PROFILES: { html: true },
+            ADD_ATTR: ["style", "class", "tabindex"],
+          });
+        } catch {
+          // Keep plain fallback pre/code if Shiki fails
+        }
+      })
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tab.id, tab.html, currentTheme]);
+
+  // Enhance Mermaid blocks with debounced offline rendering, SVG hash cache, and syntax fallback
+  useEffect(() => {
+    const article = articleRef.current;
+    if (!article) return;
+
+    const cards = Array.from(
+      article.querySelectorAll<HTMLElement>(".mdr-mermaid-card[data-mermaid-code]")
+    );
+    if (cards.length === 0) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        for (const card of cards) {
+          if (cancelled) return;
+          const stageEl = card.querySelector<HTMLElement>(".mdr-mermaid-stage");
+          if (!stageEl) continue;
+
+          const index = card.getAttribute("data-mermaid-index") ?? "0";
+          const code = decodePayload(card.getAttribute("data-mermaid-code") ?? "");
+          const slotKey = `${tab.id}:mermaid:${index}`;
+
+          const result = await renderMermaidDiagram(code, currentTheme, slotKey);
+          if (cancelled) return;
+
+          if (result.svg && !result.error) {
+            stageEl.innerHTML = `<div class="mdr-mermaid-svg">${result.svg}</div>`;
+          } else if (result.svg && result.error) {
+            stageEl.innerHTML =
+              `<div class="mdr-mermaid-warn">Mermaid 语法暂未完整（已保留上次有效渲染）：${escapeHtml(result.error)}</div>` +
+              `<div class="mdr-mermaid-svg">${result.svg}</div>`;
+          } else {
+            stageEl.innerHTML =
+              `<div class="mdr-mermaid-error">` +
+              `<strong>Mermaid 图表语法错误</strong>` +
+              `<p>${escapeHtml(result.error ?? "解析失败")}</p>` +
+              `<pre><code>${escapeHtml(code)}</code></pre>` +
+              `</div>`;
+          }
+        }
+      })();
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [tab.id, tab.html, currentTheme]);
+
+  // Resolve Windows / cross-platform relative local images via Rust + Tauri convertFileSrc
+  useEffect(() => {
+    const article = articleRef.current;
+    if (!article) return;
+
+    const images = Array.from(
+      article.querySelectorAll<HTMLImageElement>("img[data-raw-src]")
+    );
+    if (images.length === 0) return;
+
+    let cancelled = false;
+
+    void Promise.all(
+      images.map(async (img) => {
+        const rawSrc = img.getAttribute("data-raw-src") ?? "";
+        if (!rawSrc) return;
+
+        if (!tab.filePath || !isTauriRuntime()) {
+          img.classList.add("mdr-img-missing");
+          img.title = `本地相对图片（需保存文件后解析）：${rawSrc}`;
+          return;
+        }
+
+        try {
+          const resolved = await resolveRelativePath(tab.filePath, rawSrc);
+          if (cancelled) return;
+          if (resolved.exists && !resolved.isDir) {
+            img.src = convertFileSrc(resolved.path);
+            img.classList.remove("mdr-img-missing");
+            img.title = resolved.path;
+          } else {
+            img.classList.add("mdr-img-missing");
+            img.title = `未找到本地图片：${resolved.path}`;
+          }
+        } catch {
+          if (!cancelled) {
+            img.classList.add("mdr-img-missing");
+            img.title = `无法解析图片路径：${rawSrc}`;
+          }
+        }
+      })
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tab.id, tab.html, tab.filePath]);
 
   useEffect(() => {
     return () => {
@@ -80,45 +263,81 @@ export function MarkdownReaderView({
     });
   };
 
-  const handleArticleClick = async (event: React.MouseEvent<HTMLElement>) => {
-    const target = (event.target as HTMLElement | null)?.closest("a");
-    if (!target) return;
-    const href = target.getAttribute("href");
-    if (!href) return;
+  const handleArticleClick = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      const targetEl = event.target as HTMLElement | null;
+      if (!targetEl) return;
 
-    event.preventDefault();
-
-    // Internal heading anchor
-    if (href.startsWith("#")) {
-      const anchorId = decodeURIComponent(href.slice(1));
-      const container = containerRef.current;
-      const headingEl = container?.querySelector<HTMLElement>(
-        `[data-heading-id="${CSS.escape(anchorId)}"]`
+      // 1. Copy button on code block
+      const copyBtn = targetEl.closest<HTMLButtonElement>(
+        "button[data-copy-code='true']"
       );
-      if (headingEl) {
-        headingEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (copyBtn) {
+        const block = copyBtn.closest<HTMLElement>(".mdr-code-block[data-code-raw]");
+        const rawEncoded = block?.getAttribute("data-code-raw") ?? "";
+        const rawCode = decodePayload(rawEncoded);
+        void (async () => {
+          try {
+            await navigator.clipboard.writeText(rawCode);
+            const prev = copyBtn.textContent ?? "复制";
+            copyBtn.textContent = "已复制 ✓";
+            copyBtn.classList.add("is-copied");
+            window.setTimeout(() => {
+              copyBtn.textContent = prev;
+              copyBtn.classList.remove("is-copied");
+            }, 1600);
+          } catch {
+            copyBtn.textContent = "复制失败";
+          }
+        })();
+        return;
       }
-      return;
-    }
 
-    // External URL
-    if (/^(https?:|mailto:)/i.test(href)) {
-      await openExternalUrl(href);
-      return;
-    }
+      // 2. Anchor links
+      const link = targetEl.closest("a");
+      if (!link) return;
+      const href = link.getAttribute("href");
+      if (!href) return;
 
-    // Relative Markdown path inside current document
-    if (tab.filePath) {
-      try {
-        const resolved = await resolveRelativePath(tab.filePath, href);
-        if (resolved.exists && !resolved.isDir) {
-          onOpenRelativeMarkdown(resolved.path);
+      event.preventDefault();
+
+      // Internal heading or footnote anchor
+      if (href.startsWith("#")) {
+        const anchorId = decodeURIComponent(href.slice(1));
+        const container = containerRef.current;
+        const targetNode =
+          container?.querySelector<HTMLElement>(
+            `[data-heading-id="${CSS.escape(anchorId)}"]`
+          ) ??
+          container?.querySelector<HTMLElement>(`#${CSS.escape(anchorId)}`);
+        if (targetNode) {
+          targetNode.scrollIntoView({ behavior: "smooth", block: "start" });
         }
-      } catch {
-        // Ignore unresolvable relative links
+        return;
       }
-    }
-  };
+
+      // External URL
+      if (/^(https?:|mailto:)/i.test(href)) {
+        void openExternalUrl(href);
+        return;
+      }
+
+      // Relative Markdown path inside current document
+      if (tab.filePath) {
+        void (async () => {
+          try {
+            const resolved = await resolveRelativePath(tab.filePath!, href);
+            if (resolved.exists && !resolved.isDir) {
+              onOpenRelativeMarkdown(resolved.path);
+            }
+          } catch {
+            // Ignore unresolvable relative links
+          }
+        })();
+      }
+    },
+    [onOpenRelativeMarkdown, tab.filePath]
+  );
 
   return (
     <div
@@ -131,10 +350,10 @@ export function MarkdownReaderView({
           <span>{tab.filePath}</span>
         </div>
       )}
-      <article
-        className="mdr-markdown-body"
-        onClick={(e) => void handleArticleClick(e)}
-        dangerouslySetInnerHTML={{ __html: tab.html }}
+      <ArticleHost
+        ref={articleRef}
+        html={tab.html}
+        onClick={handleArticleClick}
       />
     </div>
   );

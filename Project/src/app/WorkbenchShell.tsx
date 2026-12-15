@@ -142,7 +142,7 @@ export function WorkbenchShell() {
     try {
       const [info, ping] = await Promise.all([
         getRuntimeInfo(),
-        pingBackend("M1 reader ready"),
+        pingBackend("M2 offline renderer ready"),
       ]);
       setRuntimeInfo(info);
       setLastPing(ping);
@@ -747,7 +747,7 @@ export function WorkbenchShell() {
           <span className="mdr-statusbar-item">
             {isTauriRuntime() ? "Tauri 2" : "Web Preview"}
           </span>
-          <span className="mdr-statusbar-item">M1 · v0.1.0</span>
+          <span className="mdr-statusbar-item">M2 · v0.1.0</span>
         </div>
       </footer>
 

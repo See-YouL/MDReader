@@ -750,6 +750,209 @@ select {
   border-radius: 6px;
 }
 
+.mdr-markdown-body img.mdr-img-missing {
+  display: inline-block;
+  min-width: 140px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px dashed var(--mdr-ui-danger);
+  background: var(--mdr-ui-danger-bg);
+  color: var(--mdr-ui-danger);
+  font-size: 12px;
+}
+
+/* M2: Shiki Code Blocks & One-Click Copy */
+.mdr-code-block {
+  margin: 0 0 1.25em;
+  border-radius: 8px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-doc-code-bg);
+  overflow: hidden;
+}
+
+.mdr-code-header {
+  height: 32px;
+  padding: 0 10px 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-surface);
+  font-size: 11.5px;
+  user-select: none;
+}
+
+.mdr-code-lang {
+  font-family: "Cascadia Code", Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mdr-ui-fg-muted);
+  font-weight: 600;
+}
+
+.mdr-code-copy-btn {
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg);
+  color: var(--mdr-ui-fg);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.mdr-code-copy-btn:hover {
+  background: var(--mdr-ui-surface-hover);
+  border-color: var(--mdr-ui-focus);
+}
+
+.mdr-code-copy-btn.is-copied {
+  background: var(--mdr-ui-success-bg);
+  color: var(--mdr-ui-success);
+  border-color: var(--mdr-ui-success);
+}
+
+.mdr-code-body pre,
+.mdr-code-body pre.shiki {
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 0;
+  background: var(--mdr-doc-code-bg) !important;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.mdr-code-body pre code {
+  padding: 0;
+  background: transparent;
+  font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+}
+
+/* M2: KaTeX Math Containers */
+.mdr-math-block {
+  margin: 0.9em 0 1.2em;
+  padding: 10px 14px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.mdr-math-inline .katex {
+  font-size: 1.04em;
+}
+
+.mdr-math-error {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--mdr-ui-danger-bg);
+  color: var(--mdr-ui-danger);
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+/* M2: Mermaid Diagrams & Fallback States */
+.mdr-mermaid-card {
+  margin: 0 0 1.3em;
+  border-radius: 8px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg);
+  overflow: hidden;
+}
+
+.mdr-mermaid-header {
+  height: 30px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-surface);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mdr-ui-fg-muted);
+  user-select: none;
+}
+
+.mdr-mermaid-stage {
+  padding: 16px;
+  overflow-x: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mdr-mermaid-svg {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.mdr-mermaid-svg svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.mdr-mermaid-loading {
+  font-size: 12.5px;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-mermaid-warn {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--mdr-ui-danger-bg);
+  color: var(--mdr-ui-danger);
+  font-size: 12px;
+}
+
+.mdr-mermaid-error {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--mdr-ui-danger-bg);
+  color: var(--mdr-ui-danger);
+  font-size: 12.5px;
+}
+
+.mdr-mermaid-error p {
+  margin: 4px 0 8px;
+}
+
+.mdr-mermaid-error pre {
+  margin: 0;
+  color: var(--mdr-doc-fg);
+}
+
+/* M2: GFM Task Lists & Footnotes */
+.mdr-markdown-body .contains-task-list {
+  list-style: none;
+  padding-left: 0.4em;
+}
+
+.mdr-markdown-body .task-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.mdr-markdown-body .task-list-item-checkbox {
+  margin-top: 0.42em;
+  accent-color: var(--mdr-ui-accent);
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.mdr-markdown-body .footnotes-sep {
+  margin: 2em 0 1em;
+}
+
+.mdr-markdown-body .footnotes {
+  font-size: 13px;
+  color: var(--mdr-ui-fg-muted);
+}
+
 /* Welcome & Settings Views */
 .mdr-welcome,
 .mdr-settings {

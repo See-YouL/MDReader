@@ -47,8 +47,11 @@ MDReader/
 │   │   │   ├── SettingsView.tsx                # 主题切换模式、定时调度与首选主题设置页
 │   │   │   └── TabBar.tsx                      # 多标签页栏（中键关闭、未保存标记、右键菜单）
 │   │   ├── core/                               # 核心抽象层
-│   │   │   ├── markdown/                       # Markdown 解析与安全渲染
-│   │   │   │   └── renderer.ts                 # markdown-it + DOMPurify 渲染管线与 TOC 提取
+│   │   │   ├── markdown/                       # Markdown 全离线解析与扩展渲染
+│   │   │   │   ├── mathPlugin.ts               # KaTeX 离线数学公式插件（防金额 $ 误判）
+│   │   │   │   ├── mermaidRenderer.ts          # Mermaid 离线图表渲染、SVG 哈希缓存与语法容错
+│   │   │   │   ├── renderer.ts                 # markdown-it + GFM + KaTeX + DOMPurify 渲染管线
+│   │   │   │   └── shikiHighlighter.ts         # Shiki 离线代码高亮（消费当前 VS Code 主题 JSON）
 │   │   │   ├── platform/                       # 跨平台桥接封装
 │   │   │   │   └── ipc.ts                      # Tauri IPC、对话框、外链、单实例与拖拽封装
 │   │   │   └── theme/                          # 主题引擎与 VS Code 主题兼容适配
@@ -74,7 +77,9 @@ MDReader/
 │   │   │   └── workspaceStore.ts               # 工作区根目录、目录树展开缓存与文件 CRUD
 │   │   ├── styles/                             # 样式与设计系统
 │   │   │   ├── tokens.css                      # 基础回退 CSS Design Tokens
-│   │   │   └── workbench.css                   # 工作台、资源管理器、阅读排版与弹窗样式
+│   │   │   └── workbench.css                   # 工作台、代码块/公式/图表阅读排版与弹窗样式
+│   │   ├── types/                              # 前端补充类型声明
+│   │   │   └── markdown-it-plugins.d.ts        # markdown-it GFM 扩展插件类型声明
 │   │   ├── main.tsx                            # 前端渲染入口
 │   │   └── vite-env.d.ts                       # Vite 客户端类型声明
 │   ├── src-tauri/                              # Rust / Tauri 2 后端源码

@@ -56,22 +56,78 @@ function makeTabId(prefix: string): string {
 
 const SAMPLE_UNTITLED_TEMPLATE = (index: number) => `# 未命名文档 ${index}
 
-欢迎使用 **MDReader**（M1 多标签阅读器 MVP）。
+欢迎使用 **MDReader**（M2 全离线渲染验收示例）[^m2]。
 
-## 功能速览
+## 1. GFM 表格与任务列表
 
-- 支持左侧资源管理器浏览目录树、增删改查文件与文件夹
-- 支持顶部多标签页、外部双击单实例打开与路径去重
-- 支持底部大纲（Outline / TOC）实时定位与滚动联动
-- 支持内置 WCAG Light / WCAG Dark 高对比双主题及跟随系统 / 自定义定时切换
+- [x] **Shiki** 离线代码高亮（消费当前 VS Code 主题 \`tokenColors\`）与一键复制
+- [x] **KaTeX** 离线数学公式与严格金额 \`$\` 保护
+- [x] **Mermaid** 离线流程图/时序图（SVG 哈希缓存 + 主题联动 + 语法容错）
+- [x] Windows 本地相对路径图片（含中文路径、空格与反斜杠 \`\\\`）
 
-## 快捷操作
+| 能力模块 | 引擎 | 离线运行 | 主题联动 |
+| :--- | :--- | :---: | :---: |
+| 代码高亮 | Shiki (JS Engine) | ✅ | ✅ |
+| 数学公式 | KaTeX (本地字体) | ✅ | ✅ |
+| 流程图 | Mermaid | ✅ | ✅ |
 
-- \`Ctrl + O\` 打开本地 Markdown 文件
-- \`Ctrl + N\` 新建空白标签
-- \`Ctrl + W\` 关闭当前标签
-- \`Ctrl + Tab\` 切换标签页
-- \`Ctrl + ,\` 打开主题与外观设置
+## 2. Shiki 离线代码高亮与一键复制
+
+\`\`\`rust
+use std::path::PathBuf;
+
+/// MDReader 离线路径规范化示例
+pub fn normalize_doc_path(raw: &str) -> PathBuf {
+    let path = PathBuf::from(raw);
+    dunce::canonicalize(&path).unwrap_or(path)
+}
+\`\`\`
+
+\`\`\`typescript
+export function greet(name: string): string {
+  const version = "0.1.0";
+  return \`Hello \${name}, MDReader v\${version}\`;
+}
+\`\`\`
+
+## 3. KaTeX 离线数学公式（防金额误判）
+
+正文金额测试：单价 $100，活动区间 $50 - $80 不会被误判为数学公式。
+
+行内公式：质能方程 $E = mc^2$，以及欧拉恒等式 $e^{i\\pi} + 1 = 0$。
+
+块级公式：
+
+$$
+\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}, \\qquad \\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}
+$$
+
+## 4. Mermaid 离线流程图与时序图
+
+\`\`\`mermaid
+flowchart LR
+    MD["Markdown 源码"] --> Pipe["markdown-it + KaTeX + DOMPurify"]
+    Pipe --> Shiki["Shiki 主题代码高亮"]
+    Pipe --> Mermaid["Mermaid SVG 哈希缓存"]
+    Pipe --> Asset["Tauri convertFileSrc 本地图片"]
+    Shiki --> View["MDReader 纯阅读视图"]
+    Mermaid --> View
+    Asset --> View
+\`\`\`
+
+\`\`\`mermaid
+sequenceDiagram
+    participant U as 用户
+    participant UI as MDReader 前端
+    participant Rust as Tauri 2 Rust 后端
+    U->>UI: 双击外部 .md 文件
+    Rust-->>UI: 单实例唤醒 + open-paths 事件
+    UI->>Rust: read_text_file & resolve_relative_path
+    Rust-->>UI: 返回 UTF-8 正文与规范化路径
+    UI->>U: 渲染完整文档与大纲联动
+\`\`\`
+
+[^m2]: 本示例文档所有公式字体、语法高亮与 Mermaid 图表均在本地完全离线渲染，零外部 CDN 依赖。
 `;
 
 export const useTabStore = create<TabStoreState>((set, get) => ({
