@@ -12,6 +12,13 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 00:42:09 (UTC+8)
+- **日期时间**：2026-12-17 00:42:09 (UTC+8)
+- **修改的文件**：修改 Project/tests/updates.test.mjs、.github/workflows/windows-upgrade.yml、Plan/06-MDReader-v1.0.1在线检查更新计划.md、AGENTS.md、Operation.md。
+- **修改文件的作用**：新增设置卡片渲染测试，明确只读工作流需要公开附件。记录两种 Windows 覆盖升级验收结果、保留的人工复测项目及 v1.0.1 正式版发布核验。
+- **Agent 工具**：Codex
+- **大语言模型**：GPT-6
+
 ### 2026-12-17 00:37:21 (UTC+8)
 - **日期时间**：2026-12-17 00:37:21 (UTC+8)
 - **修改的文件**：新增 .github/workflows/windows-upgrade.yml，修改 AGENTS.md、Plan/06-MDReader-v1.0.1在线检查更新计划.md、Operation.md。生成 Project/src-tauri/target/release/bundle/nsis/MDReader_1.0.1_x64-setup.exe 和 Project/src-tauri/target/release/bundle/msi/MDReader_1.0.1_x64_zh-CN.msi。

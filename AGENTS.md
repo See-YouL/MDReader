@@ -33,7 +33,7 @@
 ```text
 MDReader/
 ├── .github/workflows/                          # GitHub Actions 工作流
-│   └── windows-upgrade.yml                     # 手动验收 EXE/MSI 同格式覆盖升级
+│   └── windows-upgrade.yml                     # 只读验收公开版本的 EXE/MSI 同格式覆盖升级
 ├── Docs/                                       # 编写的手册文件
 │   └── 01-Windows开发环境搭建手册.md            # Windows 本地开发环境安装与验收指南
 ├── Plan/                                       # 计划文件
@@ -155,7 +155,7 @@ MDReader/
 │   │   ├── installer.wxs                       # WiX 安装模板与两种 Markdown 文件类型的图标映射
 │   │   └── tauri.conf.json                     # Tauri 应用元数据、.md/.markdown 文件关联与中文 NSIS/MSI 打包配置
 │   ├── tests/                                  # 前端自动化测试
-│   │   └── updates.test.mjs                    # 启动、离线、手动检查与忽略版本测试
+│   │   └── updates.test.mjs                    # 启动、离线、并发检查、忽略版本与下载按钮渲染测试
 │   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本
 │   │   ├── build-vsix.mjs                      # 零依赖 VSIX 打包脚本（输出至 src-tauri/resources/）
 │   │   ├── extension.js                        # CustomReadonlyEditor 与右键快捷打开 MDReader 实现

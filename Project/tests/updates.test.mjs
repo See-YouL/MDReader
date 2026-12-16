@@ -1,4 +1,6 @@
 // Run with node --test tests/updates.test.mjs. Use the production stores with a fake IPC boundary.
+import { createRequire } from "node:module";
+import { renderToStaticMarkup } from "react-dom/server";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -127,4 +129,36 @@ test("disable suppresses pending reminders, persists, and allows manual errors",
   await f.finish(null);
   assert.equal(offline.state().error, null);
   assert.equal(offline.state().notify, false);
+});
+
+test("settings render the current version, escaped notes and only a verified download", () => {
+  const code = fs.readFileSync(new URL("../src/components/UpdateCard.tsx", import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(code, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
+    },
+  });
+  const require = createRequire(import.meta.url);
+  const exports = {};
+  const result = {
+    latestVersion: "1.0.2", hasUpdate: true, releaseNotes: "<b>Release</b>",
+    publishedAt: "2026-12-17T00:00:00Z", arch: "x64",
+  };
+  const imports = {
+    "../stores/updateStore": { useUpdateStore: () => ({ result }) },
+    "../stores/settingsStore": { useSettingsStore: () => ({ autoCheckUpdates: true }) },
+    "../core/platform/ipc": {},
+    "../../package.json": require("../package.json"),
+  };
+  new Function("exports", "require", outputText)(exports, key => imports[key] ?? require(key));
+  for (const [kind, label] of [["msi", "MSI"], ["nsis", "EXE"], ["unknown", null], ["msi", null]]) {
+    result.installerType = kind;
+    result.recommendedDownloadUrl = label ? "https://github.com/See-YouL/MDReader/releases/download/v1.0.2/test" : null;
+    const html = renderToStaticMarkup(exports.UpdateCard());
+    assert.ok(html.includes("MDReader v" + require("../package.json").version));
+    assert.ok(html.includes("查看 GitHub 发布页"));
+    assert.ok(html.includes("&lt;b&gt;Release&lt;/b&gt;"));
+    if (label) assert.ok(html.includes("下载 " + label + " 安装包"));
+    else assert.doesNotMatch(html, /下载 (EXE|MSI) 安装包/);
+  }
 });
