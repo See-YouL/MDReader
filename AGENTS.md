@@ -45,7 +45,8 @@ MDReader/
 │   ├── 06-MDReader-v1.0.1在线检查更新计划.md    # v1.0.1 每次启动检查更新、EXE/MSI 自动识别与同格式升级计划
 │   ├── 07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md # v1.0.2 无边框一体化顶部栏、主题同色融合、文件菜单迁移与双格式安装包发布计划
 │   ├── [BIG]-08-MDReader官方插件生态与Neovim原生集成计划.md # [BIG] 大版本长期规划：官方插件源 JSON、主题市场严格过滤、Extension 目录及原生 Neovim 插件集成
-│   └── 09-MDReader-v1.0.3仿VSCode-Git版本管理与Diff体验升级计划.md # v1.0.3 仿 VS Code 源代码管理统一提交按钮、Diff 整块阴影与右侧缩略图指引及可展开时间线计划
+│   ├── 09-MDReader-v1.0.3仿VSCode-Git版本管理与Diff体验升级计划.md # v1.0.3 仿 VS Code 源代码管理统一提交按钮、Diff 整块阴影与右侧缩略图指引及可展开时间线计划
+│   └── 10-MDReader-v1.1.0工作台多工作区与视觉体验全面升级计划.md # v1.1.0 可拖拽栏目、仿 VS Code 设置菜单、系统代理、多根/多窗口工作区、Minimap/彩虹缩进、自动隐藏滚动条、双语与 WCAG 校色计划
 ├── Project/                                    # 工程文件（Tauri 2 + React + TS + Vite）
 │   ├── src/                                    # React + TypeScript 前端源码
 │   │   ├── app/                                # 应用入口与工作台外壳
