@@ -3,6 +3,7 @@ import {
   themeEngine,
   type ThemeSwitchMode,
 } from "../core/theme/themeEngine";
+import { usePluginStore } from "../stores/pluginStore";
 import { useSettingsStore } from "../stores/settingsStore";
 
 function formatNextSwitch(date: Date | null): string {
@@ -24,6 +25,9 @@ export function SettingsView() {
     setScheduleTimes,
   } = useSettingsStore();
 
+  // Re-evaluate theme list whenever external .vsix/.zip plugins change
+  const themeCatalogVersion = usePluginStore((s) => s.themeCatalogVersion);
+  void themeCatalogVersion;
   const allThemes = themeEngine.listThemes();
   const lightThemes = allThemes.filter((t) => t.appearance === "light");
   const darkThemes = allThemes.filter((t) => t.appearance === "dark");

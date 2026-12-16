@@ -2143,3 +2143,297 @@ mark.mdr-find-hit.is-current {
   display: flex;
   gap: 8px;
 }
+
+/* M5: Built-in Callout Plugin Blocks */
+.mdr-markdown-body blockquote.mdr-callout {
+  border-left: 4px solid var(--mdr-callout-color, var(--mdr-ui-accent));
+  background: var(--mdr-doc-quote-bg);
+  color: var(--mdr-doc-fg);
+  padding: 10px 14px;
+  border-radius: 0 7px 7px 0;
+}
+
+.mdr-markdown-body .mdr-callout-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  margin-bottom: 5px;
+  color: var(--mdr-callout-color, var(--mdr-ui-accent));
+}
+
+/* M5: Marketplace Sidebar Panel & Extension Detail View */
+.mdr-mkt-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.mdr-mkt-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-sidebar-bg);
+  flex-shrink: 0;
+}
+
+.mdr-mkt-tab {
+  height: 30px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--mdr-ui-fg-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mdr-mkt-tab:hover {
+  color: var(--mdr-ui-fg);
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-mkt-tab.is-active {
+  color: var(--mdr-ui-selection-fg);
+  border-bottom-color: var(--mdr-ui-accent);
+  font-weight: 600;
+}
+
+.mdr-mkt-controls {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--mdr-ui-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mdr-mkt-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.mdr-mkt-category-row {
+  display: flex;
+}
+
+.mdr-mkt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mdr-mkt-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg);
+  color: var(--mdr-ui-fg-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mdr-mkt-chip:hover {
+  border-color: var(--mdr-ui-focus);
+  color: var(--mdr-ui-fg);
+}
+
+.mdr-mkt-net-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.mdr-mkt-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mdr-mkt-item {
+  padding: 9px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.12s ease;
+}
+
+.mdr-mkt-item:hover {
+  border-color: var(--mdr-ui-focus);
+}
+
+.mdr-mkt-item.is-disabled {
+  opacity: 0.65;
+}
+
+.mdr-mkt-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mdr-mkt-item-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.mdr-mkt-item-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-mkt-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.mdr-mkt-item-desc {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--mdr-ui-fg-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mdr-mkt-item-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.mdr-mkt-meta {
+  font-size: 11px;
+  color: var(--mdr-ui-fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-mkt-item-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mdr-mkt-installed-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--mdr-ui-success);
+  font-weight: 600;
+}
+
+/* Extension Detail Tab */
+.mdr-ext-detail {
+  max-width: 840px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mdr-ext-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.mdr-ext-header-main {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mdr-ext-header-main h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.mdr-ext-header-main p {
+  margin: 0;
+  color: var(--mdr-ui-fg-muted);
+  font-size: 13.5px;
+}
+
+.mdr-ext-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--mdr-ui-fg-muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+.mdr-ext-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mdr-ext-perm-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mdr-ext-perm-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.mdr-ext-theme-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mdr-ext-theme-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg);
+}
+
+.mdr-ext-readme {
+  max-width: 100%;
+  font-size: 14px;
+}

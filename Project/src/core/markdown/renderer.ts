@@ -4,6 +4,10 @@ import footnotePlugin from "markdown-it-footnote";
 import taskListsPlugin from "markdown-it-task-lists";
 import { mathPlugin, renderKatexExpression } from "./mathPlugin";
 
+export type DynamicMarkdownPlugin = (md: MarkdownIt) => void;
+
+const dynamicMarkdownPlugins = new Map<string, DynamicMarkdownPlugin>();
+
 export interface TocItem {
   id: string;
   level: number;
@@ -69,6 +73,14 @@ function createMarkdownPipeline() {
   md.use(taskListsPlugin, { enabled: false, label: true, labelAfter: true });
   md.use(footnotePlugin);
   md.use(mathPlugin);
+
+  for (const pluginFn of dynamicMarkdownPlugins.values()) {
+    try {
+      md.use(pluginFn);
+    } catch {
+      // Ignore faulty plugin registrations safely
+    }
+  }
 
   // Inject data-source-line on top-level block elements for scroll sync
   const lineTrackedRules = [
@@ -189,7 +201,21 @@ function createMarkdownPipeline() {
   return md;
 }
 
-const markdownEngine = createMarkdownPipeline();
+let markdownEngine = createMarkdownPipeline();
+
+export function registerDynamicMarkdownPlugin(
+  id: string,
+  pluginFn: DynamicMarkdownPlugin
+): void {
+  dynamicMarkdownPlugins.set(id, pluginFn);
+  markdownEngine = createMarkdownPipeline();
+}
+
+export function unregisterDynamicMarkdownPlugin(id: string): void {
+  if (dynamicMarkdownPlugins.delete(id)) {
+    markdownEngine = createMarkdownPipeline();
+  }
+}
 
 export function renderMarkdownDocument(source: string): RenderedMarkdown {
   const env = {
@@ -211,6 +237,8 @@ export function renderMarkdownDocument(source: string): RenderedMarkdown {
       "data-mermaid-index",
       "data-mermaid-code",
       "data-raw-src",
+      "data-callout",
+      "style",
       "target",
       "rel",
       "type",

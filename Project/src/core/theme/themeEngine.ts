@@ -67,6 +67,17 @@ class ThemeEngine {
     this.registry.set(theme.id, theme);
   }
 
+  replaceExternalThemes(themes: RegisteredTheme[]): void {
+    for (const [id, existing] of this.registry.entries()) {
+      if (existing.source !== "builtin") {
+        this.registry.delete(id);
+      }
+    }
+    for (const theme of themes) {
+      this.registry.set(theme.id, theme);
+    }
+  }
+
   getSystemAppearance(): ResolvedAppearance {
     if (
       typeof window !== "undefined" &&

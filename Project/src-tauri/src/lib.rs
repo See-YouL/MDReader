@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod git;
 pub mod platform;
+pub mod plugins;
 pub mod search;
 pub mod watcher;
 
@@ -74,6 +75,13 @@ pub fn run() {
             git::git_push,
             git::git_get_log,
             platform::export_pdf,
+            plugins::plugin_list_installed,
+            plugins::plugin_install_local,
+            plugins::plugin_set_enabled,
+            plugins::plugin_uninstall,
+            plugins::plugin_search_openvsx,
+            plugins::plugin_get_openvsx_detail,
+            plugins::plugin_install_openvsx,
         ])
         .run(tauri::generate_context!())
         .expect("error while running MDReader Tauri application");

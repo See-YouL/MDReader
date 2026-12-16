@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Blocks,
   FilePlus2,
   FileText,
   FolderOpen,
@@ -112,6 +113,8 @@ export function TabBar({
                 <Settings size={13} className="mdr-tab-icon" />
               ) : tab.kind === "diff" ? (
                 <GitCompare size={13} className="mdr-tab-icon" />
+              ) : tab.kind === "extension-detail" ? (
+                <Blocks size={13} className="mdr-tab-icon" />
               ) : (
                 <FileText size={13} className="mdr-tab-icon" />
               )}

@@ -158,6 +158,73 @@ export interface PdfExportOptions {
   displayHeaderFooter: boolean;
 }
 
+export interface PluginThemeContribution {
+  id: string;
+  label: string;
+  uiTheme: string;
+  definition: Record<string, unknown>;
+}
+
+export interface PluginPreviewStyle {
+  id: string;
+  name: string;
+  css: string;
+}
+
+export interface PluginCalloutDefinition {
+  keyword: string;
+  title: string;
+  color: string;
+}
+
+export interface InstalledPlugin {
+  id: string;
+  name: string;
+  displayName: string;
+  publisher: string;
+  version: string;
+  description: string;
+  kind: "vsix" | "native";
+  enabled: boolean;
+  installedAt: number;
+  source: "openvsx" | "local";
+  homepage: string | null;
+  readme: string | null;
+  permissions: string[];
+  themes: PluginThemeContribution[];
+  previewStyles: PluginPreviewStyle[];
+  callouts: PluginCalloutDefinition[];
+}
+
+export interface OpenVsxExtensionItem {
+  id: string;
+  namespace: string;
+  name: string;
+  displayName: string;
+  version: string;
+  description: string;
+  downloadCount: number;
+  averageRating: number | null;
+  iconUrl: string | null;
+  downloadUrl: string | null;
+  readmeUrl: string | null;
+  homepage: string | null;
+  categories: string[];
+}
+
+export interface OpenVsxSearchResponse {
+  totalSize: number;
+  offset: number;
+  extensions: OpenVsxExtensionItem[];
+}
+
+export interface OpenVsxDetailResponse {
+  item: OpenVsxExtensionItem;
+  readmeMarkdown: string | null;
+  license: string | null;
+  repository: string | null;
+}
+
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
@@ -443,6 +510,92 @@ export async function gitGetLog(
   limit = 20
 ): Promise<GitCommitLogItem[]> {
   return invoke<GitCommitLogItem[]>("git_get_log", { repoRoot, limit });
+}
+
+export async function pickPluginPackageFile(): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  const selected = await openDialog({
+    multiple: false,
+    directory: false,
+    title: "选择 VS Code (.vsix) 或 MDReader (.zip) 插件包",
+    filters: [
+      { name: "插件安装包", extensions: ["vsix", "zip"] },
+      { name: "所有文件", extensions: ["*"] },
+    ],
+  });
+  if (!selected || Array.isArray(selected)) return null;
+  return selected;
+}
+
+export async function pluginListInstalled(): Promise<InstalledPlugin[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<InstalledPlugin[]>("plugin_list_installed");
+}
+
+export async function pluginInstallLocal(
+  filePath: string
+): Promise<InstalledPlugin> {
+  return invoke<InstalledPlugin>("plugin_install_local", { filePath });
+}
+
+export async function pluginSetEnabled(
+  pluginId: string,
+  enabled: boolean
+): Promise<InstalledPlugin[]> {
+  return invoke<InstalledPlugin[]>("plugin_set_enabled", {
+    pluginId,
+    enabled,
+  });
+}
+
+export async function pluginUninstall(
+  pluginId: string
+): Promise<InstalledPlugin[]> {
+  return invoke<InstalledPlugin[]>("plugin_uninstall", { pluginId });
+}
+
+export async function pluginSearchOpenVsx(params: {
+  query: string;
+  category?: string;
+  offset?: number;
+  size?: number;
+  registryUrl?: string;
+  proxyUrl?: string;
+}): Promise<OpenVsxSearchResponse> {
+  return invoke<OpenVsxSearchResponse>("plugin_search_openvsx", {
+    query: params.query,
+    category: params.category || null,
+    offset: params.offset ?? 0,
+    size: params.size ?? 20,
+    registryUrl: params.registryUrl?.trim() || null,
+    proxyUrl: params.proxyUrl?.trim() || null,
+  });
+}
+
+export async function pluginGetOpenVsxDetail(params: {
+  namespace: string;
+  name: string;
+  registryUrl?: string;
+  proxyUrl?: string;
+}): Promise<OpenVsxDetailResponse> {
+  return invoke<OpenVsxDetailResponse>("plugin_get_openvsx_detail", {
+    namespace: params.namespace,
+    name: params.name,
+    registryUrl: params.registryUrl?.trim() || null,
+    proxyUrl: params.proxyUrl?.trim() || null,
+  });
+}
+
+export async function pluginInstallOpenVsx(params: {
+  downloadUrl: string;
+  expectedSha256?: string;
+  proxyUrl?: string;
+}): Promise<InstalledPlugin> {
+  return invoke<InstalledPlugin>("plugin_install_openvsx", {
+    downloadUrl: params.downloadUrl,
+    expectedSha256: params.expectedSha256 || null,
+    proxyUrl: params.proxyUrl?.trim() || null,
+  });
 }
 
 export async function listenOpenPaths(

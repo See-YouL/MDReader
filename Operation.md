@@ -12,6 +12,23 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-16 16:04:33 (UTC+8)
+- **日期时间**：2026-12-16 16:04:33 (UTC+8)
+- **修改的文件**：
+  - 修改 `Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/tauri.conf.json`、`Project/src-tauri/src/lib.rs`
+  - 新增 `Project/src-tauri/src/plugins/mod.rs`、`Project/src-tauri/src/plugins/openvsx.rs`
+  - 新增 `Project/src/core/plugins/pluginApi.ts`、`Project/src/core/plugins/pluginRuntime.ts`、`Project/src/core/plugins/builtin/calloutPlugin.ts`
+  - 新增 `Project/src/stores/pluginStore.ts`、`Project/src/components/ExtensionDetailView.tsx`
+  - 修改 `Project/src/core/markdown/renderer.ts`、`Project/src/core/theme/themeEngine.ts`、`Project/src/core/platform/ipc.ts`、`Project/src/features/marketplace/MarketplacePanel.tsx`、`Project/src/components/SettingsView.tsx`、`Project/src/components/TabBar.tsx`、`Project/src/stores/tabStore.ts`、`Project/src/app/WorkbenchShell.tsx`、`Project/src/styles/workbench.css`
+  - 修改 `README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - `Project/src-tauri/src/plugins/`：实现声明式插件目录管理与 `.vsix`/`.zip` 安全解包（路径穿越与体积校验）、JSONC `include` 主题继承链解析、外部 CSS `@import`/外链过滤、启用/禁用/卸载以及 Open VSX Registry 在线检索/详情/下载（支持自定义源与代理及 SHA-256 校验），并新增 4 项单元测试。
+  - `Project/src/core/plugins/`、`pluginStore.ts`、`MarketplacePanel.tsx`、`ExtensionDetailView.tsx`：实现 `MDReaderPluginAPI`、声明式插件运行时、内置示例 Callout 提示框语法插件、活动栏插件市场面板（已安装/主题市场/浏览扩展、本地 `.vsix`/`.zip` 导入与拖入安装、主题一键应用与首选浅/暗主题绑定）及插件详情标签页。
+  - `Project/src-tauri/tauri.conf.json`：配置应用图标、`.md`/`.markdown` 文件关联、简体中文 NSIS 安装向导与 MSI 打包及 WebView2 `downloadBootstrapper` 引导配置，并执行 `tauri build` 产出 Windows 安装包。
+  - `README.md`、`AGENTS.md`、`Operation.md`：同步更新工程目录结构并在操作日志顶部追加本次 M5 里程碑实施记录。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Claude Opus 5.5
+
 ### 2026-12-15 21:29:36 (UTC+8)
 - **日期时间**：2026-12-15 21:29:36 (UTC+8)
 - **修改的文件**：

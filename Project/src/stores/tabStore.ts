@@ -6,6 +6,8 @@ import {
 } from "../core/markdown/renderer";
 import {
   getPathInfo,
+  type InstalledPlugin,
+  type OpenVsxExtensionItem,
   pickSaveMarkdownPath,
   readTextFile,
   unwatchFile,
@@ -13,7 +15,7 @@ import {
   writeTextFile,
 } from "../core/platform/ipc";
 
-export type TabKind = "markdown" | "diff" | "settings";
+export type TabKind = "markdown" | "diff" | "extension-detail" | "settings";
 export type DocumentViewMode = "read" | "split" | "source";
 
 export interface DiffTabData {
@@ -24,6 +26,19 @@ export interface DiffTabData {
   modified: string;
   originalLabel: string;
   modifiedLabel: string;
+}
+
+export interface ExtensionDetailTabData {
+  id: string;
+  source: "builtin" | "installed" | "openvsx";
+  title: string;
+  publisher: string;
+  version: string;
+  description: string;
+  permissions: string[];
+  readme?: string;
+  installedPlugin?: InstalledPlugin;
+  remoteItem?: OpenVsxExtensionItem;
 }
 
 export interface PendingJumpTarget {
@@ -49,6 +64,7 @@ export interface TabItem {
   contentVersion: number;
   pendingJump: PendingJumpTarget | null;
   diffData?: DiffTabData;
+  extensionDetail?: ExtensionDetailTabData;
 }
 
 interface TabStoreState {
@@ -59,6 +75,8 @@ interface TabStoreState {
 
   openFileTab: (path: string) => Promise<TabItem | null>;
   openDiffTab: (diffData: DiffTabData) => void;
+  openExtensionDetailTab: (detail: ExtensionDetailTabData) => void;
+  rerenderAllMarkdownTabs: () => void;
   createUntitledTab: () => TabItem;
   openSettingsTab: () => void;
   setActiveTab: (tabId: string) => void;
@@ -101,7 +119,10 @@ function makeTabId(prefix: string): string {
 
 const SAMPLE_UNTITLED_TEMPLATE = (index: number) => `# 未命名文档 ${index}
 
-欢迎使用 **MDReader**（M3 分屏编辑与离线渲染示例）[^m3]。
+欢迎使用 **MDReader**（全功能示例文档）[^m5]。
+
+> [!TIP] 内置 Callout 插件已启用
+> 本提示框由 MDReader 内置示例插件（\`MDReaderPluginAPI\`）提供，可在左侧「插件市场」查看详情或随时启用/禁用。
 
 ## 1. GFM 表格与任务列表
 
@@ -148,7 +169,7 @@ flowchart LR
     Watch["notify 文件监听"] --> Reload["未修改静默热刷新 / 已修改冲突提示"]
 \`\`\`
 
-[^m3]: 您可以按下 \`Ctrl+E\` 进入左右分屏实时预览，或按 \`Ctrl+F\` / \`Ctrl+H\` 在当前文档中查找替换。
+[^m5]: 您可以按下 \`Ctrl+E\` 进入左右分屏实时预览，或在左侧「插件市场 (\`Ctrl+Shift+X\`)」一键安装 VS Code \`.vsix\` 主题。
 `;
 
 export const useTabStore = create<TabStoreState>((set, get) => ({
@@ -252,6 +273,62 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       activeTabId: newTab.id,
     }));
   },
+
+  openExtensionDetailTab: (detail) => {
+    const extKey = `ext:${detail.id.toLowerCase()}`;
+    const existing = get().tabs.find(
+      (t) => t.kind === "extension-detail" && t.normalizedKey === extKey
+    );
+    if (existing) {
+      set((state) => ({
+        tabs: state.tabs.map((t) =>
+          t.id === existing.id
+            ? { ...t, title: detail.title, extensionDetail: detail }
+            : t
+        ),
+        activeTabId: existing.id,
+      }));
+      return;
+    }
+
+    const newTab: TabItem = {
+      id: makeTabId("ext"),
+      kind: "extension-detail",
+      title: detail.title,
+      filePath: null,
+      normalizedKey: extKey,
+      content: "",
+      savedContent: "",
+      html: "",
+      toc: [],
+      activeHeadingId: null,
+      scrollTop: 0,
+      isDirty: false,
+      viewMode: "read",
+      externalConflict: false,
+      contentVersion: 1,
+      pendingJump: null,
+      extensionDetail: detail,
+    };
+
+    set((state) => ({
+      tabs: [...state.tabs, newTab],
+      activeTabId: newTab.id,
+    }));
+  },
+
+  rerenderAllMarkdownTabs: () =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) => {
+        if (tab.kind !== "markdown") return tab;
+        const rendered = renderMarkdownDocument(tab.content);
+        return {
+          ...tab,
+          html: rendered.html,
+          toc: rendered.toc,
+        };
+      }),
+    })),
 
   createUntitledTab: () => {
     const index = get().untitledCounter;

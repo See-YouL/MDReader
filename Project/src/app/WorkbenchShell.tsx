@@ -21,6 +21,7 @@ import {
   DocumentWorkspaceView,
   OPEN_DOC_FIND_EVENT,
 } from "../components/DocumentWorkspaceView";
+import { ExtensionDetailView } from "../components/ExtensionDetailView";
 import { GitDiffView } from "../components/GitDiffView";
 import { SettingsView } from "../components/SettingsView";
 import { TabBar } from "../components/TabBar";
@@ -44,6 +45,7 @@ import { GitPanel } from "../features/git/GitPanel";
 import { MarketplacePanel } from "../features/marketplace/MarketplacePanel";
 import { SearchPanel } from "../features/search/SearchPanel";
 import { useGitStore } from "../stores/gitStore";
+import { usePluginStore } from "../stores/pluginStore";
 import { useSearchStore } from "../stores/searchStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { type TabItem, useTabStore } from "../stores/tabStore";
@@ -121,6 +123,8 @@ export function WorkbenchShell() {
     useWorkspaceStore();
   const gitStatus = useGitStore((s) => s.status);
   const refreshGit = useGitStore((s) => s.refresh);
+  const loadInstalledPlugins = usePluginStore((s) => s.loadInstalled);
+  const installLocalPlugin = usePluginStore((s) => s.installLocalFile);
 
   const [isDraggingSash, setIsDraggingSash] = useState(false);
   const [pendingCloseTab, setPendingCloseTab] = useState<TabItem | null>(null);
@@ -143,6 +147,12 @@ export function WorkbenchShell() {
           if (!info.exists) continue;
           if (info.isDir) {
             await openWorkspace(info.path);
+          } else if (/\.(vsix|zip)$/i.test(info.path)) {
+            useWorkbenchStore.setState({
+              activeView: "marketplace",
+              sidebarVisible: true,
+            });
+            await installLocalPlugin(info.path);
           } else {
             await openFileTab(info.path);
           }
@@ -151,7 +161,7 @@ export function WorkbenchShell() {
         }
       }
     },
-    [openFileTab, openWorkspace]
+    [installLocalPlugin, openFileTab, openWorkspace]
   );
 
   const runIpcVerification = useCallback(async () => {
@@ -160,7 +170,7 @@ export function WorkbenchShell() {
     try {
       const [info, ping] = await Promise.all([
         getRuntimeInfo(),
-        pingBackend("M4 Git & PDF export ready"),
+        pingBackend("M5 marketplace & plugins ready"),
       ]);
       setRuntimeInfo(info);
       setLastPing(ping);
@@ -174,6 +184,7 @@ export function WorkbenchShell() {
   // Initial startup: IPC check, restore workspace, consume CLI startup paths
   useEffect(() => {
     void runIpcVerification();
+    void loadInstalledPlugins();
     void restoreLastWorkspace();
     void (async () => {
       const startupPaths = await takeStartupPaths();
@@ -181,7 +192,7 @@ export function WorkbenchShell() {
         await handleIncomingPaths(startupPaths);
       }
     })();
-  }, [handleIncomingPaths, restoreLastWorkspace, runIpcVerification]);
+  }, [handleIncomingPaths, loadInstalledPlugins, restoreLastWorkspace, runIpcVerification]);
 
   // Listen to single-instance open-paths, file drag-drop, and local file watcher hot-reload
   useEffect(() => {
@@ -608,7 +619,8 @@ export function WorkbenchShell() {
                 className={
                   activeView === "explorer" ||
                   activeView === "search" ||
-                  activeView === "git"
+                  activeView === "git" ||
+                  activeView === "marketplace"
                     ? "mdr-sidebar-content is-flush"
                     : "mdr-sidebar-content"
                 }
@@ -685,6 +697,9 @@ export function WorkbenchShell() {
                 void openFileTab(fullPath);
               }}
             />
+          ) : activeTab?.kind === "extension-detail" &&
+            activeTab.extensionDetail ? (
+            <ExtensionDetailView detail={activeTab.extensionDetail} />
           ) : activeTab?.kind === "settings" ? (
             <SettingsView />
           ) : (
@@ -884,7 +899,7 @@ export function WorkbenchShell() {
           <span className="mdr-statusbar-item">
             {isTauriRuntime() ? "Tauri 2" : "Web Preview"}
           </span>
-          <span className="mdr-statusbar-item">M4 · v0.1.0</span>
+          <span className="mdr-statusbar-item">M5 · v0.1.0</span>
         </div>
       </footer>
 
