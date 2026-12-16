@@ -90,12 +90,15 @@ MDReader/
 │   │   │   ├── document-md.ico                 # .md 多尺寸文档图标
 │   │   │   ├── document-markdown.svg           # .markdown 文档图标母版（下箭头与横线）
 │   │   │   └── document-markdown.ico           # .markdown 多尺寸文档图标
+│   │   ├── resources/                          # 内嵌二进制资源目录
+│   │   │   └── mdreader-vscode-bridge.vsix     # 内嵌极简 VS Code 桥接插件包（离线一键安装）
 │   │   ├── src/                                # Rust 源码
 │   │   │   ├── commands/                       # Tauri IPC 命令模块
 │   │   │   │   ├── fs.rs                       # 目录树读取、文件读写/CRUD、回收站删除、路径解析及单测
 │   │   │   │   ├── mod.rs                      # 命令模块导出
 │   │   │   │   ├── project_detect.rs           # 多工作区/工程目录向上识别引擎（分层优先级与父目录兜底）及单测
 │   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
+│   │   │   │   ├── vscode_integration.rs       # VS Code 环境探测、桥接插件安装/卸载、JSONC 安全配置及单测
 │   │   │   │   └── window.rs                   # 原生窗口标题栏明暗主题同步命令
 │   │   │   ├── git/                            # Git CLI 安全封装模块
 │   │   │   │   └── mod.rs                      # 仓库状态、Diff 原文、Stage/Commit/Branch/Pull/Push 及单测
@@ -119,6 +122,10 @@ MDReader/
 │   │   ├── installer-hooks.nsh                 # NSIS 文档图标注册、关联备份和卸载处理
 │   │   ├── installer.wxs                       # WiX 安装模板与两种 Markdown 文件类型的图标映射
 │   │   └── tauri.conf.json                     # Tauri 应用元数据、.md/.markdown 文件关联与中文 NSIS/MSI 打包配置
+│   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本
+│   │   ├── build-vsix.mjs                      # 零依赖 VSIX 打包脚本（输出至 src-tauri/resources/）
+│   │   ├── extension.js                        # CustomReadonlyEditor 与右键快捷打开 MDReader 实现
+│   │   └── package.json                        # VS Code 桥接插件清单（customEditors / commands / configuration）
 │   ├── .gitignore                              # 工程忽略规则
 │   ├── index.html                              # Vite HTML 入口模板
 │   ├── package-lock.json                       # npm 依赖版本锁文件

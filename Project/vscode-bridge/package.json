@@ -1,0 +1,73 @@
+{
+  "name": "mdreader-vscode-bridge",
+  "displayName": "MDReader Opener Bridge",
+  "description": "Open Markdown (.md / .markdown) files directly in MDReader from VS Code.",
+  "version": "0.1.0",
+  "publisher": "mdreader",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCustomEditor:mdreader.externalOpener",
+    "onCommand:mdreader.openInMDReader"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "mdreader.externalOpener",
+        "displayName": "MDReader",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "mdreader.openInMDReader",
+        "title": "在 MDReader 中打开",
+        "category": "MDReader"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "mdreader.openInMDReader",
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation@99"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "mdreader.openInMDReader",
+          "when": "resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation@99"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "MDReader",
+      "properties": {
+        "mdreader.executablePath": {
+          "type": "string",
+          "default": "",
+          "description": "MDReader 可执行文件（MDReader.exe）的完整路径，由 MDReader 设置页自动写入。"
+        },
+        "mdreader.autoClosePlaceholderTab": {
+          "type": "boolean",
+          "default": true,
+          "description": "通过 MDReader 成功打开 Markdown 文件后，自动关闭 VS Code 中的占位标签页。"
+        }
+      }
+    }
+  }
+}

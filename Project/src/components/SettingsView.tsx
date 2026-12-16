@@ -1,16 +1,26 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
+  CheckCircle2,
   Clock,
+  Code2,
   FolderKanban,
   Monitor,
   Palette,
   Plus,
+  RefreshCw,
+  RotateCcw,
   Sliders,
   Trash2,
 } from "lucide-react";
 import {
   type DetectedProjectResult,
+  type VsCodeIntegrationStatus,
   detectProjectsForFiles,
+  disableVsCodeIntegration,
+  enableVsCodeIntegration,
+  getVsCodeIntegrationStatus,
+  isTauriRuntime,
 } from "../core/platform/ipc";
 import {
   BUILTIN_PROJECT_RULES,
@@ -56,6 +66,118 @@ export function SettingsView() {
   const [testPathInput, setTestPathInput] = useState("");
   const [testResult, setTestResult] = useState<DetectedProjectResult | null>(null);
   const [testRan, setTestRan] = useState(false);
+
+  // VS Code default opener integration state
+  const isDesktop = isTauriRuntime();
+  const [vscodeStatus, setVscodeStatus] = useState<VsCodeIntegrationStatus | null>(
+    null
+  );
+  const [vscodeLoading, setVscodeLoading] = useState(false);
+  const [vscodeBusy, setVscodeBusy] = useState(false);
+  const [vscodeIncludeMarkdownExt, setVscodeIncludeMarkdownExt] = useState(true);
+  const [vscodeAutoCloseTab, setVscodeAutoCloseTab] = useState(true);
+  const [vscodeNotice, setVscodeNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+    needsReload?: boolean;
+  } | null>(null);
+
+  const refreshVsCodeStatus = useCallback(async () => {
+    if (!isDesktop) return;
+    setVscodeLoading(true);
+    try {
+      const next = await getVsCodeIntegrationStatus();
+      setVscodeStatus(next);
+      if (next && next.associationEnabled) {
+        setVscodeIncludeMarkdownExt(next.markdownExtEnabled);
+        setVscodeAutoCloseTab(next.autoClosePlaceholderTab);
+      }
+    } catch (err) {
+      setVscodeNotice({
+        kind: "error",
+        text: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setVscodeLoading(false);
+    }
+  }, [isDesktop]);
+
+  useEffect(() => {
+    void refreshVsCodeStatus();
+  }, [refreshVsCodeStatus]);
+
+  const handleEnableVsCode = async () => {
+    setVscodeBusy(true);
+    setVscodeNotice(null);
+    try {
+      const res = await enableVsCodeIntegration({
+        includeMarkdownExt: vscodeIncludeMarkdownExt,
+        autoCloseTab: vscodeAutoCloseTab,
+      });
+      setVscodeStatus(res.status);
+      setVscodeNotice({
+        kind: "success",
+        text: res.backupPath
+          ? `${res.message}（原配置已备份至 ${res.backupPath}）`
+          : res.message,
+        needsReload: res.needsReload,
+      });
+    } catch (err) {
+      setVscodeNotice({
+        kind: "error",
+        text: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setVscodeBusy(false);
+    }
+  };
+
+  const handleDisableVsCode = async () => {
+    setVscodeBusy(true);
+    setVscodeNotice(null);
+    try {
+      const res = await disableVsCodeIntegration({ uninstallExtension: true });
+      setVscodeStatus(res.status);
+      setVscodeNotice({
+        kind: "success",
+        text: res.backupPath
+          ? `${res.message}（原配置已备份至 ${res.backupPath}）`
+          : res.message,
+        needsReload: res.needsReload,
+      });
+    } catch (err) {
+      setVscodeNotice({
+        kind: "error",
+        text: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setVscodeBusy(false);
+    }
+  };
+
+  const vscodeStateKind = useMemo(() => {
+    if (!isDesktop) return "not-desktop" as const;
+    if (!vscodeStatus) return "loading" as const;
+    if (!vscodeStatus.vscodeDetected) return "not-detected" as const;
+    if (
+      vscodeStatus.extensionInstalled &&
+      vscodeStatus.associationEnabled &&
+      !vscodeStatus.exePathMismatch
+    ) {
+      return "enabled" as const;
+    }
+    if (
+      vscodeStatus.extensionInstalled &&
+      vscodeStatus.associationEnabled &&
+      vscodeStatus.exePathMismatch
+    ) {
+      return "mismatch" as const;
+    }
+    if (vscodeStatus.extensionInstalled || vscodeStatus.associationEnabled) {
+      return "incomplete" as const;
+    }
+    return "disabled" as const;
+  }, [isDesktop, vscodeStatus]);
 
   const disabledSet = useMemo(
     () => new Set(tabGrouping.disabledBuiltinRuleIds),
@@ -427,6 +549,192 @@ export function SettingsView() {
                   } · 根目录：${testResult.projectRoot}）`
                 : "未命中任何规则（且已关闭父目录兜底，或当前为非桌面预览环境）。"}
             </p>
+          )}
+        </div>
+      </section>
+
+      <section className="mdr-settings-section">
+        <div className="mdr-settings-section-title">
+          <Code2 size={16} />
+          <span>外部编辑器集成（VS Code）</span>
+        </div>
+
+        <div className="mdr-settings-card">
+          <div className="mdr-vscode-header">
+            <div>
+              <h3 className="mdr-sub-heading" style={{ marginTop: 0 }}>
+                VS Code 默认使用 MDReader 打开 Markdown
+              </h3>
+              <p className="mdr-panel-hint" style={{ margin: "4px 0 0 0" }}>
+                一键安装内置离线桥接插件并增量更新 VS Code 用户配置，在 VS Code 点击
+                <code>.md</code> 文件时自动跳转至 MDReader。
+              </p>
+            </div>
+            <span
+              className={`mdr-vscode-badge ${
+                vscodeStateKind === "enabled"
+                  ? "is-enabled"
+                  : vscodeStateKind === "mismatch" ||
+                      vscodeStateKind === "incomplete"
+                    ? "is-warning"
+                    : "is-neutral"
+              }`}
+            >
+              {vscodeStateKind === "enabled" && <CheckCircle2 size={13} />}
+              {(vscodeStateKind === "mismatch" ||
+                vscodeStateKind === "incomplete") && (
+                <AlertTriangle size={13} />
+              )}
+              <span>
+                {vscodeStateKind === "not-desktop"
+                  ? "仅桌面端可用"
+                  : vscodeStateKind === "loading"
+                    ? "检测中…"
+                    : vscodeStateKind === "not-detected"
+                      ? "未检测到 VS Code"
+                      : vscodeStateKind === "enabled"
+                        ? "已启用"
+                        : vscodeStateKind === "mismatch"
+                          ? "路径需更新"
+                          : vscodeStateKind === "incomplete"
+                            ? "配置不完整"
+                            : "未配置"}
+              </span>
+            </span>
+          </div>
+
+          {vscodeStatus && (
+            <div className="mdr-vscode-meta-grid">
+              <div className="mdr-vscode-meta-row">
+                <span className="mdr-vscode-meta-label">当前 MDReader</span>
+                <code className="mdr-vscode-meta-value">
+                  {vscodeStatus.currentExePath}
+                </code>
+              </div>
+              <div className="mdr-vscode-meta-row">
+                <span className="mdr-vscode-meta-label">VS Code CLI</span>
+                <code className="mdr-vscode-meta-value">
+                  {vscodeStatus.codeCliPath ?? "未找到 code.cmd"}
+                </code>
+              </div>
+              <div className="mdr-vscode-meta-row">
+                <span className="mdr-vscode-meta-label">VS Code 配置</span>
+                <code className="mdr-vscode-meta-value">
+                  {vscodeStatus.settingsJsonPath ?? "未定位"}
+                </code>
+              </div>
+              <div className="mdr-vscode-meta-row">
+                <span className="mdr-vscode-meta-label">桥接插件</span>
+                <span className="mdr-vscode-meta-value">
+                  {vscodeStatus.extensionInstalled
+                    ? `已安装（v${vscodeStatus.extensionVersion ?? "0.1.0"}）`
+                    : "未安装"}
+                </span>
+              </div>
+              {vscodeStatus.exePathMismatch && vscodeStatus.configuredExePath && (
+                <div className="mdr-vscode-meta-row is-warn">
+                  <span className="mdr-vscode-meta-label">已记录路径</span>
+                  <code className="mdr-vscode-meta-value">
+                    {vscodeStatus.configuredExePath}
+                  </code>
+                </div>
+              )}
+            </div>
+          )}
+
+          {vscodeStatus?.isDevBuild && (
+            <p className="mdr-panel-hint" style={{ marginTop: 10 }}>
+              提示：当前运行于开发调试构建目录（<code>target/debug</code>），安装正式版后可再次点击「更新路径」同步至安装目录。
+            </p>
+          )}
+
+          <div className="mdr-settings-toggles" style={{ marginTop: 12 }}>
+            <label className="mdr-checkbox-row">
+              <input
+                type="checkbox"
+                checked={vscodeIncludeMarkdownExt}
+                disabled={vscodeBusy || !isDesktop}
+                onChange={(e) => setVscodeIncludeMarkdownExt(e.target.checked)}
+              />
+              <span>同时设为 *.markdown 文件默认打开方式</span>
+            </label>
+            <label className="mdr-checkbox-row">
+              <input
+                type="checkbox"
+                checked={vscodeAutoCloseTab}
+                disabled={vscodeBusy || !isDesktop}
+                onChange={(e) => setVscodeAutoCloseTab(e.target.checked)}
+              />
+              <span>跳转到 MDReader 后自动关闭 VS Code 占位标签页</span>
+            </label>
+          </div>
+
+          <div className="mdr-vscode-actions">
+            <button
+              type="button"
+              className="mdr-btn-primary"
+              disabled={
+                !isDesktop ||
+                vscodeBusy ||
+                vscodeLoading ||
+                !vscodeStatus?.codeCliPath
+              }
+              onClick={() => void handleEnableVsCode()}
+            >
+              <Code2 size={14} />
+              <span>
+                {vscodeBusy
+                  ? "正在配置…"
+                  : vscodeStateKind === "mismatch"
+                    ? "更新为当前 MDReader 路径"
+                    : vscodeStateKind === "incomplete"
+                      ? "一键修复集成"
+                      : vscodeStateKind === "enabled"
+                        ? "重新应用配置"
+                        : "一键设为 VS Code 默认打开方式"}
+              </span>
+            </button>
+
+            {(vscodeStatus?.associationEnabled ||
+              vscodeStatus?.extensionInstalled) && (
+              <button
+                type="button"
+                className="mdr-btn-secondary"
+                disabled={!isDesktop || vscodeBusy}
+                onClick={() => void handleDisableVsCode()}
+              >
+                <RotateCcw size={14} />
+                <span>恢复 VS Code 默认设置</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="mdr-btn-secondary"
+              disabled={!isDesktop || vscodeBusy || vscodeLoading}
+              onClick={() => void refreshVsCodeStatus()}
+            >
+              <RefreshCw size={14} />
+              <span>重新检测</span>
+            </button>
+          </div>
+
+          {vscodeNotice && (
+            <div
+              className={`mdr-vscode-notice ${
+                vscodeNotice.kind === "error" ? "is-error" : "is-success"
+              }`}
+            >
+              <div>{vscodeNotice.text}</div>
+              {vscodeNotice.needsReload && vscodeNotice.kind === "success" && (
+                <div className="mdr-vscode-notice-sub">
+                  如果 VS Code 当前正在运行，请按 <code>Ctrl+Shift+P</code>{" "}
+                  执行 <strong>Developer: Reload Window</strong> 或重启 VS Code
+                  一次使更改生效。需要临时在 VS Code 内编辑源码时，右键{" "}
+                  <code>.md</code> 文件选择「打开方式 → 文本编辑器」即可。
+                </div>
+              )}
+            </div>
           )}
         </div>
       </section>

@@ -336,6 +336,64 @@ export async function detectProjectsForFiles(
   });
 }
 
+export interface VsCodeIntegrationStatus {
+  vscodeDetected: boolean;
+  codeCliPath: string | null;
+  settingsJsonPath: string | null;
+  extensionInstalled: boolean;
+  extensionVersion: string | null;
+  associationEnabled: boolean;
+  markdownExtEnabled: boolean;
+  autoClosePlaceholderTab: boolean;
+  configuredExePath: string | null;
+  currentExePath: string;
+  exePathMismatch: boolean;
+  isDevBuild: boolean;
+}
+
+export interface VsCodeEnableOptions {
+  includeMarkdownExt?: boolean;
+  autoCloseTab?: boolean;
+}
+
+export interface VsCodeDisableOptions {
+  uninstallExtension?: boolean;
+}
+
+export interface VsCodeIntegrationActionResult {
+  status: VsCodeIntegrationStatus;
+  backupPath: string | null;
+  needsReload: boolean;
+  message: string;
+}
+
+export async function getVsCodeIntegrationStatus(): Promise<VsCodeIntegrationStatus | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<VsCodeIntegrationStatus>("vscode_get_integration_status");
+}
+
+export async function enableVsCodeIntegration(
+  options?: VsCodeEnableOptions
+): Promise<VsCodeIntegrationActionResult> {
+  if (!isTauriRuntime()) {
+    throw new Error("仅在 MDReader 桌面客户端中支持配置 VS Code 集成。");
+  }
+  return invoke<VsCodeIntegrationActionResult>("vscode_enable_integration", {
+    options: options ?? { includeMarkdownExt: true, autoCloseTab: true },
+  });
+}
+
+export async function disableVsCodeIntegration(
+  options?: VsCodeDisableOptions
+): Promise<VsCodeIntegrationActionResult> {
+  if (!isTauriRuntime()) {
+    throw new Error("仅在 MDReader 桌面客户端中支持恢复 VS Code 默认设置。");
+  }
+  return invoke<VsCodeIntegrationActionResult>("vscode_disable_integration", {
+    options: options ?? { uninstallExtension: true },
+  });
+}
+
 export async function searchWorkspace(
   request: WorkspaceSearchRequest
 ): Promise<WorkspaceSearchResponse> {

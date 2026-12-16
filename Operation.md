@@ -12,6 +12,23 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-16 22:31:00 (UTC+8)
+- **日期时间**：2026-12-16 22:31:00 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/vscode-bridge/package.json`、`Project/vscode-bridge/extension.js`、`Project/vscode-bridge/build-vsix.mjs`
+  - 新增 `Project/src-tauri/resources/mdreader-vscode-bridge.vsix`
+  - 新增 `Project/src-tauri/src/commands/vscode_integration.rs`
+  - 修改 `Project/package.json`、`Project/src-tauri/src/commands/mod.rs`、`Project/src-tauri/src/lib.rs`
+  - 修改 `Project/src/core/platform/ipc.ts`、`Project/src/components/SettingsView.tsx`、`Project/src/styles/workbench.css`
+  - 修改 `Plan/04-MDReader一键配置VSCode默认打开方式计划.md`、`README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - `vscode-bridge/*` 与 `mdreader-vscode-bridge.vsix`：实现零依赖极简 VS Code 桥接插件（注册 `mdreader.externalOpener` 自定义编辑器与右键快捷命令，点击 `.md`/`.markdown` 自动拉起/聚焦 MDReader 并关闭占位标签页，保留回退至 VS Code 文本编辑器能力），并通过自研脚本打包为 4.7 KB 离线 `.vsix` 内嵌至 Rust 二进制。
+  - `vscode_integration.rs`、`commands/mod.rs`、`lib.rs`：实现 VS Code CLI 与 `settings.json` 环境探测、静默无黑框安装/卸载内嵌桥接插件、JSONC 注释/尾逗号兼容解析、自动 `.mdreader.bak` 备份与增量合并/回滚及 4 项单元测试，注册 `vscode_get_integration_status`、`vscode_enable_integration`、`vscode_disable_integration` 三个 IPC 命令。
+  - `ipc.ts`、`SettingsView.tsx`、`workbench.css`：新增设置页「外部编辑器集成（VS Code）」交互卡片（支持五态徽章、路径不一致感知、一键配置/更新路径/修复/恢复默认、选项勾选与重载引导提示）。
+  - 验证通过：`npm run typecheck`、`npm run build`、`cargo test`（21/21 全部通过）；同步更新计划状态、两份目录结构与操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-16 22:18:30 (UTC+8)
 - **日期时间**：2026-12-16 22:18:30 (UTC+8)
 - **修改的文件**：
