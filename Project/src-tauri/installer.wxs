@@ -52,6 +52,10 @@ SOFTWARE.
                  InstallScope="perMachine"
                  SummaryCodepage="!(loc.TauriCodepage)"/>
 
+        <!-- Enable Windows Installer Restart Manager so running MDReader instances
+             prompt the user to either close automatically or close manually and retry. -->
+        <Property Id="MSIRESTARTMANAGERCONTROL" Value="Enable" />
+
         <!-- https://docs.microsoft.com/en-us/windows/win32/msi/reinstallmode -->
         <!-- reinstall all files; rewrite all registry entries; reinstall all shortcuts -->
         <Property Id="REINSTALLMODE" Value="amus" />

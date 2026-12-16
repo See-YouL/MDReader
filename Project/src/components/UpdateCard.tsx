@@ -1,7 +1,37 @@
+import type { MouseEvent } from "react";
+import DOMPurify from "dompurify";
+import MarkdownIt from "markdown-it";
 import { version } from "../../package.json";
 import { openExternalUrl } from "../core/platform/ipc";
 import { useSettingsStore } from "../stores/settingsStore";
 import { runCheck, useUpdateStore } from "../stores/updateStore";
+
+function createReleaseNotesParser() {
+  const ctor =
+    typeof MarkdownIt === "function"
+      ? MarkdownIt
+      : (MarkdownIt as unknown as { default?: typeof MarkdownIt })?.default;
+  return typeof ctor === "function"
+    ? new ctor({ html: false, linkify: true, breaks: true, typographer: false })
+    : null;
+}
+
+const releaseNotesMd = createReleaseNotesParser();
+
+export function renderReleaseNotesHtml(markdown: string): string {
+  const rawHtml = releaseNotesMd
+    ? releaseNotesMd.render(markdown)
+    : markdown
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+  if (typeof window !== "undefined" && typeof DOMPurify?.sanitize === "function") {
+    return DOMPurify.sanitize(rawHtml, {
+      USE_PROFILES: { html: true },
+    });
+  }
+  return rawHtml;
+}
 
 function dismiss() {
   useUpdateStore.setState({ notify: false });
@@ -33,6 +63,22 @@ export function UpdateCard() {
   const { autoCheckUpdates, ignoredUpdateVersion, lastUpdateCheckAt, saveUpdateSettings } = useSettingsStore();
   const { checking, result, error } = useUpdateStore();
   const ignored = result?.latestVersion === ignoredUpdateVersion;
+
+  const notesHtml = renderReleaseNotesHtml(
+    result?.releaseNotes?.trim() || "请前往发布页查看更新说明。"
+  );
+
+  const handleNotesClick = (e: MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    const anchor = target?.closest("a");
+    if (!anchor) return;
+    const href = anchor.getAttribute("href");
+    if (href && /^https?:\/\//i.test(href)) {
+      e.preventDefault();
+      openRelease(href);
+    }
+  };
+
   return (
     <section className="mdr-card mdr-updates" id="mdr-updates">
       <div className="mdr-card-header">
@@ -57,9 +103,13 @@ export function UpdateCard() {
           <div>发布于 {new Date(result.publishedAt).toLocaleDateString()} · 当前安装类型：
             {{ nsis: "EXE (NSIS)", msi: "MSI", unknown: "未知" }[result.installerType]} · {result.arch}
           </div>
-          <div className="mdr-update-notes">{result.releaseNotes || "请前往发布页查看更新说明。"}</div>
+          <div
+            className="mdr-update-notes mdr-markdown-body is-compact"
+            onClick={handleNotesClick}
+            dangerouslySetInnerHTML={{ __html: notesHtml }}
+          />
           {!result.recommendedDownloadUrl && <div>无法唯一匹配安装包，请前往发布页选择原安装格式。</div>}
-          <div>请保存文档并退出 MDReader，再运行与原安装格式相同的新版安装包，按提示升级，无需提前卸载。</div>
+          <div>运行与原安装格式相同的新版安装包即可升级，安装程序将自动检测并提示关闭当前窗口，无需提前卸载。</div>
           <div className="mdr-update-actions">
             {result.recommendedDownloadUrl && (
               <button className="mdr-btn-primary" onClick={() => openRelease(result.recommendedDownloadUrl!)}>

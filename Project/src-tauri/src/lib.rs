@@ -1,4 +1,5 @@
 pub mod commands;
+pub mod core;
 pub mod git;
 pub mod platform;
 pub mod plugins;
@@ -30,13 +31,29 @@ pub fn run() {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            let wants_new_window = argv.iter().any(|arg| arg == "--new-window");
             let paths = collect_cli_paths(argv, Some(Path::new(&cwd)));
-            if let Some(window) = app.get_webview_window("main") {
+            if wants_new_window {
+                let folder = paths
+                    .iter()
+                    .find(|p| Path::new(p).is_dir())
+                    .cloned();
+                let _ = commands::window::open_new_window(app.clone(), None, folder);
+                return;
+            }
+            let target_window = app
+                .webview_windows()
+                .into_values()
+                .find(|w| w.is_focused().unwrap_or(false))
+                .or_else(|| app.get_webview_window("main"));
+            if let Some(window) = target_window {
                 let _ = window.unminimize();
                 let _ = window.show();
                 let _ = window.set_focus();
-            }
-            if !paths.is_empty() {
+                if !paths.is_empty() {
+                    let _ = window.emit("mdreader://open-paths", paths);
+                }
+            } else if !paths.is_empty() {
                 let _ = app.emit("mdreader://open-paths", paths);
             }
         }));
@@ -64,6 +81,10 @@ pub fn run() {
             commands::vscode_integration::vscode_enable_integration,
             commands::vscode_integration::vscode_disable_integration,
             commands::window::set_window_theme,
+            commands::window::open_new_window,
+            commands::window::broadcast_prefs_changed,
+            core::http::get_system_proxy_status,
+            core::http::test_proxy_connection,
             search::search_workspace,
             search::replace_in_workspace,
             watcher::watch_file,

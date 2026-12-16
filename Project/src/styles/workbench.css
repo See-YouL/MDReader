@@ -14,11 +14,65 @@ body,
   overflow: hidden;
   font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC",
     "Microsoft YaHei", sans-serif;
-  font-size: 13px;
+  font-size: calc(13px * var(--mdr-ui-font-scale, 1));
   line-height: 1.5;
   background-color: var(--mdr-ui-bg);
   color: var(--mdr-ui-fg);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Global auto-hide vertical & horizontal scrollbars (reveal on hover/focus/scroll) */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background-color 0.2s ease;
+}
+
+*:hover::-webkit-scrollbar-thumb,
+*:focus-within::-webkit-scrollbar-thumb,
+*.mdr-scrolling::-webkit-scrollbar-thumb {
+  background-color: var(--mdr-ui-scrollbar-thumb);
+}
+
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:active {
+  background-color: var(--mdr-ui-scrollbar-thumb-hover);
+}
+
+/* Empty workbench stage (minimalist centered faded logo watermark, zero text) */
+.mdr-empty-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mdr-ui-bg);
+  user-select: none;
+}
+
+.mdr-empty-stage-logo {
+  width: 96px;
+  height: 96px;
+  opacity: 0.14;
+  filter: grayscale(100%);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+[data-appearance="dark"] .mdr-empty-stage-logo {
+  opacity: 0.16;
 }
 
 button,
@@ -1862,6 +1916,13 @@ mark.mdr-find-hit.is-current {
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  overflow-x: hidden;
+}
+
+.mdr-git-panel .mdr-accordion-body,
+.mdr-git-panel .mdr-git-changes-body,
+.mdr-git-panel .mdr-git-timeline-list {
+  overflow-x: hidden;
 }
 
 .mdr-git-scroll {
@@ -2110,6 +2171,8 @@ mark.mdr-find-hit.is-current {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  overflow: hidden;
   cursor: pointer;
   user-select: none;
 }
@@ -2126,15 +2189,15 @@ mark.mdr-find-hit.is-current {
 .mdr-git-file-name {
   font-size: 12.5px;
   font-weight: 500;
-  flex-shrink: 0;
-  max-width: 62%;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .mdr-git-file-dir {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   font-size: 11px;
   color: var(--mdr-ui-fg-muted);
@@ -2145,16 +2208,15 @@ mark.mdr-find-hit.is-current {
 
 .mdr-git-row-actions {
   margin-left: auto;
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 1px;
-  opacity: 0;
-  transition: opacity 0.1s ease;
+  flex-shrink: 0;
 }
 
 .mdr-git-row:hover .mdr-git-row-actions,
 .mdr-git-timeline-file-row:hover .mdr-git-row-actions {
-  opacity: 1;
+  display: inline-flex;
 }
 
 .mdr-git-code {
@@ -3125,13 +3187,14 @@ mark.mdr-find-hit.is-current {
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
-  min-width: 200px;
+  min-width: 210px;
   padding: 4px;
   border-radius: 8px;
-  border: 1px solid var(--mdr-ui-border);
-  background: var(--mdr-ui-bg-elevated);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  z-index: 60;
+  border: 1px solid var(--mdr-ui-menu-border);
+  background: var(--mdr-ui-menu-bg);
+  color: var(--mdr-ui-menu-fg);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  z-index: 140;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -3449,12 +3512,36 @@ mark.mdr-find-hit.is-current {
 .mdr-update-status { color: var(--mdr-ui-fg-muted); }
 .mdr-update-error { color: var(--mdr-ui-danger); }
 .mdr-update-notes {
-  max-height: 12em;
+  max-height: 22em;
   overflow: auto;
-  white-space: pre-wrap;
-  padding: 10px 12px;
+  padding: 12px 16px;
   border-radius: 6px;
+  border: 1px solid var(--mdr-ui-border);
   background: var(--mdr-ui-surface);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.mdr-update-notes.is-compact h1,
+.mdr-update-notes.is-compact h2,
+.mdr-update-notes.is-compact h3 {
+  margin: 0.65em 0 0.35em;
+  padding-bottom: 0;
+  border-bottom: none;
+  font-size: 1.05em;
+}
+.mdr-update-notes.is-compact > :first-child {
+  margin-top: 0;
+}
+.mdr-update-notes.is-compact > :last-child {
+  margin-bottom: 0;
+}
+.mdr-update-notes.is-compact ul,
+.mdr-update-notes.is-compact ol {
+  margin: 0.35em 0;
+  padding-left: 1.4em;
+}
+.mdr-update-notes.is-compact p {
+  margin: 0.4em 0;
 }
 .mdr-update-actions, .mdr-update-notice {
   display: flex;
@@ -3944,4 +4031,485 @@ mark.mdr-find-hit.is-current {
   .mdr-titlebar-search-hint {
     display: none;
   }
+}
+
+
+/* ============================================================================
+ * v1.1.0 Additions: Resizable Pane Stack, Settings Popover, Categorized Settings,
+ * Zoom Toast, Code Minimap, Indent Rainbow, Rendered Markdown Diff, Workspace Manager
+ * ============================================================================ */
+
+/* Resizable vertical pane stack inside Explorer & Git sidebars */
+.mdr-pane-stack {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mdr-pane-stack.is-dragging {
+  user-select: none;
+  cursor: ns-resize;
+}
+
+.mdr-pane-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 28px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--mdr-ui-border);
+}
+
+.mdr-pane-section:last-child {
+  border-bottom: none;
+}
+
+.mdr-pane-sash {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+  z-index: 12;
+  background: transparent;
+}
+
+.mdr-pane-sash::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: transparent;
+  transition: background-color 0.12s ease;
+}
+
+.mdr-pane-sash:hover::after,
+.mdr-pane-sash.is-dragging::after {
+  background: var(--mdr-ui-focus);
+}
+
+.mdr-pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* VS Code style Settings secondary popover menu */
+.mdr-activity-bottom {
+  position: relative;
+}
+
+.mdr-settings-popover {
+  position: fixed;
+  left: 52px;
+  bottom: 30px;
+  min-width: 248px;
+  padding: 5px;
+  border-radius: 8px;
+  border: 1px solid var(--mdr-ui-menu-border);
+  background: var(--mdr-ui-menu-bg);
+  color: var(--mdr-ui-menu-fg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  z-index: 220;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mdr-settings-menu-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--mdr-ui-menu-fg);
+  padding: 6px 10px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mdr-settings-menu-item:hover,
+.mdr-settings-menu-item.is-open {
+  background: var(--mdr-ui-menubar-hover-bg);
+}
+
+.mdr-settings-menu-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mdr-settings-menu-shortcut {
+  font-size: 11px;
+  color: var(--mdr-ui-fg-muted);
+  font-family: "Cascadia Code", Consolas, monospace;
+}
+
+.mdr-settings-menu-arrow {
+  color: var(--mdr-ui-fg-muted);
+  flex-shrink: 0;
+}
+
+.mdr-settings-submenu-wrap {
+  position: relative;
+}
+
+.mdr-settings-submenu {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: -4px;
+  min-width: 210px;
+  padding: 5px;
+  border-radius: 8px;
+  border: 1px solid var(--mdr-ui-menu-border);
+  background: var(--mdr-ui-menu-bg);
+  color: var(--mdr-ui-menu-fg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  z-index: 230;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mdr-settings-check {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mdr-ui-accent);
+  flex-shrink: 0;
+}
+
+/* Two-column categorized Settings view */
+.mdr-settings-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--mdr-ui-bg);
+}
+
+.mdr-settings-nav {
+  width: 216px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-sidebar-bg);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+}
+
+.mdr-settings-nav-title {
+  padding: 2px 10px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-settings-nav-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--mdr-ui-fg);
+  padding: 8px 10px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mdr-settings-nav-item:hover {
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-settings-nav-item.is-active {
+  background: var(--mdr-ui-selection-bg);
+  color: var(--mdr-ui-selection-fg);
+  font-weight: 600;
+}
+
+.mdr-settings-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 28px 40px;
+}
+
+.mdr-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mdr-range-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--mdr-ui-accent);
+}
+
+.mdr-radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mdr-proxy-status-box {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-surface);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+/* Partitioned Zoom Toast */
+.mdr-zoom-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 34px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--mdr-ui-menu-border);
+  background: var(--mdr-ui-menu-bg);
+  color: var(--mdr-ui-menu-fg);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  z-index: 250;
+  pointer-events: none;
+}
+
+/* Document dynamic font sizing */
+.mdr-markdown-body {
+  font-size: var(--mdr-doc-font-size, 15px);
+}
+
+/* CodeMirror Editor + Right Minimap */
+.mdr-editor-with-minimap {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--mdr-doc-bg);
+}
+
+.mdr-editor-with-minimap .mdr-editor-host {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.mdr-code-minimap {
+  position: relative;
+  width: 74px;
+  flex-shrink: 0;
+  height: 100%;
+  border-left: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-doc-bg);
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+}
+
+.mdr-code-minimap.is-dragging {
+  cursor: grabbing;
+}
+
+.mdr-code-minimap-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mdr-code-minimap-viewport {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(128, 128, 128, 0.22);
+  border-top: 1px solid rgba(128, 128, 128, 0.36);
+  border-bottom: 1px solid rgba(128, 128, 128, 0.36);
+  pointer-events: none;
+  transition: background-color 0.12s ease;
+}
+
+.mdr-code-minimap:hover .mdr-code-minimap-viewport,
+.mdr-code-minimap.is-dragging .mdr-code-minimap-viewport {
+  background: rgba(128, 128, 128, 0.34);
+}
+
+/* Rendered Markdown Side-by-Side Git Diff */
+.mdr-rdiff-container {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--mdr-doc-bg);
+}
+
+.mdr-rdiff-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 26px 48px;
+}
+
+.mdr-rdiff-divider {
+  width: 1px;
+  flex-shrink: 0;
+  background: var(--mdr-ui-border);
+}
+
+.mdr-rdiff-article {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.mdr-rdiff-del {
+  background: var(--mdr-diff-removed-line-bg);
+  border-left: 3px solid var(--mdr-diff-overview-deleted);
+  padding-left: 10px;
+  border-radius: 3px;
+}
+
+.mdr-rdiff-add {
+  background: var(--mdr-diff-inserted-line-bg);
+  border-left: 3px solid var(--mdr-diff-overview-added);
+  padding-left: 10px;
+  border-radius: 3px;
+}
+
+/* Workspace Manager & Multi-Root Explorer */
+.mdr-ws-manager {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0;
+}
+
+.mdr-ws-inline-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+.mdr-ws-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.mdr-ws-item {
+  height: 26px;
+  padding: 0 8px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+}
+
+.mdr-ws-item:hover {
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-ws-item.is-active {
+  background: var(--mdr-ui-selection-bg);
+  color: var(--mdr-ui-selection-fg);
+  font-weight: 600;
+}
+
+.mdr-ws-item-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-ws-item-count {
+  font-size: 11px;
+  color: var(--mdr-ui-fg-muted);
+  flex-shrink: 0;
+}
+
+.mdr-ws-item-actions {
+  display: none;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.mdr-ws-item:hover .mdr-ws-item-actions {
+  display: inline-flex;
+}
+
+.mdr-ws-item:hover .mdr-ws-item-count {
+  display: none;
+}
+
+.mdr-multiroot-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.mdr-multiroot-header {
+  font-weight: 600;
+  padding-left: 6px !important;
+}
+
+.mdr-multiroot-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mdr-multiroot-actions {
+  display: none;
+  align-items: center;
+  gap: 1px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.mdr-multiroot-header:hover .mdr-multiroot-actions {
+  display: inline-flex;
+}
+
+.mdr-git-multiroot-picker {
+  padding: 0 2px 6px;
+}
+
+.mdr-git-multiroot-picker select {
+  width: 100%;
 }

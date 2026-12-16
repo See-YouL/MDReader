@@ -6,9 +6,6 @@ import {
   Columns2,
   FileDown,
   RefreshCw,
-  Save,
-  SaveAll,
-  Search,
 } from "lucide-react";
 import type { DocumentViewMode, TabItem } from "../stores/tabStore";
 import {
@@ -50,8 +47,6 @@ export function DocumentWorkspaceView({
   onSetViewMode,
   onContentChange,
   onSyncPreview,
-  onSave,
-  onSaveAs,
   onReloadFromDisk,
   onDismissConflict,
   onUpdateScroll,
@@ -306,40 +301,11 @@ export function DocumentWorkspaceView({
           <button
             type="button"
             className="mdr-toolbar-btn"
-            title="文档内查找 / 替换 (Ctrl+F / Ctrl+H)"
-            onClick={() =>
-              setFindState((prev) => ({ ...prev, open: !prev.open }))
-            }
-          >
-            <Search size={13} />
-            <span>查找</span>
-          </button>
-          <button
-            type="button"
-            className={`mdr-toolbar-btn ${tab.isDirty ? "is-accent" : ""}`}
-            title="保存 (Ctrl+S)"
-            onClick={() => void onSave(tab.id)}
-          >
-            <Save size={13} />
-            <span>{tab.isDirty ? "保存 *" : "已保存"}</span>
-          </button>
-          <button
-            type="button"
-            className="mdr-toolbar-btn"
             title="导出为原生矢量 PDF"
             onClick={() => setPdfModalOpen(true)}
           >
             <FileDown size={13} />
             <span>导出 PDF</span>
-          </button>
-          <button
-            type="button"
-            className="mdr-toolbar-btn"
-            title="另存为 (Ctrl+Shift+S)"
-            onClick={() => void onSaveAs(tab.id)}
-          >
-            <SaveAll size={13} />
-            <span>另存为</span>
           </button>
         </div>
       </div>
@@ -374,7 +340,11 @@ export function DocumentWorkspaceView({
       )}
 
       {/* Main Pane Area + Floating Find/Replace Bar */}
-      <div ref={splitContainerRef} className="mdr-doc-panes">
+      <div
+        ref={splitContainerRef}
+        className="mdr-doc-panes"
+        data-zoom-scope="document"
+      >
         <FindReplaceBar
           state={findState}
           canReplace={tab.viewMode !== "read"}

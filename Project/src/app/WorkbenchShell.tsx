@@ -1,25 +1,30 @@
 import { UpdateNotice } from "../components/UpdateCard";
-import { scheduleUpdates } from "../stores/updateStore";
+import { runCheck, scheduleUpdates } from "../stores/updateStore";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import appIcon from "../../src-tauri/icons/128x128.png";
-import { version as appVersion } from "../../package.json";
 import {
-  Activity,
   Blocks,
-  CheckCircle2,
-  FilePlus2,
   Files,
-  FolderOpen,
   GitBranch,
   Moon,
   PanelLeftClose,
-  RefreshCw,
   Search,
   Settings,
   Sun,
-  XCircle,
 } from "lucide-react";
+import {
+  ENABLE_MARKETPLACE_UI,
+  ENABLE_SIDEBAR_SEARCH_UI,
+} from "../core/config/featureFlags";
+import { installAutoHideScrollbars } from "../core/layout/autoHideScrollbars";
+import { isTargetInsideDocumentScope } from "../core/layout/fontScale";
+import { useI18n } from "../core/i18n";
+import {
+  RELEASE_NOTES_VERSION,
+  getBundledReleaseNotes,
+  shouldShowReleaseNotesOnStartup,
+} from "../core/releaseNotes";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
   DocumentWorkspaceView,
@@ -28,6 +33,10 @@ import {
 } from "../components/DocumentWorkspaceView";
 import { ExtensionDetailView } from "../components/ExtensionDetailView";
 import { GitDiffView } from "../components/GitDiffView";
+import {
+  SettingsMenuPopover,
+  type SettingsSectionId,
+} from "../components/SettingsMenuPopover";
 import { SettingsView } from "../components/SettingsView";
 import { TabBar } from "../components/TabBar";
 import {
@@ -36,14 +45,17 @@ import {
   TitleBar,
 } from "../components/TitleBar";
 import {
+  broadcastPrefsChanged,
   getPathInfo,
   getRuntimeInfo,
   isTauriRuntime,
   listenFileChanged,
   listenFileDrop,
   listenOpenPaths,
+  listenPrefsChanged,
   listenWindowCloseRequested,
   listenWindowThemeChange,
+  openNewWindow,
   pickMarkdownFiles,
   pickWorkspaceFolder,
   pingBackend,
@@ -57,7 +69,10 @@ import { SearchPanel } from "../features/search/SearchPanel";
 import { useGitStore } from "../stores/gitStore";
 import { usePluginStore } from "../stores/pluginStore";
 import { useSearchStore } from "../stores/searchStore";
-import { useSettingsStore } from "../stores/settingsStore";
+import {
+  hasLegacyInstallMarkers,
+  useSettingsStore,
+} from "../stores/settingsStore";
 import { type TabGroup, type TabItem, useTabStore } from "../stores/tabStore";
 import { useUpdateStore } from "../stores/updateStore";
 import {
@@ -73,23 +88,26 @@ interface ActivityItem {
   icon: typeof Files;
 }
 
-const ACTIVITY_ITEMS: ActivityItem[] = [
+const ALL_ACTIVITY_ITEMS: ActivityItem[] = [
   { id: "explorer", title: "资源管理器", shortcut: "Ctrl+Shift+E", icon: Files },
   { id: "search", title: "搜索与替换", shortcut: "Ctrl+Shift+F", icon: Search },
   { id: "git", title: "源代码管理", shortcut: "Ctrl+Shift+G", icon: GitBranch },
   { id: "marketplace", title: "插件市场", shortcut: "Ctrl+Shift+X", icon: Blocks },
 ];
 
+const ACTIVITY_ITEMS: ActivityItem[] = ALL_ACTIVITY_ITEMS.filter((item) => {
+  if (item.id === "marketplace" && !ENABLE_MARKETPLACE_UI) return false;
+  if (item.id === "search" && !ENABLE_SIDEBAR_SEARCH_UI) return false;
+  return true;
+});
+
 export function WorkbenchShell() {
   useEffect(scheduleUpdates, []);
+  useEffect(() => installAutoHideScrollbars(), []);
   const {
     activeView,
     sidebarVisible,
     sidebarWidth,
-    runtimeInfo,
-    lastPing,
-    ipcError,
-    ipcLoading,
     selectActivityView,
     toggleSidebar,
     setSidebarWidth,
@@ -99,11 +117,20 @@ export function WorkbenchShell() {
     setIpcError,
   } = useWorkbenchStore();
 
+  const { locale, setLocale, messages, format } = useI18n();
   const {
     themePrefs,
     appliedTheme,
+    setThemeMode,
+    setManualAppearance,
+    setActiveSettingsSection,
+    stepDocFontSize,
+    resetDocFontSize,
+    stepUiFontScale,
+    resetUiFontScale,
     quickToggleAppearance,
     syncAppliedTheme,
+    reloadFromStorage,
   } = useSettingsStore();
 
   const {
@@ -115,6 +142,7 @@ export function WorkbenchShell() {
     openFileTab,
     createUntitledTab,
     openSettingsTab,
+    openReleaseNotesTab,
     setActiveTab,
     setTabViewMode,
     toggleTabEditMode,
@@ -151,9 +179,13 @@ export function WorkbenchShell() {
   } = useTabStore();
 
   const {
+    folders: workspaceFolders,
     rootPath: workspaceRoot,
     rootName: workspaceName,
+    activeGitRoot,
     openWorkspace,
+    addFolderToWorkspace,
+    reloadSavedWorkspaces,
     restoreLastWorkspace,
   } = useWorkspaceStore();
   const gitStatus = useGitStore((s) => s.status);
@@ -162,6 +194,10 @@ export function WorkbenchShell() {
   const installLocalPlugin = usePluginStore((s) => s.installLocalFile);
 
   const [isDraggingSash, setIsDraggingSash] = useState(false);
+  const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
+  const [zoomToast, setZoomToast] = useState<string | null>(null);
+  const zoomToastTimerRef = useRef<number | null>(null);
+  const pointerInsideDocRef = useRef(false);
   const [pendingCloseTab, setPendingCloseTab] = useState<TabItem | null>(null);
   const [pendingCloseGroup, setPendingCloseGroup] = useState<TabGroup | null>(null);
   const [pendingWindowClose, setPendingWindowClose] = useState(false);
@@ -184,11 +220,13 @@ export function WorkbenchShell() {
           if (info.isDir) {
             await openWorkspace(info.path);
           } else if (/\.(vsix|zip)$/i.test(info.path)) {
-            useWorkbenchStore.setState({
-              activeView: "marketplace",
-              sidebarVisible: true,
-            });
-            await installLocalPlugin(info.path);
+            if (ENABLE_MARKETPLACE_UI) {
+              useWorkbenchStore.setState({
+                activeView: "marketplace",
+                sidebarVisible: true,
+              });
+              await installLocalPlugin(info.path);
+            }
           } else {
             await openFileTab(info.path);
           }
@@ -217,7 +255,7 @@ export function WorkbenchShell() {
     }
   }, [setIpcError, setIpcLoading, setLastPing, setRuntimeInfo]);
 
-  // Initial startup: IPC check, restore workspace & tab session, consume CLI startup paths
+  // Initial startup: IPC check, restore workspace & tab session, consume CLI startup paths, show What's New on upgrade
   useEffect(() => {
     void runIpcVerification();
     void loadInstalledPlugins();
@@ -228,8 +266,109 @@ export function WorkbenchShell() {
       if (startupPaths.length > 0) {
         await handleIncomingPaths(startupPaths);
       }
+
+      // On first launch after upgrading from an older version, show What's New
+      const isSecondaryWindow =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).has("winId");
+      if (!isSecondaryWindow) {
+        const settings = useSettingsStore.getState();
+        const shouldShow = shouldShowReleaseNotesOnStartup(
+          RELEASE_NOTES_VERSION,
+          settings.lastSeenAppVersion,
+          hasLegacyInstallMarkers()
+        );
+        settings.markVersionSeen(RELEASE_NOTES_VERSION);
+        if (shouldShow && startupPaths.length === 0) {
+          const notes = getBundledReleaseNotes(settings.locale);
+          openReleaseNotesTab(notes.title, notes.content);
+        }
+      }
     })();
-  }, [handleIncomingPaths, loadInstalledPlugins, restoreLastWorkspace, restoreSession, runIpcVerification]);
+  }, [
+    handleIncomingPaths,
+    loadInstalledPlugins,
+    openReleaseNotesTab,
+    restoreLastWorkspace,
+    restoreSession,
+    runIpcVerification,
+  ]);
+
+  // Allow opening Release Notes anytime from Settings menu or About section
+  useEffect(() => {
+    const onOpenReleaseNotes = () => {
+      const currentLocale = useSettingsStore.getState().locale;
+      const notes = getBundledReleaseNotes(currentLocale);
+      openReleaseNotesTab(notes.title, notes.content);
+    };
+    window.addEventListener("mdreader:open-release-notes", onOpenReleaseNotes);
+    return () =>
+      window.removeEventListener(
+        "mdreader:open-release-notes",
+        onOpenReleaseNotes
+      );
+  }, [openReleaseNotesTab]);
+
+  const showZoomToast = useCallback((text: string) => {
+    setZoomToast(text);
+    if (zoomToastTimerRef.current !== null) {
+      window.clearTimeout(zoomToastTimerRef.current);
+    }
+    zoomToastTimerRef.current = window.setTimeout(() => {
+      setZoomToast(null);
+      zoomToastTimerRef.current = null;
+    }, 1200);
+  }, []);
+
+  const openSettingsSection = useCallback(
+    (section: SettingsSectionId) => {
+      setActiveSettingsSection(section);
+      openSettingsTab();
+    },
+    [openSettingsTab, setActiveSettingsSection]
+  );
+
+  // Sync shared preferences & saved workspaces across multi-window instances
+  useEffect(() => {
+    let unlistenPrefs: (() => void) | undefined;
+    void (async () => {
+      unlistenPrefs = await listenPrefsChanged(() => {
+        reloadFromStorage();
+        reloadSavedWorkspaces();
+      });
+    })();
+    return () => {
+      unlistenPrefs?.();
+    };
+  }, [reloadFromStorage, reloadSavedWorkspaces]);
+
+  // Partitioned Ctrl+Wheel and pointer-scope tracking for document vs global font zoom
+  useEffect(() => {
+    const onPointerMove = (event: MouseEvent) => {
+      pointerInsideDocRef.current = isTargetInsideDocumentScope(event.target);
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const dir: 1 | -1 = event.deltaY < 0 ? 1 : -1;
+      if (isTargetInsideDocumentScope(event.target)) {
+        const next = stepDocFontSize(dir);
+        showZoomToast(format(messages.zoomToast.docFont, { size: next }));
+      } else {
+        const next = stepUiFontScale(dir);
+        showZoomToast(
+          format(messages.zoomToast.uiScale, { percent: Math.round(next * 100) })
+        );
+      }
+      void broadcastPrefsChanged();
+    };
+    window.addEventListener("mousemove", onPointerMove, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.removeEventListener("mousemove", onPointerMove);
+      window.removeEventListener("wheel", onWheel);
+    };
+  }, [format, messages.zoomToast.docFont, messages.zoomToast.uiScale, showZoomToast, stepDocFontSize, stepUiFontScale]);
 
   // Auto-dismiss transient tab group status message
   useEffect(() => {
@@ -273,7 +412,7 @@ export function WorkbenchShell() {
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [workspaceRoot, refreshGit]);
+  }, [workspaceRoot, activeGitRoot, refreshGit]);
 
   // Theme engine lifecycle
   useEffect(() => {
@@ -380,6 +519,20 @@ export function WorkbenchShell() {
     }
   }, [openWorkspace]);
 
+  const handleAddFolderDialog = useCallback(async () => {
+    const folder = await pickWorkspaceFolder();
+    if (folder) {
+      await addFolderToWorkspace(folder);
+    }
+  }, [addFolderToWorkspace]);
+
+  const handleOpenFolderNewWindow = useCallback(async () => {
+    const folder = await pickWorkspaceFolder();
+    if (folder) {
+      await openNewWindow({ folderPath: folder });
+    }
+  }, []);
+
   const requestCloseTab = useCallback(
     (tab: TabItem) => {
       if (tab.isDirty) {
@@ -482,7 +635,52 @@ export function WorkbenchShell() {
 
       if (!event.shiftKey && key === ",") {
         event.preventDefault();
-        openSettingsTab();
+        openSettingsSection("general");
+        return;
+      }
+
+      // Partitioned Ctrl + =/+/−/0 font scaling
+      if (
+        !event.altKey &&
+        (event.key === "=" ||
+          event.key === "+" ||
+          event.key === "-" ||
+          event.key === "_" ||
+          event.key === "0" ||
+          event.code === "NumpadAdd" ||
+          event.code === "NumpadSubtract" ||
+          event.code === "Numpad0")
+      ) {
+        event.preventDefault();
+        const inDoc =
+          isTargetInsideDocumentScope(document.activeElement) ||
+          pointerInsideDocRef.current;
+        if (event.key === "0" || event.code === "Numpad0") {
+          if (inDoc) {
+            const next = resetDocFontSize();
+            showZoomToast(format(messages.zoomToast.docFont, { size: next }));
+          } else {
+            const next = resetUiFontScale();
+            showZoomToast(
+              format(messages.zoomToast.uiScale, { percent: Math.round(next * 100) })
+            );
+          }
+        } else {
+          const dir: 1 | -1 =
+            event.key === "=" || event.key === "+" || event.code === "NumpadAdd"
+              ? 1
+              : -1;
+          if (inDoc) {
+            const next = stepDocFontSize(dir);
+            showZoomToast(format(messages.zoomToast.docFont, { size: next }));
+          } else {
+            const next = stepUiFontScale(dir);
+            showZoomToast(
+              format(messages.zoomToast.uiScale, { percent: Math.round(next * 100) })
+            );
+          }
+        }
+        void broadcastPrefsChanged();
         return;
       }
 
@@ -490,17 +688,17 @@ export function WorkbenchShell() {
         if (key === "e") {
           event.preventDefault();
           selectActivityView("explorer");
-        } else if (key === "f") {
+        } else if (key === "f" && ENABLE_SIDEBAR_SEARCH_UI) {
           event.preventDefault();
           useWorkbenchStore.setState({ activeView: "search", sidebarVisible: true });
-        } else if (key === "h") {
+        } else if (key === "h" && ENABLE_SIDEBAR_SEARCH_UI) {
           event.preventDefault();
           useSearchStore.getState().setShowReplace(true);
           useWorkbenchStore.setState({ activeView: "search", sidebarVisible: true });
         } else if (key === "g") {
           event.preventDefault();
           selectActivityView("git");
-        } else if (key === "x") {
+        } else if (key === "x" && ENABLE_MARKETPLACE_UI) {
           event.preventDefault();
           selectActivityView("marketplace");
         }
@@ -512,12 +710,20 @@ export function WorkbenchShell() {
   }, [
     createUntitledTab,
     cycleTab,
+    format,
     handleOpenFilesDialog,
-    openSettingsTab,
+    messages.zoomToast.docFont,
+    messages.zoomToast.uiScale,
+    openSettingsSection,
     requestCloseTab,
+    resetDocFontSize,
+    resetUiFontScale,
     saveTab,
     saveTabAs,
     selectActivityView,
+    showZoomToast,
+    stepDocFontSize,
+    stepUiFontScale,
     toggleSidebar,
     toggleTabEditMode,
   ]);
@@ -573,27 +779,15 @@ export function WorkbenchShell() {
 
   const modeLabel =
     themePrefs.mode === "system"
-      ? "跟随系统"
+      ? messages.statusbar.modeSystem
       : themePrefs.mode === "schedule"
-        ? `定时 ${themePrefs.scheduleLightStart}/${themePrefs.scheduleDarkStart}`
-        : "手动";
-
-  const viewModeLabel =
-    activeTab?.kind === "markdown"
-      ? activeTab.viewMode === "read"
-        ? "纯阅读"
-        : activeTab.viewMode === "split"
-          ? "分屏预览"
-          : "纯源码"
-      : null;
+        ? `${messages.statusbar.modeSchedule} ${themePrefs.scheduleLightStart}/${themePrefs.scheduleDarkStart}`
+        : messages.statusbar.modeManual;
 
   const handleOpenUpdateDetails = useCallback(() => {
     useUpdateStore.setState({ notify: false });
-    openSettingsTab();
-    requestAnimationFrame(() => {
-      document.getElementById("mdr-updates")?.scrollIntoView({ behavior: "smooth" });
-    });
-  }, [openSettingsTab]);
+    openSettingsSection("updates");
+  }, [openSettingsSection]);
 
   return (
     <div className={`mdr-workbench ${isDraggingSash ? "is-resizing" : ""}`}>
@@ -603,10 +797,14 @@ export function WorkbenchShell() {
         activeTab={activeTab}
         workspaceRoot={workspaceRoot}
         workspaceName={workspaceName}
+        workspaceFolders={workspaceFolders}
         sidebarVisible={sidebarVisible}
         onNewMarkdown={() => createUntitledTab(null)}
         onOpenFiles={() => void handleOpenFilesDialog()}
         onOpenWorkspace={() => void handleOpenWorkspaceDialog()}
+        onAddFolderToWorkspace={() => void handleAddFolderDialog()}
+        onNewWindow={() => void openNewWindow()}
+        onOpenFolderInNewWindow={() => void handleOpenFolderNewWindow()}
         onSaveActive={() => {
           if (activeTab?.kind === "markdown") {
             void saveTab(activeTab.id).then((ok) => {
@@ -682,17 +880,20 @@ export function WorkbenchShell() {
             })}
           </div>
 
-          <div className="mdr-activity-group">
+          <div className="mdr-activity-group mdr-activity-bottom">
             <button
               type="button"
               className="mdr-activity-btn"
               title={
                 appliedTheme.appearance === "light"
-                  ? "快速切换至首选暗色主题"
-                  : "快速切换至首选浅色主题"
+                  ? messages.activity.quickToggleDark
+                  : messages.activity.quickToggleLight
               }
-              aria-label="快速切换明暗主题"
-              onClick={quickToggleAppearance}
+              aria-label={messages.activity.quickToggleDark}
+              onClick={() => {
+                quickToggleAppearance();
+                void broadcastPrefsChanged();
+              }}
             >
               {appliedTheme.appearance === "light" ? (
                 <Moon size={19} strokeWidth={1.8} />
@@ -702,15 +903,47 @@ export function WorkbenchShell() {
             </button>
             <button
               type="button"
+              data-settings-gear="true"
               className={`mdr-activity-btn ${
-                activeTab?.kind === "settings" ? "is-active" : ""
+                settingsMenuOpen || activeTab?.kind === "settings" ? "is-active" : ""
               }`}
-              title="主题与外观设置 (Ctrl+,)"
-              aria-label="打开设置"
-              onClick={openSettingsTab}
+              title={`${messages.activity.settings} (Ctrl+,)`}
+              aria-label={messages.activity.settings}
+              aria-haspopup="menu"
+              aria-expanded={settingsMenuOpen}
+              onClick={() => setSettingsMenuOpen((v) => !v)}
             >
               <Settings size={19} strokeWidth={1.8} />
             </button>
+
+            <SettingsMenuPopover
+              open={settingsMenuOpen}
+              locale={locale}
+              themeMode={themePrefs.mode}
+              appearance={appliedTheme.appearance}
+              labels={messages.settingsMenu}
+              onClose={() => setSettingsMenuOpen(false)}
+              onOpenSettingsSection={openSettingsSection}
+              onSelectThemeMode={(mode) => {
+                setThemeMode(mode);
+                void broadcastPrefsChanged();
+              }}
+              onSelectQuickAppearance={(app) => {
+                setManualAppearance(app);
+                void broadcastPrefsChanged();
+              }}
+              onSelectLocale={(nextLocale) => {
+                setLocale(nextLocale);
+                void broadcastPrefsChanged();
+              }}
+              onOpenReleaseNotes={() => {
+                window.dispatchEvent(new CustomEvent("mdreader:open-release-notes"));
+              }}
+              onCheckUpdates={() => {
+                openSettingsSection("updates");
+                void runCheck(true);
+              }}
+            />
           </div>
         </aside>
 
@@ -795,14 +1028,7 @@ export function WorkbenchShell() {
             onMoveTab={moveTab}
             onMoveGroup={moveGroup}
             onAutoGroup={(mode) => void autoGroupTabsByProject(mode)}
-            onOpenGroupRulesSettings={() => {
-              openSettingsTab();
-              window.setTimeout(() => {
-                document
-                  .getElementById("mdr-settings-tab-grouping")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }, 60);
-            }}
+            onOpenGroupRulesSettings={() => openSettingsSection("tabs")}
           />
 
           {tabError && (
@@ -866,164 +1092,27 @@ export function WorkbenchShell() {
             activeTab.extensionDetail ? (
             <ExtensionDetailView detail={activeTab.extensionDetail} />
           ) : activeTab?.kind === "settings" ? (
-            <SettingsView />
+            <SettingsView
+              onOpenReleaseNotes={() => {
+                window.dispatchEvent(new CustomEvent("mdreader:open-release-notes"));
+              }}
+            />
           ) : (
-            <div className="mdr-content-scroll">
-              <section className="mdr-welcome">
-                <header className="mdr-welcome-hero">
-                  <h1>
-                    <img src={appIcon} width={48} height={48} alt="" />
-                    MDReader · 轻量纯本地 Markdown 阅读与编辑器
-                  </h1>
-                  <p>
-                    打开本地 `.md` 默认进入无干扰阅读模式，按 <code>Ctrl+E</code> 一键切入 CodeMirror 6 分屏实时预览，支持全局搜索替换与外部修改热重载。
-                  </p>
-                </header>
-
-                <div className="mdr-quick-actions">
-                  <button
-                    type="button"
-                    className="mdr-btn-primary"
-                    onClick={() => void handleOpenFilesDialog()}
-                  >
-                    <FolderOpen size={15} />
-                    <span>打开 Markdown 文件 (Ctrl+O)</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="mdr-btn-secondary"
-                    onClick={() => void handleOpenWorkspaceDialog()}
-                  >
-                    <Files size={15} />
-                    <span>打开工作区文件夹</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="mdr-btn-secondary"
-                    onClick={() => createUntitledTab(null)}
-                  >
-                    <FilePlus2 size={15} />
-                    <span>新建分屏示例文档 (Ctrl+N)</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="mdr-btn-secondary"
-                    onClick={openSettingsTab}
-                  >
-                    <Settings size={15} />
-                    <span>主题与定时切换 (Ctrl+,)</span>
-                  </button>
-                </div>
-
-                <div className="mdr-card">
-                  <div className="mdr-card-header">
-                    <h2 className="mdr-card-title">
-                      <Activity size={16} />
-                      <span>运行时与 Rust IPC 状态</span>
-                    </h2>
-                    <button
-                      type="button"
-                      className="mdr-btn-secondary"
-                      disabled={ipcLoading}
-                      onClick={() => void runIpcVerification()}
-                    >
-                      <RefreshCw size={13} />
-                      <span>{ipcLoading ? "检测中..." : "重新检测"}</span>
-                    </button>
-                  </div>
-
-                  {lastPing && !ipcError && (
-                    <div className="mdr-status-pill is-ok">
-                      <CheckCircle2 size={15} />
-                      <span>
-                        {lastPing.reply} (ts: {lastPing.serverTimestampMs})
-                      </span>
-                    </div>
-                  )}
-
-                  {ipcError && (
-                    <div className="mdr-status-pill is-error">
-                      <XCircle size={15} />
-                      <span>{ipcError}</span>
-                    </div>
-                  )}
-
-                  {runtimeInfo && (
-                    <div className="mdr-ipc-grid">
-                      <div className="mdr-kv">
-                        <span className="mdr-kv-label">应用版本</span>
-                        <span className="mdr-kv-value">
-                          {runtimeInfo.appName} v{runtimeInfo.appVersion}
-                        </span>
-                      </div>
-                      <div className="mdr-kv">
-                        <span className="mdr-kv-label">运行平台</span>
-                        <span className="mdr-kv-value">
-                          {runtimeInfo.os} / {runtimeInfo.arch}
-                        </span>
-                      </div>
-                      <div className="mdr-kv">
-                        <span className="mdr-kv-label">当前主题</span>
-                        <span className="mdr-kv-value">
-                          {appliedTheme.theme.definition.name}
-                        </span>
-                      </div>
-                      <div className="mdr-kv">
-                        <span className="mdr-kv-label">单实例支持</span>
-                        <span className="mdr-kv-value">
-                          {runtimeInfo.capabilities.singleInstance ? "ON" : "OFF"}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="mdr-card">
-                  <h2 className="mdr-card-title">常用快捷键</h2>
-                  <div className="mdr-shortcuts-grid">
-                    <div className="mdr-shortcut-row">
-                      <span>阅读 / 分屏编辑切换</span>
-                      <kbd>Ctrl + E</kbd>
-                    </div>
-                    <div className="mdr-shortcut-row">
-                      <span>保存 / 另存为</span>
-                      <kbd>Ctrl + S / Shift+S</kbd>
-                    </div>
-                    <div className="mdr-shortcut-row">
-                      <span>当前文档查找 / 替换</span>
-                      <kbd>Ctrl + F / H</kbd>
-                    </div>
-                    <div className="mdr-shortcut-row">
-                      <span>工作区全局搜索 / 替换</span>
-                      <kbd>Ctrl + Shift + F / H</kbd>
-                    </div>
-                    <div className="mdr-shortcut-row">
-                      <span>打开 / 新建 / 关闭标签</span>
-                      <kbd>Ctrl + O / N / W</kbd>
-                    </div>
-                    <div className="mdr-shortcut-row">
-                      <span>折叠侧边栏 / 打开设置</span>
-                      <kbd>Ctrl + B / ,</kbd>
-                    </div>
-                  </div>
-                </div>
-              </section>
+            <div className="mdr-empty-stage" aria-label="MDReader">
+              <img
+                src={appIcon}
+                alt=""
+                className="mdr-empty-stage-logo"
+                draggable={false}
+              />
             </div>
           )}
         </main>
       </div>
 
-      {/* Bottom Status Bar */}
+      {/* Bottom Status Bar (Minimalist: Left Git status, Right Theme status) */}
       <footer className="mdr-statusbar">
         <div className="mdr-statusbar-group">
-          <button
-            type="button"
-            className="mdr-statusbar-item"
-            onClick={toggleSidebar}
-            title="切换侧边栏显示 (Ctrl+B)"
-          >
-            <span>侧边栏：{sidebarVisible ? `${sidebarWidth}px` : "已折叠"}</span>
-          </button>
           {gitStatus?.isRepo && gitStatus.branch && (
             <button
               type="button"
@@ -1032,27 +1121,11 @@ export function WorkbenchShell() {
               title="打开 Git 版本管理面板 (Ctrl+Shift+G)"
             >
               <GitBranch size={12} />
-              <span>{gitStatus.branch}</span>
-            </button>
-          )}
-          <span className="mdr-statusbar-item">
-            标签：{tabs.length}
-            {groups.length > 0 ? ` · 分组：${groups.length}` : ""}
-          </span>
-          {activeTab?.kind === "markdown" && (
-            <>
-              <button
-                type="button"
-                className="mdr-statusbar-item"
-                onClick={() => toggleTabEditMode(activeTab.id)}
-                title="切换阅读 / 分屏编辑 (Ctrl+E)"
-              >
-                <span>视图：{viewModeLabel}</span>
-              </button>
-              <span className="mdr-statusbar-item">
-                标题：{activeTab.toc.length}
+              <span>
+                {gitStatus.branch}
+                {gitStatus.totalCount > 0 ? `* (${gitStatus.totalCount})` : ""}
               </span>
-            </>
+            </button>
           )}
         </div>
 
@@ -1060,19 +1133,22 @@ export function WorkbenchShell() {
           <button
             type="button"
             className="mdr-statusbar-item"
-            onClick={openSettingsTab}
-            title="打开主题与定时切换设置 (Ctrl+,)"
+            onClick={() => openSettingsSection("appearance")}
+            title={`${messages.settingsNav.appearance} (Ctrl+,)`}
           >
             <span>
-              主题：{appliedTheme.theme.definition.name} ({modeLabel})
+              {messages.statusbar.themePrefix}
+              {appliedTheme.theme.definition.name} ({modeLabel})
             </span>
           </button>
-          <span className="mdr-statusbar-item">
-            {isTauriRuntime() ? "Tauri 2" : "Web Preview"}
-          </span>
-          <span className="mdr-statusbar-item">M5 · v{runtimeInfo?.appVersion ?? appVersion}</span>
         </div>
       </footer>
+
+      {zoomToast && (
+        <div className="mdr-zoom-toast" role="status" aria-live="polite">
+          {zoomToast}
+        </div>
+      )}
 
       {/* Dirty Tab Close Confirm */}
       <ConfirmDialog

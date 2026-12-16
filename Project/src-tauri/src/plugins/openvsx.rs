@@ -1,7 +1,6 @@
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::time::Duration;
 
 pub const DEFAULT_OPENVSX_URL: &str = "https://open-vsx.org";
 
@@ -82,18 +81,19 @@ struct RawExtensionFiles {
 }
 
 fn build_http_client(proxy_url: Option<&str>) -> Result<Client, String> {
-    let mut builder = Client::builder()
-        .timeout(Duration::from_secs(30))
-        .user_agent(concat!("MDReader/", env!("CARGO_PKG_VERSION")));
-
-    if let Some(proxy) = proxy_url.map(str::trim).filter(|s| !s.is_empty()) {
-        let p = reqwest::Proxy::all(proxy).map_err(|e| format!("代理地址无效: {}", e))?;
-        builder = builder.proxy(p);
-    }
-
-    builder
-        .build()
-        .map_err(|e| format!("初始化 HTTP 客户端失败: {}", e))
+    let mode = if proxy_url.map(str::trim).is_some_and(|s| !s.is_empty()) {
+        Some("custom")
+    } else {
+        Some("system")
+    };
+    let (client, _) = crate::core::http::build_http_client(
+        mode,
+        proxy_url,
+        30,
+        true,
+        concat!("MDReader/", env!("CARGO_PKG_VERSION")),
+    )?;
+    Ok(client)
 }
 
 fn normalize_registry_url(registry_url: Option<&str>) -> String {

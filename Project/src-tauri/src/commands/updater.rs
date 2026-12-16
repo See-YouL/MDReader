@@ -2,7 +2,6 @@ use serde::{Deserialize, Serialize};
 use std::{
     cmp::Ordering,
     sync::atomic::{AtomicBool, Ordering as AtomicOrdering},
-    time::Duration,
 };
 
 const REPO: &str = "https://github.com/See-YouL/MDReader/releases";
@@ -231,19 +230,25 @@ fn result(
 }
 
 #[tauri::command]
-pub async fn check_for_updates(proxy_url: Option<String>) -> Result<UpdateCheckResult, String> {
+pub async fn check_for_updates(
+    proxy_mode: Option<String>,
+    proxy_url: Option<String>,
+) -> Result<UpdateCheckResult, String> {
     let current = env!("CARGO_PKG_VERSION");
-    let mut builder = reqwest::Client::builder()
-        .timeout(Duration::from_secs(8))
-        .redirect(reqwest::redirect::Policy::none())
-        .user_agent(format!("MDReader/{current}"));
-    if let Some(proxy) = proxy_url {
-        builder =
-            builder.proxy(reqwest::Proxy::all(proxy).map_err(|_| "请检查插件市场的代理地址。")?);
-    }
-    let response = builder
-        .build()
-        .map_err(|_| "无法初始化网络连接。")?
+    let ua = format!("MDReader/{current}");
+    let effective_mode = match proxy_mode.as_deref() {
+        Some(m) => Some(m),
+        None if proxy_url.as_deref().is_some_and(|s| !s.trim().is_empty()) => Some("custom"),
+        None => Some("system"),
+    };
+    let (client, _) = crate::core::http::build_http_client(
+        effective_mode,
+        proxy_url.as_deref(),
+        8,
+        false,
+        &ua,
+    )?;
+    let response = client
         .get("https://api.github.com/repos/See-YouL/MDReader/releases/latest")
         .header(reqwest::header::ACCEPT, "application/vnd.github+json")
         .send()

@@ -100,7 +100,8 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
   clearMessages: () => set({ error: null, notice: null }),
 
   refresh: async () => {
-    const rootPath = useWorkspaceStore.getState().rootPath;
+    const ws = useWorkspaceStore.getState();
+    const rootPath = ws.activeGitRoot ?? ws.rootPath;
     if (!rootPath) {
       set({
         status: null,

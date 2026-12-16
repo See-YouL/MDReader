@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  ExternalLink,
   FileCode2,
   FilePlus2,
   FileText,
@@ -13,16 +14,21 @@ import {
   ListTree,
   Pencil,
   RefreshCw,
+  Save,
   Trash2,
   X,
 } from "lucide-react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { SCROLL_TO_HEADING_EVENT } from "../../components/MarkdownReaderView";
+import { ResizablePaneStack } from "../../components/ResizablePaneStack";
+import { useI18n } from "../../core/i18n";
 import {
   type DirEntryItem,
+  openNewWindow,
   pickWorkspaceFolder,
   revealInFileManager,
 } from "../../core/platform/ipc";
+import { WorkspaceManagerSection } from "./WorkspaceManagerSection";
 import { getGroupColorHex } from "../../core/tabs/groupColorAllocator";
 import { useSettingsStore } from "../../stores/settingsStore";
 import {
@@ -51,7 +57,9 @@ interface TreeContextMenuState {
 }
 
 export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
+  const { messages } = useI18n();
   const {
+    folders,
     rootPath,
     rootName,
     entriesByDir,
@@ -59,6 +67,8 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
     selectedPath,
     error: workspaceError,
     openWorkspace,
+    addFolderToWorkspace,
+    removeFolderFromWorkspace,
     toggleDirExpanded,
     refreshDirectory,
     setSelectedPath,
@@ -82,6 +92,8 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
 
   const appearance = useSettingsStore((s) => s.appliedTheme.appearance);
 
+  const [workspaceMgrExpanded, setWorkspaceMgrExpanded] = useState(true);
+  const [creatingWorkspaceSave, setCreatingWorkspaceSave] = useState(false);
   const [openEditorsExpanded, setOpenEditorsExpanded] = useState(true);
   const [workspaceExpanded, setWorkspaceExpanded] = useState(true);
   const [outlineExpanded, setOutlineExpanded] = useState(true);
@@ -138,6 +150,13 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
     const selected = await pickWorkspaceFolder();
     if (selected) {
       await openWorkspace(selected);
+    }
+  };
+
+  const handleAddFolderDialog = async () => {
+    const selected = await pickWorkspaceFolder();
+    if (selected) {
+      await addFolderToWorkspace(selected);
     }
   };
 
@@ -349,282 +368,347 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
 
   return (
     <div className="mdr-explorer">
-      {/* Section 1: Open Editors */}
-      <section className="mdr-accordion">
-        <div
-          className="mdr-accordion-header"
-          onClick={() => setOpenEditorsExpanded((v) => !v)}
-        >
-          <span className="mdr-accordion-title">
-            {openEditorsExpanded ? (
-              <ChevronDown size={13} />
-            ) : (
-              <ChevronRight size={13} />
-            )}
-            <span>已打开文档 ({tabs.length})</span>
-          </span>
-          {tabs.length > 0 && (
-            <div
-              className="mdr-accordion-actions"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="一键按工程目录分组（仅未分组标签）"
-                onClick={() => void autoGroupTabsByProject("ungrouped-only")}
-              >
-                <FolderKanban size={13} />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {openEditorsExpanded && (
-          <div className="mdr-accordion-body mdr-open-editors-body">
-            {tabs.length === 0 ? (
-              <p className="mdr-empty-note">暂无已打开文档</p>
-            ) : (
-              (() => {
-                const groupMap = new Map(groups.map((g) => [g.id, g]));
-                const renderedGroups = new Set<string>();
-                const nodes: ReactNode[] = [];
-
-                const renderEditorRow = (tab: TabItem, indentPx: number) => {
-                  const displayTitle = getTabDisplayTitle(tab);
-                  const tooltip = tab.customTitle
-                    ? `${displayTitle}（原文件名：${tab.title}）${
-                        tab.filePath ? `\n${tab.filePath}` : ""
-                      }`
-                    : tab.filePath ?? tab.title;
-                  return (
-                    <div
-                      key={tab.id}
-                      className={`mdr-tree-row ${
-                        tab.id === activeTabId ? "is-selected" : ""
-                      }`}
-                      style={{ paddingLeft: `${indentPx}px` }}
-                      title={tooltip}
-                      onClick={() => setActiveTab(tab.id)}
-                    >
-                      <FileText size={13} className="mdr-tree-icon" />
-                      <span
-                        className={`mdr-tree-label ${
-                          tab.customTitle ? "is-custom-title" : ""
-                        }`}
-                      >
-                        {displayTitle}
-                      </span>
-                      {tab.isDirty && <span className="mdr-tab-dirty">●</span>}
-                      <button
-                        type="button"
-                        className="mdr-row-close-btn"
-                        title="关闭"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRequestCloseTab(tab);
-                        }}
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  );
-                };
-
-                for (const tab of tabs) {
-                  const grp = tab.groupId ? groupMap.get(tab.groupId) : undefined;
-                  if (grp) {
-                    if (renderedGroups.has(grp.id)) continue;
-                    renderedGroups.add(grp.id);
-                    const members = tabs.filter((t) => t.groupId === grp.id);
-                    const colorHex = getGroupColorHex(grp.color, appearance);
-                    const hasDirty = members.some((t) => t.isDirty);
-                    nodes.push(
-                      <div key={`grp-${grp.id}`} className="mdr-explorer-tab-group">
-                        <div
-                          className="mdr-tree-row mdr-explorer-group-row"
-                          style={{ paddingLeft: "8px" }}
-                          title={
-                            grp.projectRoot
-                              ? `${grp.name}\n${grp.projectRoot}`
-                              : grp.name
-                          }
-                          onClick={() => toggleGroupCollapsed(grp.id)}
-                        >
-                          <span className="mdr-tree-chevron">
-                            {grp.collapsed ? (
-                              <ChevronRight size={12} />
-                            ) : (
-                              <ChevronDown size={12} />
-                            )}
-                          </span>
-                          <span
-                            className="mdr-group-dot"
-                            style={{ backgroundColor: colorHex }}
-                          />
-                          <span className="mdr-tree-label mdr-explorer-group-name">
-                            {grp.name}
-                          </span>
-                          <span className="mdr-group-count">{members.length}</span>
-                          {grp.collapsed && hasDirty && (
-                            <span className="mdr-tab-dirty">●</span>
-                          )}
-                        </div>
-                        {!grp.collapsed &&
-                          members.map((m) => renderEditorRow(m, 24))}
-                      </div>
-                    );
-                  } else {
-                    nodes.push(renderEditorRow(tab, 10));
-                  }
-                }
-                return nodes;
-              })()
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* Section 2: Workspace File Tree */}
-      <section className="mdr-accordion mdr-accordion-grow">
-        <div
-          className="mdr-accordion-header"
-          onClick={() => setWorkspaceExpanded((v) => !v)}
-        >
-          <span className="mdr-accordion-title" title={rootPath ?? undefined}>
-            {workspaceExpanded ? (
-              <ChevronDown size={13} />
-            ) : (
-              <ChevronRight size={13} />
-            )}
-            <span className="mdr-truncate">{rootName ?? "工作区"}</span>
-          </span>
-
-          {rootPath && (
-            <div
-              className="mdr-accordion-actions"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="新建文件"
-                onClick={() => startCreate("create-file")}
-              >
-                <FilePlus2 size={13} />
-              </button>
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="新建文件夹"
-                onClick={() => startCreate("create-folder")}
-              >
-                <FolderPlus size={13} />
-              </button>
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="刷新目录"
-                onClick={() => void refreshDirectory()}
-              >
-                <RefreshCw size={13} />
-              </button>
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="打开其他工作区文件夹"
-                onClick={() => void handleOpenFolderDialog()}
-              >
-                <FolderOpen size={13} />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {workspaceExpanded && (
-          <div className="mdr-accordion-body mdr-tree-scroll">
-            {(workspaceError || inlineError) && (
-              <div className="mdr-inline-error">
-                <span>{inlineError ?? workspaceError}</span>
+      <ResizablePaneStack
+        panelId="explorer"
+        panes={[
+          {
+            id: "workspaces",
+            title: messages.explorer.workspaces,
+            defaultWeight: 0.55,
+            minHeight: 76,
+            expanded: workspaceMgrExpanded,
+            onExpandedChange: setWorkspaceMgrExpanded,
+            headerActions: (
+              <>
                 <button
                   type="button"
                   className="mdr-mini-btn"
+                  title={messages.explorer.saveWorkspace}
+                  disabled={folders.length === 0}
                   onClick={() => {
-                    setInlineError(null);
-                    clearError();
+                    setWorkspaceMgrExpanded(true);
+                    setCreatingWorkspaceSave(true);
                   }}
                 >
-                  <X size={12} />
+                  <Save size={12} />
                 </button>
-              </div>
-            )}
-
-            {!rootPath ? (
-              <div className="mdr-empty-workspace">
-                <p className="mdr-panel-hint">
-                  尚未打开本地文件夹。选择工作区后即可浏览目录树、管理 `.md` 文档。
-                </p>
                 <button
                   type="button"
-                  className="mdr-btn-primary"
-                  onClick={() => void handleOpenFolderDialog()}
+                  className="mdr-mini-btn"
+                  title={messages.explorer.addFolder}
+                  onClick={() => void handleAddFolderDialog()}
                 >
-                  <FolderOpen size={14} />
-                  <span>打开文件夹</span>
+                  <FolderPlus size={12} />
                 </button>
-              </div>
-            ) : (
-              renderDirectory(rootPath, 0)
-            )}
-          </div>
-        )}
-      </section>
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  title={messages.titlebar.newWindow}
+                  onClick={() => void openNewWindow()}
+                >
+                  <ExternalLink size={12} />
+                </button>
+              </>
+            ),
+            renderBody: () => (
+              <WorkspaceManagerSection
+                creatingSave={creatingWorkspaceSave}
+                onFinishCreatingSave={() => setCreatingWorkspaceSave(false)}
+              />
+            ),
+          },
+          {
+            id: "open-editors",
+            title: `${messages.explorer.openEditors} (${tabs.length})`,
+            defaultWeight: 0.75,
+            minHeight: 76,
+            expanded: openEditorsExpanded,
+            onExpandedChange: setOpenEditorsExpanded,
+            headerActions:
+              tabs.length > 0 ? (
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  title="一键按工程目录分组（仅未分组标签）"
+                  onClick={() => void autoGroupTabsByProject("ungrouped-only")}
+                >
+                  <FolderKanban size={13} />
+                </button>
+              ) : undefined,
+            bodyClassName: "mdr-open-editors-body",
+            renderBody: () =>
+              tabs.length === 0 ? (
+                <p className="mdr-empty-note">暂无已打开文档</p>
+              ) : (
+                (() => {
+                  const groupMap = new Map(groups.map((g) => [g.id, g]));
+                  const renderedGroups = new Set<string>();
+                  const nodes: ReactNode[] = [];
 
-      {/* Section 3: Outline / TOC */}
-      <section className="mdr-accordion mdr-accordion-outline">
-        <div
-          className="mdr-accordion-header"
-          onClick={() => setOutlineExpanded((v) => !v)}
-        >
-          <span className="mdr-accordion-title">
-            {outlineExpanded ? (
-              <ChevronDown size={13} />
-            ) : (
-              <ChevronRight size={13} />
-            )}
-            <ListTree size={13} />
-            <span>大纲 (Outline)</span>
-          </span>
-        </div>
+                  const renderEditorRow = (tab: TabItem, indentPx: number) => {
+                    const displayTitle = getTabDisplayTitle(tab);
+                    const tooltip = tab.customTitle
+                      ? `${displayTitle}（原文件名：${tab.title}）${
+                          tab.filePath ? `\n${tab.filePath}` : ""
+                        }`
+                      : tab.filePath ?? tab.title;
+                    return (
+                      <div
+                        key={tab.id}
+                        className={`mdr-tree-row ${
+                          tab.id === activeTabId ? "is-selected" : ""
+                        }`}
+                        style={{ paddingLeft: `${indentPx}px` }}
+                        title={tooltip}
+                        onClick={() => setActiveTab(tab.id)}
+                      >
+                        <FileText size={13} className="mdr-tree-icon" />
+                        <span
+                          className={`mdr-tree-label ${
+                            tab.customTitle ? "is-custom-title" : ""
+                          }`}
+                        >
+                          {displayTitle}
+                        </span>
+                        {tab.isDirty && <span className="mdr-tab-dirty">●</span>}
+                        <button
+                          type="button"
+                          className="mdr-row-close-btn"
+                          title={messages.common.close}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRequestCloseTab(tab);
+                          }}
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    );
+                  };
 
-        {outlineExpanded && (
-          <div className="mdr-accordion-body mdr-outline-body">
-            {!activeTab || activeTab.kind !== "markdown" ? (
-              <p className="mdr-empty-note">打开 Markdown 文档后显示标题大纲</p>
-            ) : activeTab.toc.length === 0 ? (
-              <p className="mdr-empty-note">当前文档暂无标题</p>
-            ) : (
-              activeTab.toc.map((item) => {
-                const isCurrent = activeTab.activeHeadingId === item.id;
-                const indent = Math.max(0, item.level - minTocLevel) * 12;
-                return (
+                  for (const tab of tabs) {
+                    const grp = tab.groupId ? groupMap.get(tab.groupId) : undefined;
+                    if (grp) {
+                      if (renderedGroups.has(grp.id)) continue;
+                      renderedGroups.add(grp.id);
+                      const members = tabs.filter((t) => t.groupId === grp.id);
+                      const colorHex = getGroupColorHex(grp.color, appearance);
+                      const hasDirty = members.some((t) => t.isDirty);
+                      nodes.push(
+                        <div key={`grp-${grp.id}`} className="mdr-explorer-tab-group">
+                          <div
+                            className="mdr-tree-row mdr-explorer-group-row"
+                            style={{ paddingLeft: "8px" }}
+                            title={
+                              grp.projectRoot
+                                ? `${grp.name}\n${grp.projectRoot}`
+                                : grp.name
+                            }
+                            onClick={() => toggleGroupCollapsed(grp.id)}
+                          >
+                            <span className="mdr-tree-chevron">
+                              {grp.collapsed ? (
+                                <ChevronRight size={12} />
+                              ) : (
+                                <ChevronDown size={12} />
+                              )}
+                            </span>
+                            <span
+                              className="mdr-group-dot"
+                              style={{ backgroundColor: colorHex }}
+                            />
+                            <span className="mdr-tree-label mdr-explorer-group-name">
+                              {grp.name}
+                            </span>
+                            <span className="mdr-group-count">{members.length}</span>
+                            {grp.collapsed && hasDirty && (
+                              <span className="mdr-tab-dirty">●</span>
+                            )}
+                          </div>
+                          {!grp.collapsed &&
+                            members.map((m) => renderEditorRow(m, 24))}
+                        </div>
+                      );
+                    } else {
+                      nodes.push(renderEditorRow(tab, 10));
+                    }
+                  }
+                  return nodes;
+                })()
+              ),
+          },
+          {
+            id: "workspace-tree",
+            title: (
+              <span className="mdr-truncate" title={rootPath ?? undefined}>
+                {rootName ?? messages.explorer.workspaceTree}
+              </span>
+            ),
+            defaultWeight: 1.85,
+            minHeight: 110,
+            expanded: workspaceExpanded,
+            onExpandedChange: setWorkspaceExpanded,
+            headerActions:
+              folders.length > 0 ? (
+                <>
                   <button
-                    key={item.id}
                     type="button"
-                    className={`mdr-outline-item ${isCurrent ? "is-active" : ""}`}
-                    style={{ paddingLeft: `${10 + indent}px` }}
-                    title={item.text}
-                    onClick={() => jumpToHeading(item.id)}
+                    className="mdr-mini-btn"
+                    title="新建文件"
+                    onClick={() => startCreate("create-file")}
                   >
-                    <span className="mdr-outline-level">H{item.level}</span>
-                    <span className="mdr-tree-label">{item.text}</span>
+                    <FilePlus2 size={13} />
                   </button>
-                );
-              })
-            )}
-          </div>
-        )}
-      </section>
+                  <button
+                    type="button"
+                    className="mdr-mini-btn"
+                    title="新建文件夹"
+                    onClick={() => startCreate("create-folder")}
+                  >
+                    <FolderPlus size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="mdr-mini-btn"
+                    title={messages.common.refresh}
+                    onClick={() => void refreshDirectory()}
+                  >
+                    <RefreshCw size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="mdr-mini-btn"
+                    title={messages.explorer.addFolder}
+                    onClick={() => void handleAddFolderDialog()}
+                  >
+                    <FolderOpen size={13} />
+                  </button>
+                </>
+              ) : undefined,
+            bodyClassName: "mdr-tree-scroll",
+            renderBody: () => (
+              <>
+                {(workspaceError || inlineError) && (
+                  <div className="mdr-inline-error">
+                    <span>{inlineError ?? workspaceError}</span>
+                    <button
+                      type="button"
+                      className="mdr-mini-btn"
+                      onClick={() => {
+                        setInlineError(null);
+                        clearError();
+                      }}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                )}
+
+                {folders.length === 0 ? (
+                  <div className="mdr-empty-workspace">
+                    <p className="mdr-panel-hint">
+                      {messages.explorer.noWorkspaceOpen}
+                    </p>
+                    <button
+                      type="button"
+                      className="mdr-btn-primary"
+                      onClick={() => void handleOpenFolderDialog()}
+                    >
+                      <FolderOpen size={14} />
+                      <span>{messages.explorer.openFolderBtn}</span>
+                    </button>
+                  </div>
+                ) : folders.length === 1 ? (
+                  renderDirectory(folders[0].path, 0)
+                ) : (
+                  <div className="mdr-multiroot-list">
+                    {folders.map((folder) => {
+                      const isExpanded = Boolean(expandedDirs[folder.path]);
+                      return (
+                        <div key={folder.id} className="mdr-multiroot-folder">
+                          <div
+                            className="mdr-tree-row mdr-multiroot-header"
+                            title={folder.path}
+                            onClick={() => void toggleDirExpanded(folder.path)}
+                          >
+                            <span className="mdr-tree-chevron">
+                              {isExpanded ? (
+                                <ChevronDown size={13} />
+                              ) : (
+                                <ChevronRight size={13} />
+                              )}
+                            </span>
+                            <FolderOpen size={13} className="mdr-tree-icon" />
+                            <span className="mdr-tree-label mdr-multiroot-name">
+                              {folder.name}
+                            </span>
+                            <div
+                              className="mdr-multiroot-actions"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                className="mdr-mini-btn"
+                                title="在此新建文件"
+                                onClick={() => startCreate("create-file", folder.path)}
+                              >
+                                <FilePlus2 size={11} />
+                              </button>
+                              <button
+                                type="button"
+                                className="mdr-mini-btn"
+                                title={messages.explorer.removeFolder}
+                                onClick={() => removeFolderFromWorkspace(folder.path)}
+                              >
+                                <X size={11} />
+                              </button>
+                            </div>
+                          </div>
+                          {isExpanded && renderDirectory(folder.path, 1)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ),
+          },
+          {
+            id: "outline",
+            title: messages.explorer.outline,
+            icon: <ListTree size={13} />,
+            defaultWeight: 0.9,
+            minHeight: 76,
+            expanded: outlineExpanded,
+            onExpandedChange: setOutlineExpanded,
+            bodyClassName: "mdr-outline-body",
+            renderBody: () =>
+              !activeTab || activeTab.kind !== "markdown" ? (
+                <p className="mdr-empty-note">打开 Markdown 文档后显示标题大纲</p>
+              ) : activeTab.toc.length === 0 ? (
+                <p className="mdr-empty-note">当前文档暂无标题</p>
+              ) : (
+                activeTab.toc.map((item) => {
+                  const isCurrent = activeTab.activeHeadingId === item.id;
+                  const indent = Math.max(0, item.level - minTocLevel) * 12;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`mdr-outline-item ${isCurrent ? "is-active" : ""}`}
+                      style={{ paddingLeft: `${10 + indent}px` }}
+                      title={item.text}
+                      onClick={() => jumpToHeading(item.id)}
+                    >
+                      <span className="mdr-outline-level">H{item.level}</span>
+                      <span className="mdr-tree-label">{item.text}</span>
+                    </button>
+                  );
+                })
+              ),
+          },
+        ]}
+      />
 
       {/* Tree Context Menu */}
       {contextMenu && (

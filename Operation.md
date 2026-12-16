@@ -12,6 +12,27 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 04:02:00 (UTC+8)
+- **日期时间**：2026-12-17 04:02:00 (UTC+8)
+- **修改的文件**：
+  - 新增前端核心与组件：`Project/src/core/config/featureFlags.ts`、`Project/src/core/layout/autoHideScrollbars.ts`、`Project/src/core/layout/paneSizing.ts`、`Project/src/core/layout/fontScale.ts`、`Project/src/core/i18n/zh-CN.ts`、`Project/src/core/i18n/en-US.ts`、`Project/src/core/i18n/index.ts`、`Project/src/core/editor/indentRainbow.ts`、`Project/src/core/git/renderedDiff.ts`、`Project/src/core/releaseNotes.ts`、`Project/src/components/ResizablePaneStack.tsx`、`Project/src/components/SettingsMenuPopover.tsx`、`Project/src/components/CodeMinimap.tsx`、`Project/src/components/MarkdownRenderedDiffView.tsx`、`Project/src/features/explorer/WorkspaceManagerSection.tsx`
+  - 新增 Rust 核心模块：`Project/src-tauri/src/core/mod.rs`、`Project/src-tauri/src/core/http.rs`
+  - 新增演示素材、更新说明、脚本、测试与英文文档：`Assets/demos/*`、`Project/src/assets/demos/*`、`Project/src/assets/release-notes/v1.1.0.zh-CN.md`、`Project/src/assets/release-notes/v1.1.0.en-US.md`、`Project/scripts/record-demos/generate-demos.mjs`、`Project/scripts/record-demos/README.md`、`Project/tests/v110.test.mjs`、`README.en.md`
+  - 修改前端与后端文件：`Project/src/core/theme/builtins/wcag-dark.json`、`Project/src/core/theme/builtins/wcag-light.json`、`Project/src/core/theme/vscodeThemeAdapter.ts`、`Project/src/styles/tokens.css`、`Project/src/styles/workbench.css`、`Project/src/core/editor/codemirrorTheme.ts`、`Project/src/core/editor/editorStateCache.ts`、`Project/src/core/platform/ipc.ts`、`Project/src/stores/settingsStore.ts`、`Project/src/stores/workbenchStore.ts`、`Project/src/stores/workspaceStore.ts`、`Project/src/stores/tabStore.ts`、`Project/src/stores/gitStore.ts`、`Project/src/stores/updateStore.ts`、`Project/src/components/DocumentWorkspaceView.tsx`、`Project/src/components/MarkdownEditorPane.tsx`、`Project/src/components/GitDiffView.tsx`、`Project/src/components/SettingsView.tsx`、`Project/src/components/TitleBar.tsx`、`Project/src/components/UpdateCard.tsx`、`Project/src/features/explorer/ExplorerPanel.tsx`、`Project/src/features/git/GitPanel.tsx`、`Project/src/app/WorkbenchShell.tsx`、`Project/tests/updates.test.mjs`、`Project/package.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/tauri.conf.json`、`Project/src-tauri/capabilities/default.json`、`Project/src-tauri/src/lib.rs`、`Project/src-tauri/src/commands/window.rs`、`Project/src-tauri/src/commands/updater.rs`、`Project/src-tauri/src/plugins/openvsx.rs`、`Project/src-tauri/installer-hooks.nsh`、`Project/src-tauri/installer.wxs`
+  - 修改文档：`README.md`、`AGENTS.md`、`Plan/10-MDReader-v1.1.0工作台多工作区与视觉体验全面升级计划.md`、`Operation.md`
+  - 构建产物：`Project/src-tauri/target/release/bundle/nsis/MDReader_1.1.0_x64-setup.exe`（7.12 MiB）与 `Project/src-tauri/target/release/bundle/msi/MDReader_1.1.0_x64_zh-CN.msi`（8.87 MiB）
+- **修改文件的作用**：
+  - 完整执行并交付 `v1.1.0` 计划中的全部 25 项升级任务：
+    1. **工作台极简化与基础修复**：修复一键分组下拉菜单 `--mdr-ui-bg-elevated` 未定义导致背景透明重叠的 Bug 并通过全量 CSS 变量审计；更新卡片支持完整 Markdown 渲染与安全外链打开；暂隐插件市场并移除左侧活动栏搜索面板按钮；删除欢迎大卡片改为居中极简淡色无字 Logo 画布；文档工具栏右侧仅留「导出 PDF」；状态栏左仅 Git 状态、右仅主题状态；彻底消除 Git「更改」列表横向滚动条；实现全局竖向/横向滚动条悬停或滚动时柔和显现、静置自动隐藏。
+    2. **可拖拽分栏、设置菜单与分区缩放**：实现 `ResizablePaneStack` 接入资源管理器（4 栏）与 Git 面板（3 栏）；实现左下角仿 VS Code 齿轮二级弹出菜单与双栏分类设置页；实现 `Ctrl + +/-`、`Ctrl + 0` 与 `Ctrl + 滚轮` 自动区分文档内字号与全局 UI 缩放。
+    3. **源码编辑器与渲染 Diff 升级**：重构高对比度鲜艳 Markdown 源码语法配色、新增行首空格/TAB 彩虹缩进 `indentRainbow.ts`、新增纯源码/分屏右侧可拖动跳转代码缩略图 `CodeMinimap.tsx`、在 `GitDiffView` 新增 `.md` 文件双栏 Markdown 富文本「渲染对比」模式（含红/绿语义块高亮、同步滚动与右侧缩略图联动）。
+    4. **多工作区与多窗口架构**：在资源管理器顶部新增「工作区管理器」（保存/重命名/切换/删除/新窗口打开），升级支持单窗口多根工作区（联动目录树、`Ctrl+P` 与多仓库 Git 切换）及 Tauri 独立多窗口多开（窗口级会话隔离 + 跨窗口配置实时广播）。
+    5. **统一系统代理、中英双语、WCAG 校色与安装护航**：Rust 侧新增 `core/http.rs` 实现默认跟随 Windows 系统代理、自定义 HTTP/SOCKS5 与直连及连通测试；内置强类型中/英双语即时切换；1:1 校色内置 WCAG Dark（纯黑 `#000000`）与 WCAG Light（纯白 `#ffffff`）主题；NSIS 与 MSI 安装包新增运行中进程检测与双路径关闭引导。
+    6. **演示动画、首启更新说明与中英双版视觉 README**：零依赖生成 6 份动画 GIF/PNG 素材，离线内嵌至 `v1.1.0` 中/英更新说明文档并支持升级后首启自动弹出；重构中英双版 `README.md` / `README.en.md`（默认中文顶部互切），头号主打「跨工程阅读 Markdown」「多工作区同窗口管理」「按工程标签页分组」「VS Code 一键配置」。
+  - 通过 TypeScript 零错误检查、18 项前端单测（含新增 `v110.test.mjs`）与 31 项 Rust 单测，成功构建 `v1.1.0` Windows EXE/MSI 双格式安装包并同步更新 `AGENTS.md`、计划文档与 `Operation.md`。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-17 03:29:30 (UTC+8)
 - **日期时间**：2026-12-17 03:29:30 (UTC+8)
 - **修改的文件**：

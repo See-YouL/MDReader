@@ -28,6 +28,15 @@ function setup(t) {
     const settings = load("settingsStore", {
       storage: { getItem: key => data.get(key), setItem: (k, v) => data.set(k, v) },
       "../core/theme/themeEngine": { themeEngine: { resolveTheme: () => ({}) } },
+      "../core/layout/fontScale": {
+        DOC_FONT_SIZE_DEFAULT: 15,
+        DOC_FONT_SIZE_STEP: 1,
+        UI_FONT_SCALE_DEFAULT: 1,
+        UI_FONT_SCALE_STEP: 0.05,
+        clampDocFontSize: n => n,
+        clampUiFontScale: n => n,
+        applyFontScaleToDocument: () => {},
+      },
     });
     const updates = load("updateStore", {
       "./settingsStore": settings,
@@ -135,7 +144,10 @@ test("settings render the current version, escaped notes and only a verified dow
   const code = fs.readFileSync(new URL("../src/components/UpdateCard.tsx", import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(code, {
     compilerOptions: {
-      module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
     },
   });
   const require = createRequire(import.meta.url);

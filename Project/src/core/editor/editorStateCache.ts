@@ -19,10 +19,12 @@ import {
 } from "@codemirror/view";
 import type { RegisteredTheme } from "../theme/vscodeThemeAdapter";
 import { createCodeMirrorThemeExtension } from "./codemirrorTheme";
+import { createIndentRainbowExtension } from "./indentRainbow";
 
 export interface CachedEditorEntry {
   state: EditorState;
   themeCompartment: Compartment;
+  indentCompartment: Compartment;
   docVersion: number;
 }
 
@@ -33,11 +35,14 @@ export function getOrCreateEditorState(
   content: string,
   docVersion: number,
   theme: RegisteredTheme,
-  onDocChange: (nextContent: string) => void
+  onDocChange: (nextContent: string) => void,
+  indentRainbowOptions: { enabled: boolean; indentWidth: 2 | 4 } = {
+    enabled: true,
+    indentWidth: 2,
+  }
 ): CachedEditorEntry {
   const existing = editorStateCache.get(tabId);
   if (existing) {
-    // If content was externally reloaded or replaced while tab was unmounted, sync state
     if (
       existing.docVersion !== docVersion &&
       existing.state.doc.toString() !== content
@@ -52,6 +57,7 @@ export function getOrCreateEditorState(
   }
 
   const themeCompartment = new Compartment();
+  const indentCompartment = new Compartment();
 
   const extensions: Extension[] = [
     lineNumbers(),
@@ -72,6 +78,13 @@ export function getOrCreateEditorState(
       indentWithTab,
     ]),
     themeCompartment.of(createCodeMirrorThemeExtension(theme)),
+    indentCompartment.of(
+      createIndentRainbowExtension(
+        indentRainbowOptions.enabled,
+        indentRainbowOptions.indentWidth,
+        theme.appearance === "dark"
+      )
+    ),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
         onDocChange(update.state.doc.toString());
@@ -87,6 +100,7 @@ export function getOrCreateEditorState(
   const entry: CachedEditorEntry = {
     state,
     themeCompartment,
+    indentCompartment,
     docVersion,
   };
   editorStateCache.set(tabId, entry);

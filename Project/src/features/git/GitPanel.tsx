@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { ResizablePaneStack } from "../../components/ResizablePaneStack";
 import {
   resolvePrimaryGitAction,
   resolveSmartCommitStep,
@@ -67,7 +68,8 @@ function getRepoFolderName(repoRoot: string | null): string {
 }
 
 export function GitPanel() {
-  const { rootPath, openWorkspace } = useWorkspaceStore();
+  const { folders, rootPath, activeGitRoot, setActiveGitRoot, openWorkspace } =
+    useWorkspaceStore();
   const gitSmartCommit = useSettingsStore((s) => s.gitSmartCommit);
   const setGitSmartCommit = useSettingsStore((s) => s.setGitSmartCommit);
 
@@ -137,7 +139,7 @@ export function GitPanel() {
 
   useEffect(() => {
     void refresh();
-  }, [rootPath, refresh]);
+  }, [rootPath, activeGitRoot, refresh]);
 
   // Close floating dropdown menus on outside click / Escape
   useEffect(() => {
@@ -458,25 +460,35 @@ export function GitPanel() {
 
   return (
     <div className="mdr-git-panel">
-      {/* Scrollable VS Code Source Control Layout */}
-      <div className="mdr-git-scroll">
-        {/* 1. Repository Section */}
-        <section className="mdr-accordion">
-          <div
-            className="mdr-accordion-header"
-            onClick={() => setRepoExpanded((v) => !v)}
-          >
-            <span className="mdr-accordion-title">
-              {repoExpanded ? (
-                <ChevronDown size={13} />
-              ) : (
-                <ChevronRight size={13} />
-              )}
-              <span>存储库</span>
-            </span>
-          </div>
-          {repoExpanded && (
-            <div className="mdr-git-repo-body">
+      <ResizablePaneStack
+        panelId="git"
+        className="mdr-git-scroll"
+        panes={[
+          {
+            id: "repo",
+            title: "存储库",
+            defaultWeight: 0.35,
+            minHeight: 74,
+            expanded: repoExpanded,
+            onExpandedChange: setRepoExpanded,
+            renderBody: () => (
+              <div className="mdr-git-repo-body">
+                {folders.length > 1 && (
+                  <div className="mdr-git-multiroot-picker">
+                    <select
+                      className="mdr-select-inline"
+                      aria-label="选择工作区仓库"
+                      value={activeGitRoot ?? rootPath ?? ""}
+                      onChange={(e) => setActiveGitRoot(e.target.value)}
+                    >
+                      {folders.map((f) => (
+                        <option key={f.id} value={f.path}>
+                          {f.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               <div className="mdr-git-repo-row">
                 <FolderGit2 size={13} className="mdr-tree-icon" />
                 <span className="mdr-git-repo-name" title={status?.repoRoot ?? ""}>
@@ -641,56 +653,49 @@ export function GitPanel() {
                   />
                 </div>
               )}
-            </div>
-          )}
-        </section>
-
-        {/* 2. Changes & Unified Commit Section */}
-        <section className="mdr-accordion">
-          <div
-            className="mdr-accordion-header"
-            onClick={() => setChangesRootExpanded((v) => !v)}
-          >
-            <span className="mdr-accordion-title">
-              {changesRootExpanded ? (
-                <ChevronDown size={13} />
-              ) : (
-                <ChevronRight size={13} />
-              )}
-              <span>更改</span>
-              {hasAnyChanges && (
-                <span className="mdr-git-count-pill">
-                  {stagedCount + workingCount}
-                </span>
-              )}
-            </span>
-            <div
-              className="mdr-accordion-actions"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="提交 (Ctrl+Enter)"
-                disabled={Boolean(busyAction) || !hasAnyChanges}
-                onClick={() => void triggerCommitFlow("none", false)}
-              >
-                <Check size={12} />
-              </button>
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="刷新 Git 状态"
-                disabled={loading}
-                onClick={() => void refresh()}
-              >
-                <RefreshCw size={12} />
-              </button>
-            </div>
-          </div>
-
-          {changesRootExpanded && (
-            <div className="mdr-git-changes-body">
+              </div>
+            ),
+          },
+          {
+            id: "changes",
+            title: (
+              <>
+                <span>更改</span>
+                {hasAnyChanges && (
+                  <span className="mdr-git-count-pill">
+                    {stagedCount + workingCount}
+                  </span>
+                )}
+              </>
+            ),
+            defaultWeight: 1.45,
+            minHeight: 130,
+            expanded: changesRootExpanded,
+            onExpandedChange: setChangesRootExpanded,
+            headerActions: (
+              <>
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  title="提交 (Ctrl+Enter)"
+                  disabled={Boolean(busyAction) || !hasAnyChanges}
+                  onClick={() => void triggerCommitFlow("none", false)}
+                >
+                  <Check size={12} />
+                </button>
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  title="刷新 Git 状态"
+                  disabled={loading}
+                  onClick={() => void refresh()}
+                >
+                  <RefreshCw size={12} />
+                </button>
+              </>
+            ),
+            renderBody: () => (
+              <div className="mdr-git-changes-body">
               {/* Commit Message + Unified Split Commit Button */}
               <div className="mdr-git-commit-box">
                 <textarea
@@ -932,69 +937,58 @@ export function GitPanel() {
                   </div>
                 )}
               </div>
-            </div>
-          )}
-        </section>
-
-        {/* 3. Interactive Timeline / Commit Graph Section */}
-        <section className="mdr-accordion mdr-git-timeline-section">
-          <div
-            className="mdr-accordion-header"
-            onClick={() => setTimelineExpanded((v) => !v)}
-          >
-            <span className="mdr-accordion-title">
-              {timelineExpanded ? (
-                <ChevronDown size={13} />
-              ) : (
-                <ChevronRight size={13} />
-              )}
-              <span>时间线</span>
-            </span>
-            <div
-              className="mdr-accordion-actions"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="获取 (Fetch)"
-                disabled={Boolean(busyAction)}
-                onClick={() => void fetch()}
-              >
-                <CloudDownload size={12} />
-              </button>
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="拉取 (Pull)"
-                disabled={Boolean(busyAction)}
-                onClick={() => void pull()}
-              >
-                <ArrowDownToLine size={12} />
-              </button>
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title={`推送 (Push)${status?.ahead ? ` · 领先 ${status.ahead}` : ""}`}
-                disabled={Boolean(busyAction)}
-                onClick={() => void push()}
-              >
-                <ArrowUpFromLine size={12} />
-              </button>
-              <button
-                type="button"
-                className="mdr-mini-btn"
-                title="刷新时间线"
-                disabled={loading}
-                onClick={() => void refresh()}
-              >
-                <RefreshCw size={12} />
-              </button>
-            </div>
-          </div>
-
-          {timelineExpanded && (
-            <div className="mdr-git-timeline-list">
+              </div>
+            ),
+          },
+          {
+            id: "timeline",
+            title: "时间线",
+            defaultWeight: 1.2,
+            minHeight: 110,
+            expanded: timelineExpanded,
+            onExpandedChange: setTimelineExpanded,
+            headerActions: (
+              <>
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  title="获取 (Fetch)"
+                  disabled={Boolean(busyAction)}
+                  onClick={() => void fetch()}
+                >
+                  <CloudDownload size={12} />
+                </button>
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  title="拉取 (Pull)"
+                  disabled={Boolean(busyAction)}
+                  onClick={() => void pull()}
+                >
+                  <ArrowDownToLine size={12} />
+                </button>
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  title={`推送 (Push)${status?.ahead ? ` · 领先 ${status.ahead}` : ""}`}
+                  disabled={Boolean(busyAction)}
+                  onClick={() => void push()}
+                >
+                  <ArrowUpFromLine size={12} />
+                </button>
+                <button
+                  type="button"
+                  className="mdr-mini-btn"
+                  title="刷新时间线"
+                  disabled={loading}
+                  onClick={() => void refresh()}
+                >
+                  <RefreshCw size={12} />
+                </button>
+              </>
+            ),
+            renderBody: () => (
+              <div className="mdr-git-timeline-list">
               {commits.length === 0 ? (
                 <p className="mdr-empty-note">暂无提交记录</p>
               ) : (
@@ -1148,10 +1142,11 @@ export function GitPanel() {
                   )}
                 </>
               )}
-            </div>
-          )}
-        </section>
-      </div>
+              </div>
+            ),
+          },
+        ]}
+      />
 
       {/* Discard single file confirmation */}
       <ConfirmDialog

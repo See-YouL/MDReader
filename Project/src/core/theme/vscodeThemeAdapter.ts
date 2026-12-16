@@ -175,6 +175,9 @@ export function adaptVSCodeThemeToCssVars(
     "--mdr-ui-menu-bg": pick("menu.background", "sideBar.background", "editor.background"),
     "--mdr-ui-menu-fg": pick("menu.foreground", "editor.foreground"),
     "--mdr-ui-menu-border": pick("menu.border", "panel.border", "sideBar.border"),
+    "--mdr-ui-bg-elevated": pick("menu.background", "sideBar.background", "editor.background"),
+    "--mdr-ui-scrollbar-thumb": pick("scrollbarSlider.background") || (isDark ? "rgba(180, 180, 180, 0.38)" : "rgba(90, 90, 90, 0.34)"),
+    "--mdr-ui-scrollbar-thumb-hover": pick("scrollbarSlider.hoverBackground") || (isDark ? "rgba(215, 215, 215, 0.58)" : "rgba(70, 70, 70, 0.56)"),
 
     "--mdr-ui-activity-bg": pick("activityBar.background"),
     "--mdr-ui-activity-fg": pick("activityBar.inactiveForeground", "descriptionForeground"),

@@ -23,7 +23,15 @@ import {
 import { buildEffectiveProjectRules } from "../core/tabs/projectRules";
 import { useSettingsStore } from "./settingsStore";
 
-const SESSION_STORAGE_KEY = "mdreader.session.v1";
+function resolveSessionStorageKey(): string {
+  if (typeof window === "undefined") return "mdreader.session.v1";
+  try {
+    const winId = new URLSearchParams(window.location.search).get("winId");
+    return winId ? `mdreader.session.v1.${winId}` : "mdreader.session.v1";
+  } catch {
+    return "mdreader.session.v1";
+  }
+}
 
 export type TabKind = "markdown" | "diff" | "extension-detail" | "settings";
 export type DocumentViewMode = "read" | "split" | "source";
@@ -143,6 +151,7 @@ interface TabStoreState {
   rerenderAllMarkdownTabs: () => void;
   createUntitledTab: (targetGroupId?: string | null) => TabItem;
   openSettingsTab: () => void;
+  openReleaseNotesTab: (title: string, markdownContent: string) => void;
   setActiveTab: (tabId: string) => void;
   setTabViewMode: (tabId: string, mode: DocumentViewMode) => void;
   toggleTabEditMode: (tabId: string) => void;
@@ -557,7 +566,7 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     const tab: TabItem = {
       id: "tab-settings",
       kind: "settings",
-      title: "设置 · 主题与外观",
+      title: useSettingsStore.getState().locale === "en-US" ? "Settings" : "设置",
       customTitle: null,
       groupId: null,
       filePath: null,
@@ -567,6 +576,59 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       html: "",
       toc: [],
       activeHeadingId: null,
+      scrollTop: 0,
+      isDirty: false,
+      viewMode: "read",
+      externalConflict: false,
+      contentVersion: 1,
+      pendingJump: null,
+    };
+    set((state) => ({
+      tabs: [...state.tabs, tab],
+      activeTabId: tab.id,
+    }));
+  },
+
+  openReleaseNotesTab: (title, markdownContent) => {
+    const rendered = renderMarkdownDocument(markdownContent);
+    const existing = get().tabs.find((t) => t.id === "tab-release-notes");
+    if (existing) {
+      set((state) => ({
+        tabs: state.tabs.map((t) =>
+          t.id === "tab-release-notes"
+            ? {
+                ...t,
+                title,
+                content: markdownContent,
+                savedContent: markdownContent,
+                html: rendered.html,
+                toc: rendered.toc,
+                activeHeadingId: rendered.toc[0]?.id ?? null,
+                isDirty: false,
+                viewMode: "read",
+                contentVersion: t.contentVersion + 1,
+              }
+            : t
+        ),
+        activeTabId: existing.id,
+        groups: expandGroupForTab(state.tabs, state.groups, existing.id),
+      }));
+      return;
+    }
+
+    const tab: TabItem = {
+      id: "tab-release-notes",
+      kind: "markdown",
+      title,
+      customTitle: null,
+      groupId: null,
+      filePath: null,
+      normalizedKey: null,
+      content: markdownContent,
+      savedContent: markdownContent,
+      html: rendered.html,
+      toc: rendered.toc,
+      activeHeadingId: rendered.toc[0]?.id ?? null,
       scrollTop: 0,
       isDirty: false,
       viewMode: "read",
@@ -1318,7 +1380,7 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     }
 
     try {
-      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+      const raw = localStorage.getItem(resolveSessionStorageKey());
       if (!raw) {
         set({ sessionRestored: true });
         return 0;
@@ -1473,7 +1535,7 @@ useTabStore.subscribe((state) => {
         groups: persistedGroups,
         tabs: persistedTabs,
       };
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(snapshot));
+      localStorage.setItem(resolveSessionStorageKey(), JSON.stringify(snapshot));
     } catch {
       // Ignore storage quota errors
     }

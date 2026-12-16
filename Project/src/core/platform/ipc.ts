@@ -843,11 +843,86 @@ export interface UpdateCheckResult {
   assets: { name: string; downloadUrl: string; size: number }[];
 }
 
+export interface SystemProxyStatus {
+  enabled: boolean;
+  proxySummary: string | null;
+  source: "env" | "windows-registry" | "none";
+}
+
+export interface ProxyTestResult {
+  ok: boolean;
+  statusCode: number | null;
+  latencyMs: number;
+  resolvedProxy: string | null;
+  message: string;
+}
+
+export async function getSystemProxyStatus(): Promise<SystemProxyStatus> {
+  if (!isTauriRuntime()) {
+    return { enabled: false, proxySummary: null, source: "none" };
+  }
+  return invoke<SystemProxyStatus>("get_system_proxy_status");
+}
+
+export async function testProxyConnection(params: {
+  proxyMode: "system" | "custom" | "direct";
+  proxyUrl?: string;
+}): Promise<ProxyTestResult> {
+  if (!isTauriRuntime()) {
+    return {
+      ok: false,
+      statusCode: null,
+      latencyMs: 0,
+      resolvedProxy: null,
+      message: "仅桌面端支持代理连通性测试。",
+    };
+  }
+  return invoke<ProxyTestResult>("test_proxy_connection", {
+    proxyMode: params.proxyMode,
+    proxyUrl: params.proxyUrl?.trim() || null,
+  });
+}
+
+export async function openNewWindow(params?: {
+  workspaceId?: string | null;
+  folderPath?: string | null;
+}): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<string>("open_new_window", {
+    workspaceId: params?.workspaceId ?? null,
+    folderPath: params?.folderPath ?? null,
+  });
+}
+
+export async function broadcastPrefsChanged(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("broadcast_prefs_changed");
+  } catch {
+    // Ignore when single window or unsupported
+  }
+}
+
+export async function listenPrefsChanged(
+  handler: () => void
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen("mdreader://prefs-changed", () => {
+    handler();
+  });
+}
+
 export async function claimUpdateStartup(): Promise<boolean> {
   return isTauriRuntime() && invoke<boolean>("claim_update_startup");
 }
 
-export async function checkForUpdates(proxyUrl?: string): Promise<UpdateCheckResult> {
+export async function checkForUpdates(
+  proxyUrl?: string,
+  proxyMode: "system" | "custom" | "direct" = "system"
+): Promise<UpdateCheckResult> {
   if (!isTauriRuntime()) throw new Error("请在 MDReader 桌面应用中检查更新。");
-  return invoke("check_for_updates", { proxyUrl: proxyUrl?.trim() || null });
+  return invoke("check_for_updates", {
+    proxyMode,
+    proxyUrl: proxyUrl?.trim() || null,
+  });
 }

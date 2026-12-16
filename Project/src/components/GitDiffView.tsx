@@ -16,6 +16,7 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  BookOpen,
   Columns2,
   FileText,
   FoldVertical,
@@ -29,9 +30,15 @@ import {
   type DiffOverviewMarker,
   buildDiffOverviewMarkers,
 } from "../core/git/diffOverview";
+import { isMarkdownDiffPath } from "../core/git/renderedDiff";
+import { useI18n } from "../core/i18n";
 import { useSettingsStore } from "../stores/settingsStore";
 import type { DiffTabData } from "../stores/tabStore";
 import { DiffOverviewRuler } from "./DiffOverviewRuler";
+import {
+  MarkdownRenderedDiffView,
+  type MarkdownRenderedDiffHandle,
+} from "./MarkdownRenderedDiffView";
 
 interface GitDiffViewProps {
   diffData: DiffTabData;
@@ -304,9 +311,16 @@ export function GitDiffView({
   const hostRef = useRef<HTMLDivElement | null>(null);
   const mergeViewRef = useRef<MergeView | null>(null);
   const unifiedViewRef = useRef<EditorView | null>(null);
+  const renderedDiffRef = useRef<MarkdownRenderedDiffHandle | null>(null);
   const chunksRef = useRef<readonly Chunk[]>([]);
 
-  const [diffMode, setDiffMode] = useState<"side-by-side" | "inline">(
+  const { messages } = useI18n();
+  const isMarkdownFile = useMemo(
+    () => isMarkdownDiffPath(diffData.relativePath),
+    [diffData.relativePath]
+  );
+
+  const [diffMode, setDiffMode] = useState<"side-by-side" | "inline" | "rendered">(
     "side-by-side"
   );
   const [collapseUnchanged, setCollapseUnchanged] = useState(false);
@@ -314,6 +328,12 @@ export function GitDiffView({
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
   const [activeChunkIndex, setActiveChunkIndex] = useState<number | null>(null);
   const currentTheme = useSettingsStore((s) => s.appliedTheme.theme);
+
+  useEffect(() => {
+    if (!isMarkdownFile && diffMode === "rendered") {
+      setDiffMode("side-by-side");
+    }
+  }, [isMarkdownFile, diffMode]);
 
   const recomputeMarkers = useCallback(() => {
     const host = hostRef.current;
@@ -335,6 +355,10 @@ export function GitDiffView({
   }, [diffData.original]);
 
   useEffect(() => {
+    if (diffMode === "rendered") {
+      setActiveChunkIndex(null);
+      return;
+    }
     const host = hostRef.current;
     if (!host) return;
     host.innerHTML = "";
@@ -444,11 +468,17 @@ export function GitDiffView({
 
   const jumpToChunkIndex = useCallback(
     (index: number) => {
-      if (markers.length === 0 || !scrollElement) return;
+      if (markers.length === 0) return;
       const wrapped = ((index % markers.length) + markers.length) % markers.length;
       const marker = markers[wrapped];
       setActiveChunkIndex(wrapped);
 
+      if (diffMode === "rendered" && renderedDiffRef.current) {
+        renderedDiffRef.current.jumpToChunk(marker.chunkIndex);
+        return;
+      }
+
+      if (!scrollElement) return;
       const totalHeight = Math.max(1, scrollElement.scrollHeight);
       const markerCenterPx =
         ((marker.topPercent + marker.heightPercent / 2) / 100) * totalHeight;
@@ -461,7 +491,7 @@ export function GitDiffView({
       );
       scrollElement.scrollTo({ top: targetScroll, behavior: "smooth" });
     },
-    [markers, scrollElement]
+    [diffMode, markers, scrollElement]
   );
 
   const handleSelectMarker = useCallback(
@@ -541,23 +571,29 @@ export function GitDiffView({
             </div>
           )}
 
-          <button
-            type="button"
-            className={`mdr-toolbar-btn ${collapseUnchanged ? "is-active" : ""}`}
-            title={
-              collapseUnchanged
-                ? "当前已折叠未变更区域（点击展开全部行）"
-                : "折叠未变更区域（仅聚焦差异上下文）"
-            }
-            onClick={() => setCollapseUnchanged((v) => !v)}
-          >
-            {collapseUnchanged ? (
-              <UnfoldVertical size={13} />
-            ) : (
-              <FoldVertical size={13} />
-            )}
-            <span>{collapseUnchanged ? "展开全部" : "折叠未变"}</span>
-          </button>
+          {diffMode !== "rendered" && (
+            <button
+              type="button"
+              className={`mdr-toolbar-btn ${collapseUnchanged ? "is-active" : ""}`}
+              title={
+                collapseUnchanged
+                  ? messages.diff.expandUnchanged
+                  : messages.diff.collapseUnchanged
+              }
+              onClick={() => setCollapseUnchanged((v) => !v)}
+            >
+              {collapseUnchanged ? (
+                <UnfoldVertical size={13} />
+              ) : (
+                <FoldVertical size={13} />
+              )}
+              <span>
+                {collapseUnchanged
+                  ? messages.diff.expandUnchanged
+                  : messages.diff.collapseUnchanged}
+              </span>
+            </button>
+          )}
 
           <div className="mdr-segmented" role="group" aria-label="Diff 模式">
             <button
@@ -566,7 +602,7 @@ export function GitDiffView({
               onClick={() => setDiffMode("side-by-side")}
             >
               <Columns2 size={13} />
-              <span>并排对比</span>
+              <span>{messages.diff.sideBySide}</span>
             </button>
             <button
               type="button"
@@ -574,8 +610,18 @@ export function GitDiffView({
               onClick={() => setDiffMode("inline")}
             >
               <Rows2 size={13} />
-              <span>行内对比</span>
+              <span>{messages.diff.inline}</span>
             </button>
+            {isMarkdownFile && (
+              <button
+                type="button"
+                className={`mdr-seg-btn ${diffMode === "rendered" ? "is-active" : ""}`}
+                onClick={() => setDiffMode("rendered")}
+              >
+                <BookOpen size={13} />
+                <span>{messages.diff.rendered}</span>
+              </button>
+            )}
           </div>
 
           <button
@@ -585,30 +631,42 @@ export function GitDiffView({
             title={
               isDeletedInCommit
                 ? "该文件在此提交中已被删除"
-                : "在标签页中打开当前工作区文件"
+                : messages.diff.openOriginal
             }
             onClick={() => onOpenOriginalFile(fullPath)}
           >
             <FileText size={13} />
-            <span>打开原文件</span>
+            <span>{messages.diff.openOriginal}</span>
           </button>
         </div>
       </div>
 
-      {diffMode === "side-by-side" && (
+      {(diffMode === "side-by-side" || diffMode === "rendered") && (
         <div className="mdr-diff-pane-headers">
           <span>{diffData.originalLabel}</span>
           <span>{diffData.modifiedLabel}</span>
         </div>
       )}
 
-      <div className="mdr-diff-body-shell">
-        <div
-          ref={hostRef}
-          className={`mdr-diff-host ${
-            diffMode === "inline" ? "is-inline" : "is-side-by-side"
-          }`}
-        />
+      <div className="mdr-diff-body-shell" data-zoom-scope="document">
+        {diffMode === "rendered" ? (
+          <MarkdownRenderedDiffView
+            ref={renderedDiffRef}
+            original={diffData.original}
+            modified={diffData.modified}
+            originalLabel={diffData.originalLabel}
+            modifiedLabel={diffData.modifiedLabel}
+            onMarkersChange={setMarkers}
+            onScrollElementChange={setScrollElement}
+          />
+        ) : (
+          <div
+            ref={hostRef}
+            className={`mdr-diff-host ${
+              diffMode === "inline" ? "is-inline" : "is-side-by-side"
+            }`}
+          />
+        )}
         <DiffOverviewRuler
           markers={markers}
           scrollElement={scrollElement}

@@ -49,7 +49,12 @@ export function runCheck(fromUser = true): Promise<void> {
   }
   if (pending) return pending;
   useUpdateStore.setState({ checking: true, error: null, result: null, notify: false });
-  pending = checkForUpdates(usePluginStore.getState().proxyUrl)
+  const proxySettings = useSettingsStore.getState().proxySettings;
+  const legacyProxyUrl = usePluginStore.getState().proxyUrl;
+  const mode = proxySettings?.mode ?? "system";
+  const effectiveUrl =
+    mode === "custom" ? (proxySettings?.customUrl || legacyProxyUrl) : undefined;
+  pending = checkForUpdates(effectiveUrl, mode)
     .then((result) => {
       const prefs = useSettingsStore.getState();
       prefs.saveUpdateSettings({ lastUpdateCheckAt: Date.now() });

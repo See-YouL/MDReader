@@ -1,5 +1,15 @@
 import { create } from "zustand";
+import type { SettingsSectionId } from "../components/SettingsMenuPopover";
 import type { GitSmartCommitPreference } from "../core/git/commitActionState";
+import {
+  DOC_FONT_SIZE_DEFAULT,
+  DOC_FONT_SIZE_STEP,
+  UI_FONT_SCALE_DEFAULT,
+  UI_FONT_SCALE_STEP,
+  applyFontScaleToDocument,
+  clampDocFontSize,
+  clampUiFontScale,
+} from "../core/layout/fontScale";
 import type { CustomProjectRule } from "../core/tabs/projectRules";
 import {
   type AppliedThemeSnapshot,
@@ -13,6 +23,28 @@ import type { ResolvedAppearance } from "../core/theme/vscodeThemeAdapter";
 
 const STORAGE_KEY = "mdreader.settings.theme.v1";
 const TAB_GROUPING_STORAGE_KEY = "mdreader.settings.tabGrouping.v1";
+const UPDATE_KEY = "mdreader.settings.updates.v1";
+const GIT_SETTINGS_KEY = "mdreader.settings.git.v1";
+const LOCALE_KEY = "mdreader.settings.locale.v1";
+const PROXY_KEY = "mdreader.settings.proxy.v1";
+const FONT_SCALE_KEY = "mdreader.settings.fontScale.v1";
+const EDITOR_VISUAL_KEY = "mdreader.settings.editorVisual.v1";
+const LAST_SEEN_VERSION_KEY = "mdreader.app.lastSeenVersion.v1";
+const LEGACY_PLUGIN_PROXY_KEY = "mdreader.plugins.proxyUrl.v1";
+
+export type AppLocale = "zh-CN" | "en-US";
+export type ProxyMode = "system" | "custom" | "direct";
+
+export interface ProxySettings {
+  mode: ProxyMode;
+  customUrl: string;
+}
+
+export interface EditorVisualSettings {
+  minimapEnabled: boolean;
+  indentRainbowEnabled: boolean;
+  indentWidth: 2 | 4;
+}
 
 export interface TabGroupingSettings {
   restoreSessionOnStartup: boolean;
@@ -43,7 +75,9 @@ function loadTabGroupingSettings(): TabGroupingSettings {
           ? parsed.fallbackToParentDir
           : DEFAULT_TAB_GROUPING_SETTINGS.fallbackToParentDir,
       disabledBuiltinRuleIds: Array.isArray(parsed.disabledBuiltinRuleIds)
-        ? parsed.disabledBuiltinRuleIds.filter((id): id is string => typeof id === "string")
+        ? parsed.disabledBuiltinRuleIds.filter(
+            (id): id is string => typeof id === "string"
+          )
         : [],
       customRules: Array.isArray(parsed.customRules)
         ? parsed.customRules
@@ -58,10 +92,15 @@ function loadTabGroupingSettings(): TabGroupingSettings {
               name: typeof r.name === "string" ? r.name : r.pattern,
               pattern: r.pattern,
               targetType:
-                r.targetType === "file" || r.targetType === "dir" || r.targetType === "any"
+                r.targetType === "file" ||
+                r.targetType === "dir" ||
+                r.targetType === "any"
                   ? r.targetType
                   : "file",
-              priority: r.priority === 1 || r.priority === 2 || r.priority === 3 ? r.priority : 2,
+              priority:
+                r.priority === 1 || r.priority === 2 || r.priority === 3
+                  ? r.priority
+                  : 2,
               enabled: typeof r.enabled === "boolean" ? r.enabled : true,
               category: "custom",
             }))
@@ -130,9 +169,6 @@ interface UpdateSettings {
   lastUpdateCheckAt: number | null;
 }
 
-const UPDATE_KEY = "mdreader.settings.updates.v1";
-const GIT_SETTINGS_KEY = "mdreader.settings.git.v1";
-
 function loadGitSmartCommit(): GitSmartCommitPreference {
   try {
     const raw = localStorage.getItem(GIT_SETTINGS_KEY);
@@ -151,22 +187,209 @@ function saveGitSmartCommit(pref: GitSmartCommitPreference): void {
     // Ignore storage quota errors
   }
 }
+
 function loadUpdateSettings(): UpdateSettings {
-  const defaults = { autoCheckUpdates: true, ignoredUpdateVersion: null, lastUpdateCheckAt: null };
+  const defaults = {
+    autoCheckUpdates: true,
+    ignoredUpdateVersion: null,
+    lastUpdateCheckAt: null,
+  };
   try {
     const data = JSON.parse(localStorage.getItem(UPDATE_KEY) || "{}");
     return {
       autoCheckUpdates: data.autoCheckUpdates !== false,
-      ignoredUpdateVersion: typeof data.ignoredUpdateVersion === "string" ? data.ignoredUpdateVersion : null,
-      lastUpdateCheckAt: typeof data.lastUpdateCheckAt === "number" ? data.lastUpdateCheckAt : null,
+      ignoredUpdateVersion:
+        typeof data.ignoredUpdateVersion === "string"
+          ? data.ignoredUpdateVersion
+          : null,
+      lastUpdateCheckAt:
+        typeof data.lastUpdateCheckAt === "number" ? data.lastUpdateCheckAt : null,
     };
   } catch {
     return defaults;
   }
 }
 
+function loadLocale(): AppLocale {
+  try {
+    const raw = localStorage.getItem(LOCALE_KEY);
+    if (raw === "en-US" || raw === "zh-CN") return raw;
+  } catch {
+    // Ignore
+  }
+  return "zh-CN";
+}
+
+function saveLocale(locale: AppLocale): void {
+  try {
+    localStorage.setItem(LOCALE_KEY, locale);
+  } catch {
+    // Ignore
+  }
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = locale;
+  }
+}
+
+function loadProxySettings(): ProxySettings {
+  try {
+    const raw = localStorage.getItem(PROXY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ProxySettings>;
+      const mode: ProxyMode =
+        parsed.mode === "system" ||
+        parsed.mode === "custom" ||
+        parsed.mode === "direct"
+          ? parsed.mode
+          : "system";
+      return {
+        mode,
+        customUrl: typeof parsed.customUrl === "string" ? parsed.customUrl : "",
+      };
+    }
+    const legacy = localStorage.getItem(LEGACY_PLUGIN_PROXY_KEY)?.trim();
+    if (legacy) {
+      return { mode: "custom", customUrl: legacy };
+    }
+  } catch {
+    // Ignore
+  }
+  return { mode: "system", customUrl: "" };
+}
+
+function saveProxySettings(settings: ProxySettings): void {
+  try {
+    localStorage.setItem(PROXY_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore
+  }
+}
+
+function loadFontScale(): { docFontSize: number; uiFontScale: number } {
+  try {
+    const raw = localStorage.getItem(FONT_SCALE_KEY);
+    if (!raw) {
+      return {
+        docFontSize: DOC_FONT_SIZE_DEFAULT,
+        uiFontScale: UI_FONT_SCALE_DEFAULT,
+      };
+    }
+    const parsed = JSON.parse(raw) as {
+      docFontSize?: unknown;
+      uiFontScale?: unknown;
+    };
+    return {
+      docFontSize:
+        typeof parsed.docFontSize === "number"
+          ? clampDocFontSize(parsed.docFontSize)
+          : DOC_FONT_SIZE_DEFAULT,
+      uiFontScale:
+        typeof parsed.uiFontScale === "number"
+          ? clampUiFontScale(parsed.uiFontScale)
+          : UI_FONT_SCALE_DEFAULT,
+    };
+  } catch {
+    return {
+      docFontSize: DOC_FONT_SIZE_DEFAULT,
+      uiFontScale: UI_FONT_SCALE_DEFAULT,
+    };
+  }
+}
+
+function saveFontScale(docFontSize: number, uiFontScale: number): void {
+  try {
+    localStorage.setItem(
+      FONT_SCALE_KEY,
+      JSON.stringify({ docFontSize, uiFontScale })
+    );
+  } catch {
+    // Ignore
+  }
+}
+
+function loadEditorVisualSettings(): EditorVisualSettings {
+  try {
+    const raw = localStorage.getItem(EDITOR_VISUAL_KEY);
+    if (!raw) {
+      return {
+        minimapEnabled: true,
+        indentRainbowEnabled: true,
+        indentWidth: 2,
+      };
+    }
+    const parsed = JSON.parse(raw) as Partial<EditorVisualSettings>;
+    return {
+      minimapEnabled: parsed.minimapEnabled !== false,
+      indentRainbowEnabled: parsed.indentRainbowEnabled !== false,
+      indentWidth: parsed.indentWidth === 4 ? 4 : 2,
+    };
+  } catch {
+    return {
+      minimapEnabled: true,
+      indentRainbowEnabled: true,
+      indentWidth: 2,
+    };
+  }
+}
+
+function saveEditorVisualSettings(settings: EditorVisualSettings): void {
+  try {
+    localStorage.setItem(EDITOR_VISUAL_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore
+  }
+}
+
+function loadLastSeenVersion(): string | null {
+  try {
+    return localStorage.getItem(LAST_SEEN_VERSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveLastSeenVersion(ver: string): void {
+  try {
+    localStorage.setItem(LAST_SEEN_VERSION_KEY, ver);
+  } catch {
+    // Ignore
+  }
+}
+
+export function hasLegacyInstallMarkers(): boolean {
+  try {
+    return Boolean(
+      localStorage.getItem(STORAGE_KEY) ||
+        localStorage.getItem(TAB_GROUPING_STORAGE_KEY) ||
+        localStorage.getItem(UPDATE_KEY) ||
+        localStorage.getItem("mdreader.workspace.lastRoot.v1")
+    );
+  } catch {
+    return false;
+  }
+}
+
 interface SettingsState extends UpdateSettings {
   saveUpdateSettings: (change: Partial<UpdateSettings>) => void;
+  locale: AppLocale;
+  setLocale: (locale: AppLocale) => void;
+  activeSettingsSection: SettingsSectionId;
+  setActiveSettingsSection: (section: SettingsSectionId) => void;
+  proxySettings: ProxySettings;
+  setProxySettings: (patch: Partial<ProxySettings>) => void;
+  docFontSize: number;
+  uiFontScale: number;
+  setDocFontSize: (px: number) => void;
+  stepDocFontSize: (direction: 1 | -1) => number;
+  resetDocFontSize: () => number;
+  setUiFontScale: (scale: number) => void;
+  stepUiFontScale: (direction: 1 | -1) => number;
+  resetUiFontScale: () => number;
+  editorVisual: EditorVisualSettings;
+  setEditorVisual: (patch: Partial<EditorVisualSettings>) => void;
+  lastSeenAppVersion: string | null;
+  markVersionSeen: (ver: string) => void;
+
   gitSmartCommit: GitSmartCommitPreference;
   setGitSmartCommit: (pref: GitSmartCommitPreference) => void;
   themePrefs: ThemePreferences;
@@ -175,23 +398,39 @@ interface SettingsState extends UpdateSettings {
 
   setThemeMode: (mode: ThemeSwitchMode) => void;
   setManualThemeId: (themeId: string) => void;
+  setManualAppearance: (appearance: ResolvedAppearance) => void;
   setPreferredLightThemeId: (themeId: string) => void;
   setPreferredDarkThemeId: (themeId: string) => void;
   setScheduleTimes: (lightStart: string, darkStart: string) => void;
   quickToggleAppearance: () => void;
-  syncAppliedTheme: (systemAppearanceOverride?: ResolvedAppearance) => AppliedThemeSnapshot;
+  syncAppliedTheme: (
+    systemAppearanceOverride?: ResolvedAppearance
+  ) => AppliedThemeSnapshot;
 
   setRestoreSessionOnStartup: (enabled: boolean) => void;
   setFallbackToParentDir: (enabled: boolean) => void;
   toggleBuiltinProjectRule: (ruleId: string, enabled: boolean) => void;
-  addCustomProjectRule: (rule: Omit<CustomProjectRule, "id" | "category">) => void;
+  addCustomProjectRule: (
+    rule: Omit<CustomProjectRule, "id" | "category">
+  ) => void;
   toggleCustomProjectRule: (ruleId: string, enabled: boolean) => void;
   removeCustomProjectRule: (ruleId: string) => void;
+  reloadFromStorage: () => void;
 }
 
 const initialPrefs = loadPreferences();
 const initialSnapshot = themeEngine.resolveTheme(initialPrefs);
 const initialTabGrouping = loadTabGroupingSettings();
+const initialLocale = loadLocale();
+const initialProxy = loadProxySettings();
+const initialFontScale = loadFontScale();
+const initialEditorVisual = loadEditorVisualSettings();
+const initialLastSeenVersion = loadLastSeenVersion();
+
+applyFontScaleToDocument(initialFontScale.docFontSize, initialFontScale.uiFontScale);
+if (typeof document !== "undefined") {
+  document.documentElement.lang = initialLocale;
+}
 
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const applyAndSave = (
@@ -216,7 +455,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     ...loadUpdateSettings(),
     saveUpdateSettings: (change) => {
       const { autoCheckUpdates, ignoredUpdateVersion, lastUpdateCheckAt } = get();
-      const next = { autoCheckUpdates, ignoredUpdateVersion, lastUpdateCheckAt, ...change };
+      const next = {
+        autoCheckUpdates,
+        ignoredUpdateVersion,
+        lastUpdateCheckAt,
+        ...change,
+      };
       try {
         localStorage.setItem(UPDATE_KEY, JSON.stringify(next));
       } catch {
@@ -224,6 +468,75 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       }
       set(next);
     },
+    locale: initialLocale,
+    setLocale: (locale) => {
+      saveLocale(locale);
+      set({ locale });
+    },
+    activeSettingsSection: "general",
+    setActiveSettingsSection: (activeSettingsSection) =>
+      set({ activeSettingsSection }),
+    proxySettings: initialProxy,
+    setProxySettings: (patch) => {
+      const next: ProxySettings = {
+        ...get().proxySettings,
+        ...patch,
+      };
+      saveProxySettings(next);
+      set({ proxySettings: next });
+    },
+    docFontSize: initialFontScale.docFontSize,
+    uiFontScale: initialFontScale.uiFontScale,
+    setDocFontSize: (px) => {
+      const safe = clampDocFontSize(px);
+      saveFontScale(safe, get().uiFontScale);
+      applyFontScaleToDocument(safe, get().uiFontScale);
+      set({ docFontSize: safe });
+    },
+    stepDocFontSize: (direction) => {
+      const next = clampDocFontSize(get().docFontSize + direction * DOC_FONT_SIZE_STEP);
+      saveFontScale(next, get().uiFontScale);
+      applyFontScaleToDocument(next, get().uiFontScale);
+      set({ docFontSize: next });
+      return next;
+    },
+    resetDocFontSize: () => {
+      saveFontScale(DOC_FONT_SIZE_DEFAULT, get().uiFontScale);
+      applyFontScaleToDocument(DOC_FONT_SIZE_DEFAULT, get().uiFontScale);
+      set({ docFontSize: DOC_FONT_SIZE_DEFAULT });
+      return DOC_FONT_SIZE_DEFAULT;
+    },
+    setUiFontScale: (scale) => {
+      const safe = clampUiFontScale(scale);
+      saveFontScale(get().docFontSize, safe);
+      applyFontScaleToDocument(get().docFontSize, safe);
+      set({ uiFontScale: safe });
+    },
+    stepUiFontScale: (direction) => {
+      const next = clampUiFontScale(get().uiFontScale + direction * UI_FONT_SCALE_STEP);
+      saveFontScale(get().docFontSize, next);
+      applyFontScaleToDocument(get().docFontSize, next);
+      set({ uiFontScale: next });
+      return next;
+    },
+    resetUiFontScale: () => {
+      saveFontScale(get().docFontSize, UI_FONT_SCALE_DEFAULT);
+      applyFontScaleToDocument(get().docFontSize, UI_FONT_SCALE_DEFAULT);
+      set({ uiFontScale: UI_FONT_SCALE_DEFAULT });
+      return UI_FONT_SCALE_DEFAULT;
+    },
+    editorVisual: initialEditorVisual,
+    setEditorVisual: (patch) => {
+      const next: EditorVisualSettings = { ...get().editorVisual, ...patch };
+      saveEditorVisualSettings(next);
+      set({ editorVisual: next });
+    },
+    lastSeenAppVersion: initialLastSeenVersion,
+    markVersionSeen: (ver) => {
+      saveLastSeenVersion(ver);
+      set({ lastSeenAppVersion: ver });
+    },
+
     themePrefs: initialPrefs,
     appliedTheme: initialSnapshot,
     tabGrouping: initialTabGrouping,
@@ -246,6 +559,19 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
         manualThemeId,
       };
       applyAndSave(nextPrefs);
+    },
+
+    setManualAppearance: (appearance) => {
+      const { themePrefs } = get();
+      const targetThemeId =
+        appearance === "dark"
+          ? themePrefs.preferredDarkThemeId
+          : themePrefs.preferredLightThemeId;
+      applyAndSave({
+        ...themePrefs,
+        mode: "manual",
+        manualThemeId: targetThemeId,
+      });
     },
 
     setPreferredLightThemeId: (preferredLightThemeId) => {
@@ -333,5 +659,28 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
         ...prev,
         customRules: prev.customRules.filter((r) => r.id !== ruleId),
       })),
+
+    reloadFromStorage: () => {
+      const nextPrefs = loadPreferences();
+      const snapshot = themeEngine.apply(nextPrefs);
+      const nextFont = loadFontScale();
+      const nextLocale = loadLocale();
+      applyFontScaleToDocument(nextFont.docFontSize, nextFont.uiFontScale);
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = nextLocale;
+      }
+      set({
+        ...loadUpdateSettings(),
+        locale: nextLocale,
+        proxySettings: loadProxySettings(),
+        docFontSize: nextFont.docFontSize,
+        uiFontScale: nextFont.uiFontScale,
+        editorVisual: loadEditorVisualSettings(),
+        gitSmartCommit: loadGitSmartCommit(),
+        themePrefs: nextPrefs,
+        appliedTheme: snapshot,
+        tabGrouping: loadTabGroupingSettings(),
+      });
+    },
   };
 });

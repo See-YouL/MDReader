@@ -1,7 +1,17 @@
 import { create } from "zustand";
+import {
+  ENABLE_MARKETPLACE_UI,
+  ENABLE_SIDEBAR_SEARCH_UI,
+} from "../core/config/featureFlags";
 import type { PingResponse, RuntimeInfo } from "../core/platform/ipc";
 
 export type ActivityViewId = "explorer" | "search" | "git" | "marketplace";
+
+function normalizeActivityView(view: ActivityViewId): ActivityViewId {
+  if (view === "marketplace" && !ENABLE_MARKETPLACE_UI) return "explorer";
+  if (view === "search" && !ENABLE_SIDEBAR_SEARCH_UI) return "explorer";
+  return view;
+}
 
 export const SIDEBAR_MIN_WIDTH = 200;
 export const SIDEBAR_MAX_WIDTH = 520;
@@ -37,10 +47,11 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
 
   selectActivityView: (view) =>
     set((state) => {
-      if (state.activeView === view && state.sidebarVisible) {
+      const normalized = normalizeActivityView(view);
+      if (state.activeView === normalized && state.sidebarVisible) {
         return { sidebarVisible: false };
       }
-      return { activeView: view, sidebarVisible: true };
+      return { activeView: normalized, sidebarVisible: true };
     }),
 
   toggleSidebar: () =>

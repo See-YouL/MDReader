@@ -3,6 +3,7 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
+  useState,
 } from "react";
 import {
   findNext,
@@ -15,12 +16,14 @@ import {
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { createCodeMirrorThemeExtension } from "../core/editor/codemirrorTheme";
+import { createIndentRainbowExtension } from "../core/editor/indentRainbow";
 import {
   getOrCreateEditorState,
   saveEditorState,
 } from "../core/editor/editorStateCache";
 import { useSettingsStore } from "../stores/settingsStore";
 import type { TabItem } from "../stores/tabStore";
+import { CodeMinimap } from "./CodeMinimap";
 
 export interface EditorSearchOptions {
   query: string;
@@ -61,6 +64,8 @@ export const MarkdownEditorPane = forwardRef<
   const scrollRafRef = useRef<number | null>(null);
 
   const currentTheme = useSettingsStore((s) => s.appliedTheme.theme);
+  const editorVisual = useSettingsStore((s) => s.editorVisual);
+  const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
 
   onChangeRef.current = onContentChange;
   onTopLineRef.current = onTopLineChange;
@@ -77,6 +82,10 @@ export const MarkdownEditorPane = forwardRef<
       currentTheme,
       (nextDoc) => {
         onChangeRef.current(nextDoc);
+      },
+      {
+        enabled: editorVisual.indentRainbowEnabled,
+        indentWidth: editorVisual.indentWidth,
       }
     );
     entryRef.current = entry;
@@ -86,12 +95,22 @@ export const MarkdownEditorPane = forwardRef<
       parent: host,
     });
     viewRef.current = view;
+    setScrollElement(view.scrollDOM);
 
-    // Ensure active theme matches immediately
+    // Ensure active theme & indent rainbow match immediately
     view.dispatch({
-      effects: entry.themeCompartment.reconfigure(
-        createCodeMirrorThemeExtension(currentTheme)
-      ),
+      effects: [
+        entry.themeCompartment.reconfigure(
+          createCodeMirrorThemeExtension(currentTheme)
+        ),
+        entry.indentCompartment.reconfigure(
+          createIndentRainbowExtension(
+            editorVisual.indentRainbowEnabled,
+            editorVisual.indentWidth,
+            currentTheme.appearance === "dark"
+          )
+        ),
+      ],
     });
 
     const scroller = view.scrollDOM;
@@ -119,20 +138,34 @@ export const MarkdownEditorPane = forwardRef<
       saveEditorState(tab.id, view.state, tab.contentVersion);
       view.destroy();
       viewRef.current = null;
+      setScrollElement(null);
     };
   }, [tab.id]);
 
-  // Dynamic theme sync without resetting undo stack
+  // Dynamic theme & indent-rainbow sync without resetting undo stack
   useEffect(() => {
     const view = viewRef.current;
     const entry = entryRef.current;
     if (!view || !entry) return;
     view.dispatch({
-      effects: entry.themeCompartment.reconfigure(
-        createCodeMirrorThemeExtension(currentTheme)
-      ),
+      effects: [
+        entry.themeCompartment.reconfigure(
+          createCodeMirrorThemeExtension(currentTheme)
+        ),
+        entry.indentCompartment.reconfigure(
+          createIndentRainbowExtension(
+            editorVisual.indentRainbowEnabled,
+            editorVisual.indentWidth,
+            currentTheme.appearance === "dark"
+          )
+        ),
+      ],
     });
-  }, [currentTheme]);
+  }, [
+    currentTheme,
+    editorVisual.indentRainbowEnabled,
+    editorVisual.indentWidth,
+  ]);
 
   // Sync external reload or global replace updates into live EditorView
   useEffect(() => {
@@ -266,5 +299,16 @@ export const MarkdownEditorPane = forwardRef<
     []
   );
 
-  return <div ref={hostRef} className="mdr-editor-host" />;
+  return (
+    <div className="mdr-editor-with-minimap">
+      <div ref={hostRef} className="mdr-editor-host" />
+      {editorVisual.minimapEnabled && (
+        <CodeMinimap
+          content={tab.content}
+          appearance={currentTheme.appearance}
+          scrollElement={scrollElement}
+        />
+      )}
+    </div>
+  );
 });

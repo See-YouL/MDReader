@@ -16,7 +16,46 @@ Var MarkdownHandler
   ${EndIf}
 !macroend
 
+; Detect running MDReader.exe instances before installation and let the user
+; either close them automatically or close manually and retry.
+!macro EnsureAppClosed
+  ${Do}
+    nsExec::ExecToStack 'cmd.exe /c tasklist /FI "IMAGENAME eq MDReader.exe" /NH | find /I "MDReader.exe"'
+    Pop $0
+    Pop $1
+    ${If} $0 != 0
+      ${ExitDo}
+    ${EndIf}
+
+    IfSilent 0 +5
+      nsExec::ExecToLog 'taskkill /IM MDReader.exe'
+      Sleep 1500
+      nsExec::ExecToLog 'taskkill /F /IM MDReader.exe /T'
+      Sleep 400
+      ${ExitDo}
+
+    MessageBox MB_YESNOCANCEL|MB_ICONEXCLAMATION "检测到 MDReader 正在运行。请先保存未保存的文档后再继续安装。$\r$\n$\r$\n• 点击【是】：由安装程序自动关闭 MDReader 并继续安装$\r$\n• 点击【否】：我已手动关闭 MDReader，重新检测$\r$\n• 点击【取消】：退出安装" IDYES _mdr_auto_close IDNO _mdr_retry_check
+      Abort
+
+    _mdr_auto_close:
+      nsExec::ExecToLog 'taskkill /IM MDReader.exe'
+      Sleep 1800
+      nsExec::ExecToStack 'cmd.exe /c tasklist /FI "IMAGENAME eq MDReader.exe" /NH | find /I "MDReader.exe"'
+      Pop $0
+      Pop $1
+      ${If} $0 == 0
+        nsExec::ExecToLog 'taskkill /F /IM MDReader.exe /T'
+        Sleep 500
+      ${EndIf}
+      ${Continue}
+
+    _mdr_retry_check:
+      Sleep 300
+  ${Loop}
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro EnsureAppClosed
   !insertmacro RememberHandler md $MdHandler $MdBackup
   !insertmacro RememberHandler markdown $MarkdownHandler $MarkdownBackup
 !macroend
@@ -49,6 +88,7 @@ Var MarkdownHandler
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro EnsureAppClosed
   !insertmacro KeepNewHandler md MDReader.md
   !insertmacro KeepNewHandler markdown MDReader.Markdown
 !macroend

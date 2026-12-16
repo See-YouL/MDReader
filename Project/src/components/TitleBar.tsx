@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
+  ExternalLink,
   FileDown,
   FilePlus2,
   FileText,
   FolderKanban,
   FolderOpen,
+  FolderPlus,
   FolderSearch,
   LogOut,
   PanelLeft,
@@ -18,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import appIcon from "../../src-tauri/icons/32x32.png";
+import { useI18n } from "../core/i18n";
 import {
   isTauriRuntime,
   listWorkspaceMarkdownFiles,
@@ -29,6 +32,7 @@ import {
   resolveActiveWorkspaceDisplay,
   type QuickOpenCandidate,
 } from "../core/titlebar/quickOpen";
+import { ENABLE_SIDEBAR_SEARCH_UI } from "../core/config/featureFlags";
 import { useSettingsStore } from "../stores/settingsStore";
 import type { TabGroup, TabItem } from "../stores/tabStore";
 import { useUpdateStore } from "../stores/updateStore";
@@ -52,10 +56,14 @@ export interface TitleBarProps {
   activeTab: TabItem | null;
   workspaceRoot: string | null;
   workspaceName: string | null;
+  workspaceFolders?: { id: string; path: string; name: string }[];
   sidebarVisible: boolean;
   onNewMarkdown: () => void;
   onOpenFiles: () => void;
   onOpenWorkspace: () => void;
+  onAddFolderToWorkspace?: () => void;
+  onNewWindow?: () => void;
+  onOpenFolderInNewWindow?: () => void;
   onSaveActive: () => void;
   onSaveAsActive: () => void;
   onReloadActive: () => void;
@@ -75,10 +83,14 @@ export function TitleBar({
   activeTab,
   workspaceRoot,
   workspaceName,
+  workspaceFolders,
   sidebarVisible,
   onNewMarkdown,
   onOpenFiles,
   onOpenWorkspace,
+  onAddFolderToWorkspace,
+  onNewWindow,
+  onOpenFolderInNewWindow,
   onSaveActive,
   onSaveAsActive,
   onReloadActive,
@@ -91,6 +103,7 @@ export function TitleBar({
   onToggleSidebar,
   onOpenUpdateDetails,
 }: TitleBarProps) {
+  const { messages } = useI18n();
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [fileMenuHighlight, setFileMenuHighlight] = useState(-1);
   const [quickOpenVisible, setQuickOpenVisible] = useState(false);
@@ -139,7 +152,7 @@ export function TitleBar({
   );
 
   const showWorkspaceFullTextFallback = Boolean(
-    workspaceRoot && quickQuery.trim().length > 0
+    ENABLE_SIDEBAR_SEARCH_UI && workspaceRoot && quickQuery.trim().length > 0
   );
   const totalQuickItems = candidates.length + (showWorkspaceFullTextFallback ? 1 : 0);
 
@@ -201,20 +214,53 @@ export function TitleBar({
   }, []);
 
   const refreshWorkspaceIndex = useCallback(async () => {
-    if (!workspaceRoot || !isTauriRuntime()) {
+    const folderPaths =
+      workspaceFolders && workspaceFolders.length > 0
+        ? workspaceFolders.map((f) => f.path)
+        : workspaceRoot
+          ? [workspaceRoot]
+          : [];
+    if (folderPaths.length === 0 || !isTauriRuntime()) {
       setWorkspaceFiles([]);
       return;
     }
     setLoadingWorkspaceFiles(true);
     try {
-      const list = await listWorkspaceMarkdownFiles(workspaceRoot, 1500);
-      setWorkspaceFiles(list);
+      const perFolderLimit = Math.max(300, Math.floor(1500 / folderPaths.length));
+      const lists = await Promise.all(
+        folderPaths.map(async (fp) => {
+          const folderLabel = fp.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || fp;
+          try {
+            const items = await listWorkspaceMarkdownFiles(fp, perFolderLimit);
+            if (folderPaths.length > 1) {
+              return items.map((item) => ({
+                ...item,
+                relativePath: `${folderLabel}/${item.relativePath}`,
+              }));
+            }
+            return items;
+          } catch {
+            return [] as WorkspaceMarkdownFile[];
+          }
+        })
+      );
+      const seen = new Set<string>();
+      const merged: WorkspaceMarkdownFile[] = [];
+      for (const list of lists) {
+        for (const item of list) {
+          if (!seen.has(item.normalizedKey)) {
+            seen.add(item.normalizedKey);
+            merged.push(item);
+          }
+        }
+      }
+      setWorkspaceFiles(merged);
     } catch {
       setWorkspaceFiles([]);
     } finally {
       setLoadingWorkspaceFiles(false);
     }
-  }, [workspaceRoot]);
+  }, [workspaceFolders, workspaceRoot]);
 
   // Refresh markdown file index whenever workspace changes
   useEffect(() => {
@@ -340,28 +386,58 @@ export function TitleBar({
     () => [
       {
         id: "new-md",
-        label: "新建 Markdown 文档",
+        label: messages.titlebar.newMarkdown,
         shortcut: "Ctrl+N",
         icon: FilePlus2,
         onSelect: onNewMarkdown,
       },
       {
         id: "open-md",
-        label: "打开 Markdown 文件…",
+        label: messages.titlebar.openFiles,
         shortcut: "Ctrl+O",
         icon: FolderOpen,
         onSelect: onOpenFiles,
       },
       {
         id: "open-workspace",
-        label: "打开工作区文件夹…",
+        label: messages.titlebar.openWorkspace,
         icon: FolderKanban,
         onSelect: onOpenWorkspace,
       },
+      ...(onAddFolderToWorkspace
+        ? [
+            {
+              id: "add-folder",
+              label: messages.titlebar.addFolderToWorkspace,
+              icon: FolderPlus,
+              onSelect: onAddFolderToWorkspace,
+            } as FileMenuItem,
+          ]
+        : []),
+      ...(onNewWindow
+        ? [
+            {
+              id: "new-window",
+              label: messages.titlebar.newWindow,
+              icon: ExternalLink,
+              onSelect: onNewWindow,
+            } as FileMenuItem,
+          ]
+        : []),
+      ...(onOpenFolderInNewWindow
+        ? [
+            {
+              id: "open-folder-new-window",
+              label: messages.titlebar.openFolderNewWindow,
+              icon: ExternalLink,
+              onSelect: onOpenFolderInNewWindow,
+            } as FileMenuItem,
+          ]
+        : []),
       { id: "sep-1", kind: "sep" },
       {
         id: "save",
-        label: "保存",
+        label: messages.titlebar.save,
         shortcut: "Ctrl+S",
         icon: Save,
         disabled: !isMarkdownActive,
@@ -369,7 +445,7 @@ export function TitleBar({
       },
       {
         id: "save-as",
-        label: "另存为…",
+        label: messages.titlebar.saveAs,
         shortcut: "Ctrl+Shift+S",
         icon: SaveAll,
         disabled: !isMarkdownActive,
@@ -377,7 +453,7 @@ export function TitleBar({
       },
       {
         id: "reload",
-        label: "从磁盘重新加载",
+        label: messages.titlebar.reloadFromDisk,
         icon: RefreshCw,
         disabled: !(isMarkdownActive && hasActiveFilePath),
         onSelect: onReloadActive,
@@ -385,14 +461,14 @@ export function TitleBar({
       { id: "sep-2", kind: "sep" },
       {
         id: "export-pdf",
-        label: "导出为 PDF…",
+        label: messages.titlebar.exportPdf,
         icon: FileDown,
         disabled: !isMarkdownActive,
         onSelect: onExportPdfActive,
       },
       {
         id: "reveal-fs",
-        label: "在文件资源管理器中显示",
+        label: messages.titlebar.revealInExplorer,
         icon: FolderSearch,
         disabled: !canRevealActive,
         onSelect: () => {
@@ -404,7 +480,7 @@ export function TitleBar({
       { id: "sep-3", kind: "sep" },
       {
         id: "close-tab",
-        label: "关闭当前标签",
+        label: messages.titlebar.closeTab,
         shortcut: "Ctrl+W",
         icon: X,
         disabled: !activeTab,
@@ -412,14 +488,14 @@ export function TitleBar({
       },
       {
         id: "close-others",
-        label: "关闭其他未修改标签",
+        label: messages.titlebar.closeOtherTabs,
         disabled: tabs.length <= 1 || !activeTab,
         onSelect: onCloseOtherTabs,
       },
       { id: "sep-4", kind: "sep" },
       {
         id: "exit",
-        label: "退出",
+        label: messages.titlebar.exit,
         shortcut: "Alt+F4",
         icon: LogOut,
         onSelect: () => void handleCloseWindow(),
@@ -430,11 +506,15 @@ export function TitleBar({
       canRevealActive,
       hasActiveFilePath,
       isMarkdownActive,
+      messages.titlebar,
+      onAddFolderToWorkspace,
       onCloseActiveTab,
       onCloseOtherTabs,
       onExportPdfActive,
       onNewMarkdown,
+      onNewWindow,
       onOpenFiles,
+      onOpenFolderInNewWindow,
       onOpenWorkspace,
       onReloadActive,
       onSaveActive,
