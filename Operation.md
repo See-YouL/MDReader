@@ -12,6 +12,27 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 01:39:18 (UTC+8)
+- **日期时间**：2026-12-17 01:39:18 (UTC+8)
+- **修改的文件**：
+  - 修改 `Plan/07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md`、`Operation.md`
+- **修改文件的作用**：
+  - 按确认需求修订 07 计划的一体化顶部栏布局：左侧精简为仅保留 Logo 与「文件(F)」菜单（移除编辑/查看/帮助）；中间明确为显示当前打开文档所在工作区名称并支持搜索文档/工作区名（`Ctrl+P`）；右侧明确为新版本更新提示、窗口置顶（Pin、`allow-set-always-on-top`）、切换侧边栏与窗口控制三键。
+  - 在 `Operation.md` 顶部追加本次计划修订日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
+### 2026-12-17 01:21:35 (UTC+8)
+- **日期时间**：2026-12-17 01:21:35 (UTC+8)
+- **修改的文件**：
+  - 新增 `Plan/07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md`
+  - 修改 `AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - 新增 `Plan/07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md`：规划 `v1.0.2` 版本的仿 VS Code 无边框一体化顶部栏（`decorations: false` + 主题 `titleBar.*`/`menubar.*`/`menu.*` 同色融合 + 窗口控制三键）、将原标签栏右上角打开/新建 Markdown 文档按钮迁入「文件(F)」菜单，以及 `v1.0.2` 双格式（EXE/MSI）安装包构建与发布流程。
+  - 在 `AGENTS.md` 同步更新 `Plan/` 目录结构，并在 `Operation.md` 顶部追加本次操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-17 00:42:09 (UTC+8)
 - **日期时间**：2026-12-17 00:42:09 (UTC+8)
 - **修改的文件**：修改 Project/tests/updates.test.mjs、.github/workflows/windows-upgrade.yml、Plan/06-MDReader-v1.0.1在线检查更新计划.md、AGENTS.md、Operation.md。
