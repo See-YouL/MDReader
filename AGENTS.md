@@ -43,7 +43,8 @@ MDReader/
 │   ├── 04-MDReader一键配置VSCode默认打开方式计划.md # MDReader 设置页内置一键配置/恢复 VS Code 默认打开 .md 方案计划
 │   ├── 05-MDReader-v1.0开源发布与文档升级计划.md # v1.0.0 开源发布、README/AGENTS 文档改造、GPL-3.0 协议与 gh CLI 自动化发布计划
 │   ├── 06-MDReader-v1.0.1在线检查更新计划.md    # v1.0.1 每次启动检查更新、EXE/MSI 自动识别与同格式升级计划
-│   └── 07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md # v1.0.2 无边框一体化顶部栏、主题同色融合、文件菜单迁移与双格式安装包发布计划
+│   ├── 07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md # v1.0.2 无边框一体化顶部栏、主题同色融合、文件菜单迁移与双格式安装包发布计划
+│   └── [BIG]-08-MDReader官方插件生态与Neovim原生集成计划.md # [BIG] 大版本长期规划：官方插件源 JSON、主题市场严格过滤、Extension 目录及原生 Neovim 插件集成
 ├── Project/                                    # 工程文件（Tauri 2 + React + TS + Vite）
 │   ├── src/                                    # React + TypeScript 前端源码
 │   │   ├── app/                                # 应用入口与工作台外壳

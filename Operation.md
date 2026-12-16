@@ -12,6 +12,17 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 02:05:00 (UTC+8)
+- **日期时间**：2026-12-17 02:05:00 (UTC+8)
+- **修改的文件**：
+  - 新增 `Plan/[BIG]-08-MDReader官方插件生态与Neovim原生集成计划.md`
+  - 修改 `AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - 新增 `[BIG]` 标识的长期大版本规划文档 `Plan/[BIG]-08-MDReader官方插件生态与Neovim原生集成计划.md`：完整设计了 MDReader 插件市场重构（主题市场 Open VSX 严格兼容过滤 + 「官方插件」静态 JSON 索引源取代「浏览扩展」）、仓库根目录 `Extension/` Monorepo 与 GitHub Actions 自动发布闭环、受控功能型插件运行时 v2 架构，以及首个官方旗舰插件 `mdreader-neovim`（基于 Rust Msgpack-RPC 桥接本地 `nvim --embed --headless`、CodeMirror 6 双向防回环同步与中文 IME 友好策略、Ex 命令及纯阅读导航桥接）的分阶段路线与验收清单。
+  - 在 `AGENTS.md` 中同步更新 `Plan/` 目录结构，并在 `Operation.md` 顶部追加本次操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-17 01:51:00 (UTC+8)
 - **日期时间**：2026-12-17 01:51:00 (UTC+8)
 - **修改的文件**：
