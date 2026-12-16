@@ -12,10 +12,11 @@ MDReader/
 │   ├── 01-MDReader架构设计与开发计划.md         # 产品架构、插件/主题设计与分阶段里程碑
 │   └── 02-MDReader应用图标设计与安装包制作计划.md # Logo 选稿、应用与文档图标替换、双格式打包及升级验收
 ├── Project/                                    # 工程文件（Tauri 2 + React + TS + Vite）
+│   ├── backup-0.1.0.local/                     # 本地保留的 0.1.0 安装包和改动前源码备份（Git 忽略）
 │   ├── src/                                    # React + TypeScript 前端源码
 │   │   ├── app/                                # 应用入口与工作台外壳
 │   │   │   ├── App.tsx                         # 根组件
-│   │   │   └── WorkbenchShell.tsx              # 类 VS Code 工作台、单实例/拖拽监听与主题调度
+│   │   │   └── WorkbenchShell.tsx              # 工作台、欢迎页 Logo、版本显示、单实例/拖拽监听与主题调度
 │   │   ├── components/                         # 通用与主内容区组件
 │   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换 / Git 放弃 / 插件卸载）
 │   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、同步滚动、PDF 导出与冲突提示条
@@ -78,7 +79,12 @@ MDReader/
 │   ├── src-tauri/                              # Rust / Tauri 2 后端源码
 │   │   ├── capabilities/                       # Tauri 2 窗口权限配置
 │   │   │   └── default.json                    # 主窗口与 dialog/opener/window 权限声明
-│   │   ├── icons/                              # 多平台应用图标资源（.ico/.icns/.png 等）
+│   │   ├── icons/                              # 桌面多尺寸 PNG、ICO、ICNS 与其他平台图标
+│   │   │   ├── MDReader.png                    # B2 烟灰玻璃应用图标母版（1024 × 1024）
+│   │   │   ├── document-md.svg                 # .md 文档图标母版（M）
+│   │   │   ├── document-md.ico                 # .md 多尺寸文档图标
+│   │   │   ├── document-markdown.svg           # .markdown 文档图标母版（下箭头与横线）
+│   │   │   └── document-markdown.ico           # .markdown 多尺寸文档图标
 │   │   ├── src/                                # Rust 源码
 │   │   │   ├── commands/                       # Tauri IPC 命令模块
 │   │   │   │   ├── fs.rs                       # 目录树读取、文件读写/CRUD、回收站删除、路径解析及单测
@@ -104,7 +110,9 @@ MDReader/
 │   │   ├── build.rs                            # Tauri 构建脚本
 │   │   ├── Cargo.lock                          # Rust 依赖版本锁文件
 │   │   ├── Cargo.toml                          # Rust 工程依赖配置
-│   │   └── tauri.conf.json                     # Tauri 应用元数据、.md 文件关联、中文 NSIS/MSI 打包配置
+│   │   ├── installer-hooks.nsh                 # NSIS 文档图标注册、关联备份和卸载处理
+│   │   ├── installer.wxs                       # WiX 安装模板与两种 Markdown 文件类型的图标映射
+│   │   └── tauri.conf.json                     # Tauri 应用元数据、.md/.markdown 文件关联与中文 NSIS/MSI 打包配置
 │   ├── .gitignore                              # 工程忽略规则
 │   ├── index.html                              # Vite HTML 入口模板
 │   ├── package-lock.json                       # npm 依赖版本锁文件

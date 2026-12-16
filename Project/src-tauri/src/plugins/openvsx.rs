@@ -84,7 +84,7 @@ struct RawExtensionFiles {
 fn build_http_client(proxy_url: Option<&str>) -> Result<Client, String> {
     let mut builder = Client::builder()
         .timeout(Duration::from_secs(30))
-        .user_agent("MDReader/0.1.0");
+        .user_agent(concat!("MDReader/", env!("CARGO_PKG_VERSION")));
 
     if let Some(proxy) = proxy_url.map(str::trim).filter(|s| !s.is_empty()) {
         let p = reqwest::Proxy::all(proxy).map_err(|e| format!("代理地址无效: {}", e))?;

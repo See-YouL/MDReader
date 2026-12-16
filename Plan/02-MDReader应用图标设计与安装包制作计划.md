@@ -2,7 +2,7 @@
 
 > **目标版本**　0.1.1 · Windows 10/11 x64 · 简体中文
 >
-> **当前状态**　需求已确认，待制作三张候选稿。图标替换、打包和安装验证均未执行。
+> **当前状态**　已选定 B2 烟灰玻璃，已接入应用与文档图标。打包与验证结果见第 8 节。
 >
 > **关联计划**　[MDReader 架构设计与开发计划](./01-MDReader架构设计与开发计划.md) 的 M5 安装包交付部分
 
@@ -68,7 +68,7 @@
 
 ## 5. 两种安装包的文件关联
 
-当前 [tauri.conf.json](../Project/src-tauri/tauri.conf.json) 将两个扩展名放在同一条关联中。检查 0.1.0 生成的安装脚本发现，NSIS 共用 `MDReader.Markdown` 并读取主程序图标，WiX 分别注册 `MDReader.md` 和 `MDReader.markdown`，未指定独立文档图标。当前本地 Tauri CLI 的 `FileAssociation` 配置没有单独的图标字段。
+0.1.0 的 [tauri.conf.json](../Project/src-tauri/tauri.conf.json) 将两个扩展名放在同一条关联中。检查 0.1.0 生成的安装脚本发现，NSIS 共用 `MDReader.Markdown` 并读取主程序图标，WiX 分别注册 `MDReader.md` 和 `MDReader.markdown`，未指定独立文档图标。当前本地 Tauri CLI 的 `FileAssociation` 配置没有单独的图标字段。
 
 **实施方案**　把两种扩展名拆成两条关联，保留中文说明、`text/markdown` 和打开命令。分别核对生成脚本中的文件类型标识（ProgID），确保其实际指向下表。Windows 对标识的大小写不作区分，不能只靠字母大小写区分文件类型。
 
@@ -123,3 +123,23 @@ Project/src-tauri/target/release/bundle/
 - [ ] 验证阅读、分屏编辑、保存与重新打开。卸载后检查本应用快捷方式、图标文件及专属关联清理情况，保留用户文档及其他应用关联。
 
 **交付与回退**　交付定稿母版、三枚图标、两种安装包、校验清单和验收记录。记录系统版本、安装路径、预期与实际结果、截图及未测项。若升级或关联失败，暂停分发，在测试快照复现并修复，重新构建受影响的包并复测。需要回退时恢复本批次变更前的文件和测试快照，保留 0.1.0 安装包与用户数据。
+
+## 8. 0.1.1 实施与核验记录（2026-12-16）
+
+用户选定 **B2 烟灰玻璃**。应用保留白色 M↓，去掉原候选 B 的折角与蓝紫渐变，改用半透明烟灰色圆角底板。以 B2 预览的透明度导出 [1024 像素母版](../Project/src-tauri/icons/MDReader.png)，底板采样不透明度约 76%。两枚文档图标保留纸张轮廓，分别使用 [M](../Project/src-tauri/icons/document-md.svg) 和 [下箭头与横线](../Project/src-tauri/icons/document-markdown.svg)。
+
+| 交付文件（相对第 6 节输出目录） | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `nsis/MDReader_0.1.1_x64-setup.exe` | 7,247,553 | `2A2A6AE383404210F3019283B019A3B48408A63DCA3069D8C18DA37FBB9940A9` |
+| `msi/MDReader_0.1.1_x64_zh-CN.msi` | 8,888,320 | `6D660B58F848EDFC302CFD2FB7EDBC1B6630BC6F77393F94DBD100A31C4B2E76` |
+
+两个安装包均未签名。0.1.0 原包保留在原位，校验与第 3 节一致。备份包和变更前的源码压缩包位于本机 `Project/backup-0.1.0.local/`。备份、构建产物和截图按原忽略规则保留在本机。
+
+| 检查项 | 结果与证据 |
+| --- | --- |
+| 构建 | TypeScript 类型检查、14 项 Rust 单元测试及 Tauri 双包构建通过。Vite 提示部分产物超过 500 kB |
+| 应用图标 | 三份 ICO 均含 16、24、32、48、64、256 像素图层。两包中解出的主程序均为 x64，包含全部六层 B2 图标。NSIS 安装器也包含六层图标 |
+| 前端预览 | 800 × 560 深浅主题下标题与 Logo 无重叠。截图位于 `Project/src-tauri/target/icon-preview/` 的 `light.png`、`dark.png`。浏览器预览无 Tauri IPC，未验证原生窗口行为 |
+| NSIS | 核对简体中文、当前用户安装模式、两个 ProgID、钩子引用和两个文档 ICO 的解包哈希。钩子运行效果待实装验证 |
+| MSI | 读取成品的 Extension、ProgId、Icon 表。两个扩展名分别关联独立图标，三个图标数据流与源 ICO 完全一致。与 0.1.0 的 UpgradeCode 相同，ProductCode 已更换 |
+| 第 7 节实装验收 | 未找到可用的隔离 Windows 环境。Windows 10/11 的全新安装、升级、默认应用保留、双击打开、任务栏与缩放、编辑保存及卸载均未实测。未更改日常系统的应用关联 |

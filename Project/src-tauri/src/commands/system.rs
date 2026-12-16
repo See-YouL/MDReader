@@ -89,7 +89,12 @@ mod tests {
     fn get_runtime_info_returns_metadata() {
         let info = get_runtime_info();
         assert_eq!(info.app_name, "MDReader");
-        assert_eq!(info.app_version, "0.1.0");
+        let bundle: serde_json::Value =
+            serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+        let frontend: serde_json::Value =
+            serde_json::from_str(include_str!("../../../package.json")).unwrap();
+        assert_eq!(bundle["version"], info.app_version);
+        assert_eq!(frontend["version"], info.app_version);
         assert!(!info.os.is_empty());
         assert!(!info.arch.is_empty());
     }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import appIcon from "../../src-tauri/icons/128x128.png";
+import { version as appVersion } from "../../package.json";
 import {
   Activity,
   Blocks,
@@ -706,7 +708,10 @@ export function WorkbenchShell() {
             <div className="mdr-content-scroll">
               <section className="mdr-welcome">
                 <header className="mdr-welcome-hero">
-                  <h1>MDReader · 轻量纯本地 Markdown 阅读与编辑器</h1>
+                  <h1>
+                    <img src={appIcon} width={48} height={48} alt="" />
+                    MDReader · 轻量纯本地 Markdown 阅读与编辑器
+                  </h1>
                   <p>
                     打开本地 `.md` 默认进入无干扰阅读模式，按 <code>Ctrl+E</code> 一键切入 CodeMirror 6 分屏实时预览，支持全局搜索替换与外部修改热重载。
                   </p>
@@ -899,7 +904,7 @@ export function WorkbenchShell() {
           <span className="mdr-statusbar-item">
             {isTauriRuntime() ? "Tauri 2" : "Web Preview"}
           </span>
-          <span className="mdr-statusbar-item">M5 · v0.1.0</span>
+          <span className="mdr-statusbar-item">M5 · v{runtimeInfo?.appVersion ?? appVersion}</span>
         </div>
       </footer>
 

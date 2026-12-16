@@ -1,6 +1,6 @@
 [package]
 name = "mdreader"
-version = "0.1.0"
+version = "0.1.1"
 description = "MDReader - Local-first lightweight Markdown reader & editor"
 authors = ["MDReader Team"]
 edition = "2021"

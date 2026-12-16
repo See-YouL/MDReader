@@ -12,6 +12,23 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-16 20:56:32 (UTC+8)
+- **日期时间**：2026-12-16 20:56:32 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/src-tauri/icons/MDReader.png`、`Project/src-tauri/icons/document-md.svg`、`Project/src-tauri/icons/document-md.ico`、`Project/src-tauri/icons/document-markdown.svg`、`Project/src-tauri/icons/document-markdown.ico`
+  - 修改 `Project/src-tauri/icons/32x32.png`、`Project/src-tauri/icons/64x64.png`、`Project/src-tauri/icons/128x128.png`、`Project/src-tauri/icons/128x128@2x.png`、`Project/src-tauri/icons/icon.png`、`Project/src-tauri/icons/icon.ico`、`Project/src-tauri/icons/icon.icns`
+  - 新增 `Project/src-tauri/installer-hooks.nsh`、`Project/src-tauri/installer.wxs`，修改 `Project/src-tauri/tauri.conf.json`
+  - 修改 `Project/src/app/WorkbenchShell.tsx`、`Project/src/styles/workbench.css`、`Project/package.json`、`Project/package-lock.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/src/commands/system.rs`、`Project/src-tauri/src/plugins/openvsx.rs`
+  - 新增本机备份 `Project/backup-0.1.0.local/`（两个 0.1.0 包及 `source-b259092.zip`、`system-b259092.zip`），更新 `Project/dist/` 和 `Project/src-tauri/target/` 内生成物，含 `icon-preview/` 预览及解包检查文件
+  - 新增 `Project/src-tauri/target/release/bundle/nsis/MDReader_0.1.1_x64-setup.exe`、`Project/src-tauri/target/release/bundle/msi/MDReader_0.1.1_x64_zh-CN.msi`
+  - 修改 `Plan/02-MDReader应用图标设计与安装包制作计划.md`、`README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - 应用与欢迎页使用用户选定的 B2 烟灰玻璃图标，为两种 Markdown 扩展名制作独立图标并配置 NSIS、WiX 关联。同步应用版本、状态栏、版本一致性测试和 Open VSX 客户端标识。
+  - 构建 0.1.1 中文 EXE/MSI，保留旧版。类型检查和 14 项 Rust 测试通过，已核验浏览器预览、安装包图标和 MSI 升级标识。未在日常系统安装，隔离环境实装与升级仍待验证。
+  - 更新计划第 8 节的 SHA-256 和验收记录、两份目录树及操作日志。
+- **Agent 工具**：OpenAI Codex（内置 imagegen、Tauri CLI）
+- **大语言模型**：GPT-6
+
 ### 2026-12-16 20:28:13 (UTC+8)
 - **日期时间**：2026-12-16 20:28:13 (UTC+8)
 - **修改的文件**：

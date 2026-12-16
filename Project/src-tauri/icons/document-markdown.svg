@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+  <defs>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#53555e"/>
+      <stop offset=".48" stop-color="#23242d"/>
+      <stop offset="1" stop-color="#393a43"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#glass)" fill-opacity=".91" stroke="#92939c" stroke-width="3"
+        d="M61 10H151L218 77V221Q218 246 193 246H61Q36 246 36 221V35Q36 10 61 10Z"/>
+  <path fill="#c9cbd4" d="M151 10V58Q151 77 170 77H218Z"/>
+  <path fill="white" d="M105 74H149V120H187L127 184L67 120H105Z M63 199H191V222H63Z"/>
+</svg>
