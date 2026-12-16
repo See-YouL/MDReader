@@ -76,7 +76,7 @@ interface ActivityItem {
 const ACTIVITY_ITEMS: ActivityItem[] = [
   { id: "explorer", title: "资源管理器", shortcut: "Ctrl+Shift+E", icon: Files },
   { id: "search", title: "搜索与替换", shortcut: "Ctrl+Shift+F", icon: Search },
-  { id: "git", title: "Git 版本管理", shortcut: "Ctrl+Shift+G", icon: GitBranch },
+  { id: "git", title: "源代码管理", shortcut: "Ctrl+Shift+G", icon: GitBranch },
   { id: "marketplace", title: "插件市场", shortcut: "Ctrl+Shift+X", icon: Blocks },
 ];
 

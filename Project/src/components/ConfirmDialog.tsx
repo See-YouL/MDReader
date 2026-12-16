@@ -8,6 +8,9 @@ export interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  checkboxLabel?: string;
+  checkboxChecked?: boolean;
+  onCheckboxChange?: (checked: boolean) => void;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -19,6 +22,9 @@ export function ConfirmDialog({
   confirmLabel = "确认",
   cancelLabel = "取消",
   danger = false,
+  checkboxLabel,
+  checkboxChecked = false,
+  onCheckboxChange,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -58,6 +64,16 @@ export function ConfirmDialog({
           <h3 id="mdr-confirm-title">{title}</h3>
         </div>
         <p className="mdr-modal-body">{message}</p>
+        {checkboxLabel && (
+          <label className="mdr-checkbox-label mdr-modal-checkbox">
+            <input
+              type="checkbox"
+              checked={checkboxChecked}
+              onChange={(e) => onCheckboxChange?.(e.target.checked)}
+            />
+            <span>{checkboxLabel}</span>
+          </label>
+        )}
         <div className="mdr-modal-actions">
           <button type="button" className="mdr-btn-secondary" onClick={onCancel}>
             {cancelLabel}

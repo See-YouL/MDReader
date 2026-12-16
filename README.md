@@ -8,7 +8,7 @@
 
 基于 **Tauri 2 + Rust + React 19 + TypeScript** 构建，专为桌面端技术文档阅读、双屏写作与多工程文档管理打造。
 
-[![Version](https://img.shields.io/badge/version-v1.0.2-2563eb?style=flat-square)](https://github.com/See-YouL/MDReader/releases/tag/v1.0.2)
+[![Version](https://img.shields.io/badge/version-v1.0.3-2563eb?style=flat-square)](https://github.com/See-YouL/MDReader/releases/tag/v1.0.3)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0ea5e9?style=flat-square)](https://github.com/See-YouL/MDReader/releases)
 [![Tauri](https://img.shields.io/badge/Tauri-2.x-f59e0b?style=flat-square)](https://v2.tauri.app/)
 [![React](https://img.shields.io/badge/React-19-06b6d4?style=flat-square)](https://react.dev/)
@@ -53,9 +53,10 @@
 - 基于 Rust `ignore` + `grep-searcher` 的高速本地检索，自动遵守 `.gitignore` 规则。
 - 支持正则、大小写敏感、全词匹配，按文件分组高亮展示结果，支持点击精准跳行与带二次确认的协同批量替换。
 
-### 5. 内置 Git 版本管理与可视化 Diff
-- 左侧活动栏内置 Git 面板，实时展示变更角标、已暂存/未暂存文件分组、分支切换、提交（Commit）、Pull / Push 与提交历史。
-- 点击任意变更文件即可在新标签页打开基于 `@codemirror/merge` 的**并排 / 行内 Git Diff** 对比视图。
+### 5. 仿 VS Code 源代码管理与可视化 Diff
+- 左侧活动栏内置仿 VS Code「源代码管理」面板，提供存储库/分支切换、统一「提交」分割按钮（支持智能自动暂存、提交并推送/同步、修改上次提交 Amend、撤销上次提交及发布/同步分支）、合并式更改列表与悬浮快捷操作。
+- 点击任意变更文件即可在新标签页打开基于 `@codemirror/merge` 的**并排 / 行内 Git Diff** 对比视图：深度适配 `diffEditor.*` 主题配色，采用大片绿/红整块阴影标注、斜线对齐空位与 `+`/`-` 行号槽，最右侧内置红/绿/黄变更缩略图导航条（Overview Ruler），支持拖拽与点击直达变更块及折叠未变更行。
+- 底部交互式**时间线（Timeline）**提供提交轨道线与分支/远端云端徽标，点击任意提交可展开该次提交涉及的全部变更文件并点击直接查看历史提交 Diff。
 
 ### 6. 原生矢量 PDF 导出
 - 基于 Windows WebView2 原生 `PrintToPdf` 管线与专用 `@media print` 排版样式。
@@ -80,12 +81,12 @@
 
 ## 📥 下载与安装（Windows）
 
-前往 [GitHub Releases](https://github.com/See-YouL/MDReader/releases) 页面下载最新正式版安装包（当前版本 **`v1.0.2`**）：
+前往 [GitHub Releases](https://github.com/See-YouL/MDReader/releases) 页面下载最新正式版安装包（当前版本 **`v1.0.3`**）：
 
 | 安装包类型 | 文件名 | 适用场景 |
 | --- | --- | --- |
-| **NSIS 安装包（推荐）** | [`MDReader_1.0.2_x64-setup.exe`](https://github.com/See-YouL/MDReader/releases/download/v1.0.2/MDReader_1.0.2_x64-setup.exe) | 个人用户首选，中文安装向导，默认当前用户目录免管理员权限快速安装，支持自动文件关联与卸载清理 |
-| **MSI 安装包** | [`MDReader_1.0.2_x64_zh-CN.msi`](https://github.com/See-YouL/MDReader/releases/download/v1.0.2/MDReader_1.0.2_x64_zh-CN.msi) | 适合需要 Windows Installer 标准化部署或静默分发的场景 |
+| **NSIS 安装包（推荐）** | [`MDReader_1.0.3_x64-setup.exe`](https://github.com/See-YouL/MDReader/releases/download/v1.0.3/MDReader_1.0.3_x64-setup.exe) | 个人用户首选，中文安装向导，默认当前用户目录免管理员权限快速安装，支持自动文件关联与卸载清理 |
+| **MSI 安装包** | [`MDReader_1.0.3_x64_zh-CN.msi`](https://github.com/See-YouL/MDReader/releases/download/v1.0.3/MDReader_1.0.3_x64_zh-CN.msi) | 适合需要 Windows Installer 标准化部署或静默分发的场景 |
 
 ### 检查与安装更新
 

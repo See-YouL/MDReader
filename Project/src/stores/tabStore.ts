@@ -50,6 +50,11 @@ export interface DiffTabData {
   repoRoot: string;
   relativePath: string;
   staged: boolean;
+  mode?: "working" | "staged" | "commit";
+  commitHash?: string;
+  commitShortHash?: string;
+  statusCode?: string;
+  originalPath?: string | null;
   original: string;
   modified: string;
   originalLabel: string;
@@ -385,9 +390,17 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   },
 
   openDiffTab: (diffData) => {
-    const diffKey = `diff:${diffData.repoRoot}:${diffData.relativePath}:${diffData.staged ? "staged" : "working"}`.toLowerCase();
+    const mode = diffData.mode ?? (diffData.staged ? "staged" : "working");
+    const scopeKey =
+      mode === "commit" && diffData.commitHash
+        ? `commit:${diffData.commitHash}`
+        : mode;
+    const diffKey = `diff:${diffData.repoRoot}:${diffData.relativePath}:${scopeKey}`.toLowerCase();
     const fileName = diffData.relativePath.split("/").pop() ?? diffData.relativePath;
-    const title = `${fileName} (${diffData.staged ? "Staged Diff" : "Diff"})`;
+    const title =
+      mode === "commit" && diffData.commitShortHash
+        ? `${fileName} (${diffData.commitShortHash})`
+        : `${fileName} (${mode === "staged" ? "已暂存" : "工作树"})`;
 
     const existing = get().tabs.find(
       (t) => t.kind === "diff" && t.normalizedKey === diffKey

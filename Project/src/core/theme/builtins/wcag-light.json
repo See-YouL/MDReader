@@ -50,7 +50,19 @@
     "textBlockQuote.border": "#0969da",
     "gitDecoration.addedResourceForeground": "#1a7f37",
     "gitDecoration.modifiedResourceForeground": "#9a6700",
-    "gitDecoration.deletedResourceForeground": "#cf222e"
+    "gitDecoration.deletedResourceForeground": "#cf222e",
+    "diffEditor.insertedLineBackground": "rgba(46, 160, 67, 0.16)",
+    "diffEditor.insertedTextBackground": "rgba(46, 160, 67, 0.34)",
+    "diffEditor.removedLineBackground": "rgba(248, 81, 73, 0.16)",
+    "diffEditor.removedTextBackground": "rgba(248, 81, 73, 0.32)",
+    "diffEditor.diagonalFill": "rgba(34, 34, 34, 0.12)",
+    "diffEditorGutter.insertedLineBackground": "rgba(46, 160, 67, 0.24)",
+    "diffEditorGutter.removedLineBackground": "rgba(248, 81, 73, 0.24)",
+    "diffEditorOverview.insertedForeground": "#2da44e",
+    "diffEditorOverview.removedForeground": "#cf222e",
+    "editorOverviewRuler.addedForeground": "#2da44e",
+    "editorOverviewRuler.deletedForeground": "#cf222e",
+    "editorOverviewRuler.modifiedForeground": "#bf8700"
   },
   "tokenColors": [
     {

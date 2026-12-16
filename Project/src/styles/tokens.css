@@ -51,6 +51,18 @@
   --mdr-ui-success-bg: #dafbe1;
   --mdr-ui-danger: #cf222e;
   --mdr-ui-danger-bg: #ffebe9;
+  --mdr-ui-warning: #9a6700;
+
+  --mdr-diff-inserted-line-bg: rgba(46, 160, 67, 0.16);
+  --mdr-diff-inserted-text-bg: rgba(46, 160, 67, 0.34);
+  --mdr-diff-removed-line-bg: rgba(248, 81, 73, 0.16);
+  --mdr-diff-removed-text-bg: rgba(248, 81, 73, 0.32);
+  --mdr-diff-diagonal-fill: rgba(34, 34, 34, 0.12);
+  --mdr-diff-gutter-inserted-bg: rgba(46, 160, 67, 0.24);
+  --mdr-diff-gutter-removed-bg: rgba(248, 81, 73, 0.24);
+  --mdr-diff-overview-added: #2da44e;
+  --mdr-diff-overview-deleted: #cf222e;
+  --mdr-diff-overview-modified: #bf8700;
 
   --mdr-doc-bg: #ffffff;
   --mdr-doc-fg: #1f2328;

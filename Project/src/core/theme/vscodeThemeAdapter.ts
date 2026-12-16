@@ -102,6 +102,29 @@ function getFallbackColors(appearance: ResolvedAppearance): Record<string, strin
     : (wcagLightJson.colors as Record<string, string>);
 }
 
+function ensureTranslucentDiffBg(color: string, maxAlpha: number): string {
+  const trimmed = color.trim();
+  const hex6 = /^#([0-9a-f]{6})$/i.exec(trimmed);
+  if (hex6) {
+    const num = parseInt(hex6[1], 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${maxAlpha})`;
+  }
+  const hex8 = /^#([0-9a-f]{8})$/i.exec(trimmed);
+  if (hex8) {
+    const r = parseInt(hex8[1].slice(0, 2), 16);
+    const g = parseInt(hex8[1].slice(2, 4), 16);
+    const b = parseInt(hex8[1].slice(4, 6), 16);
+    const a = parseInt(hex8[1].slice(6, 8), 16) / 255;
+    if (a > 0.65) {
+      return `rgba(${r}, ${g}, ${b}, ${maxAlpha})`;
+    }
+  }
+  return trimmed;
+}
+
 export function adaptVSCodeThemeToCssVars(
   definition: VSCodeThemeDefinition
 ): { appearance: ResolvedAppearance; cssVars: Record<string, string> } {
@@ -183,6 +206,48 @@ export function adaptVSCodeThemeToCssVars(
     "--mdr-ui-success-bg": isDark ? "rgba(46, 160, 67, 0.18)" : "#dafbe1",
     "--mdr-ui-danger": pick("gitDecoration.deletedResourceForeground"),
     "--mdr-ui-danger-bg": isDark ? "rgba(248, 81, 73, 0.18)" : "#ffebe9",
+    "--mdr-ui-warning": pick("gitDecoration.modifiedResourceForeground"),
+
+    /* Diff Editor layer (VS Code diffEditor.* compatible) */
+    "--mdr-diff-inserted-line-bg": ensureTranslucentDiffBg(
+      pick("diffEditor.insertedLineBackground", "diffEditor.insertedTextBackground"),
+      isDark ? 0.24 : 0.18
+    ),
+    "--mdr-diff-inserted-text-bg": ensureTranslucentDiffBg(
+      pick("diffEditor.insertedTextBackground", "diffEditor.insertedLineBackground"),
+      isDark ? 0.42 : 0.34
+    ),
+    "--mdr-diff-removed-line-bg": ensureTranslucentDiffBg(
+      pick("diffEditor.removedLineBackground", "diffEditor.removedTextBackground"),
+      isDark ? 0.24 : 0.18
+    ),
+    "--mdr-diff-removed-text-bg": ensureTranslucentDiffBg(
+      pick("diffEditor.removedTextBackground", "diffEditor.removedLineBackground"),
+      isDark ? 0.42 : 0.34
+    ),
+    "--mdr-diff-diagonal-fill": pick("diffEditor.diagonalFill"),
+    "--mdr-diff-gutter-inserted-bg": ensureTranslucentDiffBg(
+      pick("diffEditorGutter.insertedLineBackground", "diffEditor.insertedLineBackground"),
+      isDark ? 0.32 : 0.24
+    ),
+    "--mdr-diff-gutter-removed-bg": ensureTranslucentDiffBg(
+      pick("diffEditorGutter.removedLineBackground", "diffEditor.removedLineBackground"),
+      isDark ? 0.32 : 0.24
+    ),
+    "--mdr-diff-overview-added": pick(
+      "diffEditorOverview.insertedForeground",
+      "editorOverviewRuler.addedForeground",
+      "gitDecoration.addedResourceForeground"
+    ),
+    "--mdr-diff-overview-deleted": pick(
+      "diffEditorOverview.removedForeground",
+      "editorOverviewRuler.deletedForeground",
+      "gitDecoration.deletedResourceForeground"
+    ),
+    "--mdr-diff-overview-modified": pick(
+      "editorOverviewRuler.modifiedForeground",
+      "gitDecoration.modifiedResourceForeground"
+    ),
 
     /* Document layer */
     "--mdr-doc-bg": pick("editor.background"),

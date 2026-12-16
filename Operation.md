@@ -12,6 +12,24 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 02:33:30 (UTC+8)
+- **日期时间**：2026-12-17 02:33:30 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/src/core/git/commitActionState.ts`、`Project/src/core/git/diffOverview.ts`、`Project/src/components/DiffOverviewRuler.tsx`、`Project/tests/git.test.mjs`
+  - 修改 `Project/src-tauri/src/git/mod.rs`、`Project/src-tauri/src/lib.rs`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/tauri.conf.json`
+  - 修改 `Project/package.json`、`Project/package-lock.json`、`Project/src/core/platform/ipc.ts`、`Project/src/core/theme/builtins/wcag-dark.json`、`Project/src/core/theme/builtins/wcag-light.json`、`Project/src/core/theme/vscodeThemeAdapter.ts`、`Project/src/styles/tokens.css`、`Project/src/styles/workbench.css`、`Project/src/stores/settingsStore.ts`、`Project/src/stores/tabStore.ts`、`Project/src/stores/gitStore.ts`、`Project/src/components/ConfirmDialog.tsx`、`Project/src/components/GitDiffView.tsx`、`Project/src/features/git/GitPanel.tsx`、`Project/src/app/WorkbenchShell.tsx`
+  - 修改 `README.md`、`AGENTS.md`、`Plan/09-MDReader-v1.0.3仿VSCode-Git版本管理与Diff体验升级计划.md`、`Operation.md`
+  - 构建产物：`Project/src-tauri/target/release/bundle/nsis/MDReader_1.0.3_x64-setup.exe`（7.02 MiB）与 `Project/src-tauri/target/release/bundle/msi/MDReader_1.0.3_x64_zh-CN.msi`（8.75 MiB）
+- **修改文件的作用**：
+  - 完成 `v1.0.3` 仿 VS Code Git 源代码管理、Diff 阴影高亮与交互式时间线全部改造：
+    1. 重构 `GitPanel.tsx` 与 `gitStore.ts`，引入 `commitActionState.ts` 统一「提交」分割按钮（支持智能自动暂存、提交并推送/同步、Amend、撤销上次提交及干净态自动切换同步更改/发布分支）、合并式「更改」与按需「暂存的更改」分组，以及行内悬浮打开原文件/放弃/暂存操作。
+    2. 扩展 `wcag-dark.json`、`wcag-light.json`、`vscodeThemeAdapter.ts` 与 `tokens.css` 映射 VS Code 标准 `diffEditor.*` 配色，重构 `GitDiffView.tsx` 彻底移除 `@codemirror/merge` 默认 2px 下划线，改用大片绿/红整行阴影与词块高亮、斜线对齐空位填充、`+`/`-` 行号槽、未变更行折叠及上/下一处变更导航。
+    3. 新增 `diffOverview.ts` 与 `DiffOverviewRuler.tsx`，在 Diff 编辑器最右侧提供红（删除）/绿（新增）/黄（修改）按全文比例映射的缩略图指引与实时视口滑块，支持点击定位与拖拽平滑滚动（兼容并排与行内模式）。
+    4. 扩展 Rust `git/mod.rs`（增强 `git_get_log` 返回 ref 徽标/父提交/HEAD，新增 `git_get_commit_files`、`git_get_commit_file_diff`、`git_fetch`、`git_sync`、`git_commit_amend`、`git_undo_last_commit`、`git_discard_all`），将「时间线」升级为带轨道线、分支/远端云徽标的可展开提交树，支持点击提交懒加载展开变更文件并点击打开历史提交 Diff 标签页。
+  - 通过 Rust 28 项单测与前端 11 项单测（含新增 `tests/git.test.mjs`），统一升版至 `1.0.3` 并完成 Windows EXE/MSI 双格式构建，同步更新 `README.md`、`AGENTS.md`、09 计划与 `Operation.md`。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-17 02:16:30 (UTC+8)
 - **日期时间**：2026-12-17 02:16:30 (UTC+8)
 - **修改的文件**：

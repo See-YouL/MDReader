@@ -52,11 +52,12 @@ MDReader/
 │   │   │   ├── App.tsx                         # 根组件
 │   │   │   └── WorkbenchShell.tsx              # 工作台、欢迎页 Logo、版本显示、单实例/拖拽监听与主题调度
 │   │   ├── components/                         # 通用与主内容区组件
-│   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换 / Git 放弃 / 插件卸载）
+│   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换 / Git 放弃与智能提交 / 插件卸载）
+│   │   │   ├── DiffOverviewRuler.tsx           # Diff 编辑器最右侧红/绿/黄变更缩略图导航条与实时视口拖拽滑块
 │   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、同步滚动、PDF 导出与冲突提示条
 │   │   │   ├── ExtensionDetailView.tsx         # 插件详情标签页（权限声明、主题快速应用与 README 渲染）
 │   │   │   ├── FindReplaceBar.tsx              # 当前文档内查找与替换浮条（Ctrl+F / Ctrl+H）
-│   │   │   ├── GitDiffView.tsx                 # 基于 @codemirror/merge 的并排/行内 Git Diff 对比视图
+│   │   │   ├── GitDiffView.tsx                 # 基于 @codemirror/merge 的仿 VS Code 整块阴影 Diff 对比视图（支持并排/行内、折叠未变行与右侧缩略图）
 │   │   │   ├── MarkdownEditorPane.tsx          # CodeMirror 6 源码编辑面板（独立状态与行定位）
 │   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、大纲滚动联动与内链跳转
 │   │   │   ├── PdfExportModal.tsx              # 原生矢量 PDF 导出配置弹窗与打印就绪管线
@@ -68,6 +69,9 @@ MDReader/
 │   │   │   ├── editor/                         # CodeMirror 6 编辑器核心适配
 │   │   │   │   ├── codemirrorTheme.ts          # 从当前 VS Code 主题 JSON 动态生成编辑器配色
 │   │   │   │   └── editorStateCache.ts         # 按标签隔离的 EditorState 撤销/重做栈缓存
+│   │   │   ├── git/                            # Git 源代码管理与 Diff 缩略图核心纯逻辑
+│   │   │   │   ├── commitActionState.ts        # 仿 VS Code 统一提交/同步/发布主按钮与智能提交状态机
+│   │   │   │   └── diffOverview.ts             # Diff 变更块红/绿/黄分类、比例坐标与缩略图滚动映射算法
 │   │   │   ├── markdown/                       # Markdown 全离线解析与扩展渲染
 │   │   │   │   ├── mathPlugin.ts               # KaTeX 离线数学公式插件（防金额 $ 误判）
 │   │   │   │   ├── mermaidRenderer.ts          # Mermaid 离线图表渲染、SVG 哈希缓存与语法容错
@@ -96,13 +100,13 @@ MDReader/
 │   │   │   ├── explorer/                       # 资源管理器模块
 │   │   │   │   └── ExplorerPanel.tsx           # 已打开文档、工作区目录树 CRUD 与底部大纲 Outline
 │   │   │   ├── git/                            # Git 版本管理模块
-│   │   │   │   └── GitPanel.tsx                # Git 仓库状态、变更分组、暂存/提交、分支、Pull/Push 与历史
+│   │   │   │   └── GitPanel.tsx                # 仿 VS Code 源代码管理面板（统一提交分割按钮、合并更改列表与可展开时间线）
 │   │   │   ├── marketplace/                    # 插件市场模块
 │   │   │   │   └── MarketplacePanel.tsx        # Open VSX 检索、热门主题专区、本地 .vsix/.zip 导入与已安装管理
 │   │   │   └── search/                         # 搜索与替换模块
 │   │   │       └── SearchPanel.tsx             # 工作区全局搜索与批量替换面板（分组高亮与跳行）
 │   │   ├── stores/                             # Zustand 状态管理
-│   │   │   ├── gitStore.ts                     # Git 状态、角标计数、分支、提交历史与 Diff 调度状态
+│   │   │   ├── gitStore.ts                     # Git 状态、智能提交/同步/Amend、时间线提交文件懒加载与 Diff 调度状态
 │   │   │   ├── pluginStore.ts                  # 已安装插件、Open VSX 市场源/代理配置与运行时同步状态
 │   │   │   ├── searchStore.ts                  # 全局搜索条件、分组结果与协同批量替换状态
 │   │   │   ├── settingsStore.ts                # 主题模式、首选主题与定时切换及更新偏好持久化
@@ -139,7 +143,7 @@ MDReader/
 │   │   │   │   ├── vscode_integration.rs       # VS Code 环境探测、桥接插件安装/卸载、JSONC 安全配置及单测
 │   │   │   │   └── window.rs                   # 原生窗口标题栏明暗主题同步命令
 │   │   │   ├── git/                            # Git CLI 安全封装模块
-│   │   │   │   └── mod.rs                      # 仓库状态、Diff 原文、Stage/Commit/Branch/Pull/Push 及单测
+│   │   │   │   └── mod.rs                      # 仓库状态、Diff 原文、Stage/Commit/Amend/Undo/Sync/时间线提交文件与历史 Diff 及单测
 │   │   │   ├── platform/                       # 分平台原生能力适配层
 │   │   │   │   ├── windows/                    # Windows 平台原生实现
 │   │   │   │   │   ├── mod.rs                  # Windows 平台模块导出
@@ -161,6 +165,7 @@ MDReader/
 │   │   ├── installer.wxs                       # WiX 安装模板与两种 Markdown 文件类型的图标映射
 │   │   └── tauri.conf.json                     # Tauri 应用元数据、.md/.markdown 文件关联与中文 NSIS/MSI 打包配置
 │   ├── tests/                                  # 前端自动化测试
+│   │   ├── git.test.mjs                        # Git 统一提交状态机、Diff 红/绿/黄缩略图映射与 diffEditor 主题适配测试
 │   │   ├── titlebar.test.mjs                   # 顶部栏工作区名解析、快速搜索过滤及主题同色适配测试
 │   │   └── updates.test.mjs                    # 启动、离线、并发检查、忽略版本与下载按钮渲染测试
 │   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本

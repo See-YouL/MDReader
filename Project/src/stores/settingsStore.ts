@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { GitSmartCommitPreference } from "../core/git/commitActionState";
 import type { CustomProjectRule } from "../core/tabs/projectRules";
 import {
   type AppliedThemeSnapshot,
@@ -130,6 +131,26 @@ interface UpdateSettings {
 }
 
 const UPDATE_KEY = "mdreader.settings.updates.v1";
+const GIT_SETTINGS_KEY = "mdreader.settings.git.v1";
+
+function loadGitSmartCommit(): GitSmartCommitPreference {
+  try {
+    const raw = localStorage.getItem(GIT_SETTINGS_KEY);
+    if (!raw) return "ask";
+    const parsed = JSON.parse(raw) as { gitSmartCommit?: unknown };
+    return parsed.gitSmartCommit === "always" ? "always" : "ask";
+  } catch {
+    return "ask";
+  }
+}
+
+function saveGitSmartCommit(pref: GitSmartCommitPreference): void {
+  try {
+    localStorage.setItem(GIT_SETTINGS_KEY, JSON.stringify({ gitSmartCommit: pref }));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 function loadUpdateSettings(): UpdateSettings {
   const defaults = { autoCheckUpdates: true, ignoredUpdateVersion: null, lastUpdateCheckAt: null };
   try {
@@ -146,6 +167,8 @@ function loadUpdateSettings(): UpdateSettings {
 
 interface SettingsState extends UpdateSettings {
   saveUpdateSettings: (change: Partial<UpdateSettings>) => void;
+  gitSmartCommit: GitSmartCommitPreference;
+  setGitSmartCommit: (pref: GitSmartCommitPreference) => void;
   themePrefs: ThemePreferences;
   appliedTheme: AppliedThemeSnapshot;
   tabGrouping: TabGroupingSettings;
@@ -204,6 +227,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     themePrefs: initialPrefs,
     appliedTheme: initialSnapshot,
     tabGrouping: initialTabGrouping,
+    gitSmartCommit: loadGitSmartCommit(),
+
+    setGitSmartCommit: (gitSmartCommit) => {
+      saveGitSmartCommit(gitSmartCommit);
+      set({ gitSmartCommit });
+    },
 
     setThemeMode: (mode) => {
       const nextPrefs = { ...get().themePrefs, mode };

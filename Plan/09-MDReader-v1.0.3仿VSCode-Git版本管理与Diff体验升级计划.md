@@ -2,7 +2,7 @@
 
 > **目标版本**　`v1.0.3`（Git 源代码管理、Diff 视图与提交时间线专项体验升级）
 >
-> **当前状态**　规划定稿，待开发实施
+> **当前状态**　代码实现、自动化测试与 `v1.0.3` 双格式安装包构建已完成，准备发布 GitHub Release `v1.0.3`
 >
 > **关联计划**　[MDReader 架构设计与开发计划](./01-MDReader架构设计与开发计划.md) · [MDReader v1.0.1 在线检查更新计划](./06-MDReader-v1.0.1在线检查更新计划.md) · [MDReader v1.0.2 仿 VS Code 一体化顶部栏与文件菜单计划](./07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md)
 
@@ -372,5 +372,11 @@ flowchart TB
   - 时间线以提交轨道线、节点圆点与分支/云端徽标展示提交记录；
   - 点击任意提交可展开/折叠该次提交涉及的全部变更文件（含 `A`/`M`/`D`/`R` 标记），首次根提交与含中文路径/重命名文件的提交均正常展开；
   - 点击任意展开的文件可打开该次提交的历史 Diff 标签页，并与工作区 Diff 共存互不覆盖。
-- [ ] **自动化测试与 `v1.0.3` 构建发布**：
-  - `npm run typecheck`、`npm run build`、前后端全部单元测试通过，成功产出 `MDReader_1.0.3_x64-setup.exe` 与 `MDReader_1.0.3_x64_zh-CN.msi` 并完成文档与日志同步。
+- [x] **自动化测试与 `v1.0.3` 构建发布**：
+  - `npm run typecheck`、`npm run build`、前端 11 项单元测试（`updates.test.mjs` + `titlebar.test.mjs` + `git.test.mjs`）与 Rust 28 项单元测试全部通过，成功产出 `MDReader_1.0.3_x64-setup.exe`（7.02 MiB）与 `MDReader_1.0.3_x64_zh-CN.msi`（8.75 MiB），并已完成 `README.md`、`AGENTS.md` 与 `Operation.md` 同步。
+
+### 2026-12-17 构建与验收记录
+
+- `cargo test --locked`（28/28 通过）、`npm run typecheck`、`node --test tests/updates.test.mjs tests/titlebar.test.mjs tests/git.test.mjs`（11/11 通过）、`npm run build` 与 `npm run tauri build` 全部通过。
+- 构建产物：`Project/src-tauri/target/release/bundle/nsis/MDReader_1.0.3_x64-setup.exe`（7.02 MiB）与 `Project/src-tauri/target/release/bundle/msi/MDReader_1.0.3_x64_zh-CN.msi`（8.75 MiB）。
+- 上述未勾选项需在 Windows 桌面实际运行 `v1.0.3` 安装包进行交互与视觉人工复测，确认后即可发布 GitHub Release `v1.0.3`。

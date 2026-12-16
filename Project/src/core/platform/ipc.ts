@@ -126,6 +126,7 @@ export interface GitStatusResponse {
   isRepo: boolean;
   repoRoot: string | null;
   branch: string | null;
+  hasUpstream: boolean;
   ahead: number;
   behind: number;
   staged: GitChangeItem[];
@@ -148,12 +149,27 @@ export interface GitBranchItem {
   isCurrent: boolean;
 }
 
+export interface GitRefBadge {
+  name: string;
+  kind: "head" | "local" | "remote" | "tag" | string;
+}
+
 export interface GitCommitLogItem {
   hash: string;
   shortHash: string;
+  parents: string[];
+  refs: GitRefBadge[];
+  isHead: boolean;
   author: string;
   relativeTime: string;
+  timestamp: number;
   subject: string;
+}
+
+export interface GitCommitFileItem {
+  path: string;
+  originalPath: string | null;
+  statusCode: string;
 }
 
 export interface PdfExportOptions {
@@ -586,11 +602,26 @@ export async function gitDiscardChanges(
   });
 }
 
+export async function gitDiscardAll(repoRoot: string): Promise<void> {
+  return invoke<void>("git_discard_all", { repoRoot });
+}
+
 export async function gitCommit(
   repoRoot: string,
   message: string
 ): Promise<string> {
   return invoke<string>("git_commit", { repoRoot, message });
+}
+
+export async function gitCommitAmend(
+  repoRoot: string,
+  message: string
+): Promise<string> {
+  return invoke<string>("git_commit_amend", { repoRoot, message });
+}
+
+export async function gitUndoLastCommit(repoRoot: string): Promise<string> {
+  return invoke<string>("git_undo_last_commit", { repoRoot });
 }
 
 export async function gitListBranches(
@@ -607,6 +638,10 @@ export async function gitCheckoutBranch(
   return invoke<void>("git_checkout_branch", { repoRoot, branch, createNew });
 }
 
+export async function gitFetch(repoRoot: string): Promise<string> {
+  return invoke<string>("git_fetch", { repoRoot });
+}
+
 export async function gitPull(repoRoot: string): Promise<string> {
   return invoke<string>("git_pull", { repoRoot });
 }
@@ -615,11 +650,40 @@ export async function gitPush(repoRoot: string): Promise<string> {
   return invoke<string>("git_push", { repoRoot });
 }
 
+export async function gitSync(repoRoot: string): Promise<string> {
+  return invoke<string>("git_sync", { repoRoot });
+}
+
 export async function gitGetLog(
   repoRoot: string,
-  limit = 20
+  limit = 30,
+  skip = 0
 ): Promise<GitCommitLogItem[]> {
-  return invoke<GitCommitLogItem[]>("git_get_log", { repoRoot, limit });
+  return invoke<GitCommitLogItem[]>("git_get_log", { repoRoot, limit, skip });
+}
+
+export async function gitGetCommitFiles(
+  repoRoot: string,
+  commitHash: string
+): Promise<GitCommitFileItem[]> {
+  return invoke<GitCommitFileItem[]>("git_get_commit_files", {
+    repoRoot,
+    commitHash,
+  });
+}
+
+export async function gitGetCommitFileDiff(
+  repoRoot: string,
+  commitHash: string,
+  relativePath: string,
+  originalPath?: string | null
+): Promise<GitDiffContents> {
+  return invoke<GitDiffContents>("git_get_commit_file_diff", {
+    repoRoot,
+    commitHash,
+    relativePath,
+    originalPath: originalPath ?? null,
+  });
 }
 
 export async function pickPluginPackageFile(): Promise<string | null> {
