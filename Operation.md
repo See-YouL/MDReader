@@ -12,6 +12,26 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-16 22:50:00 (UTC+8)
+- **日期时间**：2026-12-16 22:50:00 (UTC+8)
+- **修改的文件**：
+  - 修改 `Plan/05-MDReader-v1.0开源发布与文档升级计划.md`、`AGENTS.md`、`README.md`、`Operation.md`
+- **修改文件的作用**：
+  - 将 `Plan/05-MDReader-v1.0开源发布与文档升级计划.md` 中的开源协议规划由 `MIT License` 更新为 `GNU GPL v3.0 (GPL-3.0)`，以满足「修改并分发衍生作品必须同样开源、防止闭源商用」的需求，并同步更新目录注释与操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
+### 2026-12-16 22:48:00 (UTC+8)
+- **日期时间**：2026-12-16 22:48:00 (UTC+8)
+- **修改的文件**：
+  - 新增 `Plan/05-MDReader-v1.0开源发布与文档升级计划.md`
+  - 修改 `AGENTS.md`、`README.md`、`Operation.md`
+- **修改文件的作用**：
+  - 新增 `Plan/05-MDReader-v1.0开源发布与文档升级计划.md`：规划将包含标签页分组与一键配置 VS Code 默认打开方式的最新版本升级至 `v1.0.0` 并打包 Windows 安装包（NSIS `.exe` / MSI `.msi`）、调整 `AGENTS.md` 规则与重写 `README.md` 为产品介绍页、新增 `MIT License`、安装 `gh` CLI 并自动化设为公开仓库与发布 `v1.0.0` Release。
+  - 同步更新 `AGENTS.md` 与 `README.md` 中的工程目录结构，并在 `Operation.md` 顶部追加本次操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-16 22:31:00 (UTC+8)
 - **日期时间**：2026-12-16 22:31:00 (UTC+8)
 - **修改的文件**：
