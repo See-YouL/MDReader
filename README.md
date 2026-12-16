@@ -10,7 +10,8 @@ MDReader/
 │   └── 01-Windows开发环境搭建手册.md            # Windows 本地开发环境安装与验收指南
 ├── Plan/                                       # 计划文件
 │   ├── 01-MDReader架构设计与开发计划.md         # 产品架构、插件/主题设计与分阶段里程碑
-│   └── 02-MDReader应用图标设计与安装包制作计划.md # Logo 选稿、应用与文档图标替换、双格式打包及升级验收
+│   ├── 02-MDReader应用图标设计与安装包制作计划.md # Logo 选稿、应用与文档图标替换、双格式打包及升级验收
+│   └── 03-MDReader标签页自定义分组与一键工程分组计划.md # 标签页自定义分组、多工作区一键工程分组与持久化设计计划
 ├── Project/                                    # 工程文件（Tauri 2 + React + TS + Vite）
 │   ├── backup-0.1.0.local/                     # 本地保留的 0.1.0 安装包和改动前源码备份（Git 忽略）
 │   ├── src/                                    # React + TypeScript 前端源码
