@@ -1,141 +1,148 @@
+<div align="center">
+
+<img src="Project/src-tauri/icons/MDReader.png" alt="MDReader Logo" width="128" height="128" />
+
 # MDReader
 
-该工程为一个Markdown阅读器，支持Markdown文件的解析和渲染
+**纯本地、轻量级、高颜值 Markdown 阅读与编辑工作台**
 
-## 工程目录结构
+基于 **Tauri 2 + Rust + React 19 + TypeScript** 构建，专为桌面端技术文档阅读、双屏写作与多工程文档管理打造。
 
-```text
-MDReader/
-├── Docs/                                       # 编写的手册文件
-│   └── 01-Windows开发环境搭建手册.md            # Windows 本地开发环境安装与验收指南
-├── Plan/                                       # 计划文件
-│   ├── 01-MDReader架构设计与开发计划.md         # 产品架构、插件/主题设计与分阶段里程碑
-│   ├── 02-MDReader应用图标设计与安装包制作计划.md # Logo 选稿、应用与文档图标替换、双格式打包及升级验收
-│   ├── 03-MDReader标签页自定义分组与一键工程分组计划.md # 标签页自定义分组、多工作区一键工程分组与持久化设计计划
-│   ├── 04-MDReader一键配置VSCode默认打开方式计划.md # MDReader 设置页内置一键配置/恢复 VS Code 默认打开 .md 方案计划
-│   └── 05-MDReader-v1.0开源发布与文档升级计划.md # v1.0.0 开源发布、README/AGENTS 文档改造、GPL-3.0 协议与 gh CLI 自动化发布计划
-├── Project/                                    # 工程文件（Tauri 2 + React + TS + Vite）
-│   ├── backup-0.1.0.local/                     # 本地保留的 0.1.0 安装包和改动前源码备份（Git 忽略）
-│   ├── src/                                    # React + TypeScript 前端源码
-│   │   ├── app/                                # 应用入口与工作台外壳
-│   │   │   ├── App.tsx                         # 根组件
-│   │   │   └── WorkbenchShell.tsx              # 工作台、欢迎页 Logo、版本显示、单实例/拖拽监听与主题调度
-│   │   ├── components/                         # 通用与主内容区组件
-│   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换 / Git 放弃 / 插件卸载）
-│   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、同步滚动、PDF 导出与冲突提示条
-│   │   │   ├── ExtensionDetailView.tsx         # 插件详情标签页（权限声明、主题快速应用与 README 渲染）
-│   │   │   ├── FindReplaceBar.tsx              # 当前文档内查找与替换浮条（Ctrl+F / Ctrl+H）
-│   │   │   ├── GitDiffView.tsx                 # 基于 @codemirror/merge 的并排/行内 Git Diff 对比视图
-│   │   │   ├── MarkdownEditorPane.tsx          # CodeMirror 6 源码编辑面板（独立状态与行定位）
-│   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、大纲滚动联动与内链跳转
-│   │   │   ├── PdfExportModal.tsx              # 原生矢量 PDF 导出配置弹窗与打印就绪管线
-│   │   │   ├── SettingsView.tsx                # 主题切换模式、定时调度与首选主题（含 .vsix 主题）设置页
-│   │   │   └── TabBar.tsx                      # 多标签页栏（支持 markdown / diff / extension-detail / settings 标签）
-│   │   ├── core/                               # 核心抽象层
-│   │   │   ├── editor/                         # CodeMirror 6 编辑器核心适配
-│   │   │   │   ├── codemirrorTheme.ts          # 从当前 VS Code 主题 JSON 动态生成编辑器配色
-│   │   │   │   └── editorStateCache.ts         # 按标签隔离的 EditorState 撤销/重做栈缓存
-│   │   │   ├── markdown/                       # Markdown 全离线解析与扩展渲染
-│   │   │   │   ├── mathPlugin.ts               # KaTeX 离线数学公式插件（防金额 $ 误判）
-│   │   │   │   ├── mermaidRenderer.ts          # Mermaid 离线图表渲染、SVG 哈希缓存与语法容错
-│   │   │   │   ├── renderer.ts                 # markdown-it + GFM + KaTeX + 动态插件 + DOMPurify 渲染管线
-│   │   │   │   └── shikiHighlighter.ts         # Shiki 离线代码高亮（消费当前 VS Code 主题 JSON）
-│   │   │   ├── platform/                       # 跨平台桥接封装
-│   │   │   │   └── ipc.ts                      # Tauri IPC、Git、PDF 导出、插件市场、全局搜索与文件监听封装
-│   │   │   ├── plugins/                        # 分层声明式插件运行时与扩展 API
-│   │   │   │   ├── builtin/                    # 内置示例功能插件
-│   │   │   │   │   └── calloutPlugin.ts        # Callout 提示框语法扩展（支持自定义声明式 Callout）
-│   │   │   │   ├── pluginApi.ts                # MDReaderPluginAPI 轻量扩展接口定义
-│   │   │   │   └── pluginRuntime.ts            # .vsix 主题/预览 CSS/Callout 运行时同步与挂载管理
-│   │   │   ├── tabs/                           # 标签页分组与工程目录识别核心逻辑
-│   │   │   │   ├── groupColorAllocator.ts      # 10 色双主题高区分度色板与 OKLab Max-Min 随机选色算法
-│   │   │   │   └── projectRules.ts             # 内置多生态工作区/工程识别规则表与规则合并器
-│   │   │   └── theme/                          # 主题引擎与 VS Code 主题兼容适配
-│   │   │       ├── builtins/                   # 内置标准 VS Code 主题 JSON
-│   │   │       │   ├── wcag-dark.json          # 内置 WCAG Dark 主题定义
-│   │   │       │   └── wcag-light.json         # 内置 WCAG Light 主题定义
-│   │   │       ├── schedule.ts                 # 自定义明暗切换时间调度计算（支持跨午夜）
-│   │   │       ├── themeEngine.ts              # 主题注册表（内置 + 外部 .vsix）与自动切换/标题栏同步引擎
-│   │   │       └── vscodeThemeAdapter.ts       # JSONC 解析与 VS Code 颜色到 Design Tokens 映射
-│   │   ├── features/                           # 左侧活动栏四大内置功能面板
-│   │   │   ├── explorer/                       # 资源管理器模块
-│   │   │   │   └── ExplorerPanel.tsx           # 已打开文档、工作区目录树 CRUD 与底部大纲 Outline
-│   │   │   ├── git/                            # Git 版本管理模块
-│   │   │   │   └── GitPanel.tsx                # Git 仓库状态、变更分组、暂存/提交、分支、Pull/Push 与历史
-│   │   │   ├── marketplace/                    # 插件市场模块
-│   │   │   │   └── MarketplacePanel.tsx        # Open VSX 检索、热门主题专区、本地 .vsix/.zip 导入与已安装管理
-│   │   │   └── search/                         # 搜索与替换模块
-│   │   │       └── SearchPanel.tsx             # 工作区全局搜索与批量替换面板（分组高亮与跳行）
-│   │   ├── stores/                             # Zustand 状态管理
-│   │   │   ├── gitStore.ts                     # Git 状态、角标计数、分支、提交历史与 Diff 调度状态
-│   │   │   ├── pluginStore.ts                  # 已安装插件、Open VSX 市场源/代理配置与运行时同步状态
-│   │   │   ├── searchStore.ts                  # 全局搜索条件、分组结果与协同批量替换状态
-│   │   │   ├── settingsStore.ts                # 主题模式、首选主题与定时切换配置持久化
-│   │   │   ├── tabStore.ts                     # 多标签状态（markdown/diff/extension-detail/settings）、保存与热重载
-│   │   │   ├── workbenchStore.ts               # 工作台面板、侧边栏宽/折叠与 IPC 诊断状态
-│   │   │   └── workspaceStore.ts               # 工作区根目录、目录树展开缓存与文件 CRUD
-│   │   ├── styles/                             # 样式与设计系统
-│   │   │   ├── print.css                       # PDF 导出专用 @media print 矢量排版样式
-│   │   │   ├── tokens.css                      # 基础回退 CSS Design Tokens
-│   │   │   └── workbench.css                   # 工作台、分屏编辑、Git/Diff、插件市场、Callout 与阅读排版样式
-│   │   ├── types/                              # 前端补充类型声明
-│   │   │   └── markdown-it-plugins.d.ts        # markdown-it GFM 扩展插件类型声明
-│   │   ├── main.tsx                            # 前端渲染入口
-│   │   └── vite-env.d.ts                       # Vite 客户端类型声明
-│   ├── src-tauri/                              # Rust / Tauri 2 后端源码
-│   │   ├── capabilities/                       # Tauri 2 窗口权限配置
-│   │   │   └── default.json                    # 主窗口与 dialog/opener/window 权限声明
-│   │   ├── icons/                              # 桌面多尺寸 PNG、ICO、ICNS 与其他平台图标
-│   │   │   ├── MDReader.png                    # B2 烟灰玻璃应用图标母版（1024 × 1024）
-│   │   │   ├── document-md.svg                 # .md 文档图标母版（M）
-│   │   │   ├── document-md.ico                 # .md 多尺寸文档图标
-│   │   │   ├── document-markdown.svg           # .markdown 文档图标母版（下箭头与横线）
-│   │   │   └── document-markdown.ico           # .markdown 多尺寸文档图标
-│   │   ├── resources/                          # 内嵌二进制资源目录
-│   │   │   └── mdreader-vscode-bridge.vsix     # 内嵌极简 VS Code 桥接插件包（离线一键安装）
-│   │   ├── src/                                # Rust 源码
-│   │   │   ├── commands/                       # Tauri IPC 命令模块
-│   │   │   │   ├── fs.rs                       # 目录树读取、文件读写/CRUD、回收站删除、路径解析及单测
-│   │   │   │   ├── mod.rs                      # 命令模块导出
-│   │   │   │   ├── project_detect.rs           # 多工作区/工程目录向上识别引擎（分层优先级与父目录兜底）及单测
-│   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
-│   │   │   │   ├── vscode_integration.rs       # VS Code 环境探测、桥接插件安装/卸载、JSONC 安全配置及单测
-│   │   │   │   └── window.rs                   # 原生窗口标题栏明暗主题同步命令
-│   │   │   ├── git/                            # Git CLI 安全封装模块
-│   │   │   │   └── mod.rs                      # 仓库状态、Diff 原文、Stage/Commit/Branch/Pull/Push 及单测
-│   │   │   ├── platform/                       # 分平台原生能力适配层
-│   │   │   │   ├── windows/                    # Windows 平台原生实现
-│   │   │   │   │   ├── mod.rs                  # Windows 平台模块导出
-│   │   │   │   │   └── pdf.rs                  # WebView2 ICoreWebView2_7::PrintToPdf 导出实现
-│   │   │   │   └── mod.rs                      # 跨平台 export_pdf 统一 IPC 入口
-│   │   │   ├── plugins/                        # 插件目录管理与 Open VSX 客户端模块
-│   │   │   │   ├── mod.rs                      # .vsix/.zip 安全解包校验、JSONC include 继承解析、启停/卸载及单测
-│   │   │   │   └── openvsx.rs                  # Open VSX Registry 搜索、详情、下载与代理/SHA-256 校验
-│   │   │   ├── search/                         # 高速文本检索与批量替换模块
-│   │   │   │   └── mod.rs                      # ignore + grep-searcher 全局搜索/替换及单元测试
-│   │   │   ├── watcher/                        # 本地文件热重载监听模块
-│   │   │   │   └── mod.rs                      # notify 引用计数监听、防抖派发与自写入抑制
-│   │   │   ├── lib.rs                          # Tauri 初始化、单实例、文件监听、Git/PDF/插件等 IPC 注册
-│   │   │   └── main.rs                         # 桌面端可执行入口
-│   │   ├── build.rs                            # Tauri 构建脚本
-│   │   ├── Cargo.lock                          # Rust 依赖版本锁文件
-│   │   ├── Cargo.toml                          # Rust 工程依赖配置
-│   │   ├── installer-hooks.nsh                 # NSIS 文档图标注册、关联备份和卸载处理
-│   │   ├── installer.wxs                       # WiX 安装模板与两种 Markdown 文件类型的图标映射
-│   │   └── tauri.conf.json                     # Tauri 应用元数据、.md/.markdown 文件关联与中文 NSIS/MSI 打包配置
-│   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本
-│   │   ├── build-vsix.mjs                      # 零依赖 VSIX 打包脚本（输出至 src-tauri/resources/）
-│   │   ├── extension.js                        # CustomReadonlyEditor 与右键快捷打开 MDReader 实现
-│   │   └── package.json                        # VS Code 桥接插件清单（customEditors / commands / configuration）
-│   ├── .gitignore                              # 工程忽略规则
-│   ├── index.html                              # Vite HTML 入口模板
-│   ├── package-lock.json                       # npm 依赖版本锁文件
-│   ├── package.json                            # 前端依赖与开发构建脚本
-│   ├── tsconfig.json                           # TypeScript 编译配置
-│   ├── tsconfig.node.json                      # Vite/Node 侧 TypeScript 配置
-│   └── vite.config.ts                          # Vite 开发服务器与构建配置
-├── AGENTS.md                                   # AI Agent 规则文件（所有 AI 工具访问工程前必读）
-├── MDReader.code-workspace                     # 工作区配置文件
-├── Operation.md                                # AI Agent 操作日志文件
-└── README.md                                   # 工程说明文档
+[![Version](https://img.shields.io/badge/version-v1.0.0-2563eb?style=flat-square)](https://github.com/See-YouL/MDReader/releases/tag/v1.0.0)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-0ea5e9?style=flat-square)](https://github.com/See-YouL/MDReader/releases)
+[![Tauri](https://img.shields.io/badge/Tauri-2.x-f59e0b?style=flat-square)](https://v2.tauri.app/)
+[![React](https://img.shields.io/badge/React-19-06b6d4?style=flat-square)](https://react.dev/)
+[![License](https://img.shields.io/badge/license-GPL--3.0-16a34a?style=flat-square)](./LICENSE)
+
+[下载安装包](https://github.com/See-YouL/MDReader/releases/latest) · [核心特性](#-核心特性) · [快捷操作](#-常用快捷键) · [本地构建](#-本地开发与构建) · [开源协议](#-开源协议)
+
+</div>
+
+---
+
+## ✨ 为什么选择 MDReader
+
+在日常开发与写作中，打开一个 `README.md` 或架构文档往往不需要启动庞大的 IDE，而传统轻量编辑器又缺少对流程图、公式、多工程标签分组和 Git Diff 的原生支持。**MDReader** 坚持 **100% 本地离线优先**，以原生桌面级性能提供接近 VS Code 的工作台体验：
+
+- **极速启动 & 低内存占用**：Rust 后端 + 系统原生 WebView2，安装包仅约 7~9 MB，支持单实例窗口拉起与外部变更热重载。
+- **即开即读，随时可写**：默认进入沉浸式纯阅读视图，一键切换「分屏同步滚动」或「纯源码编辑」。
+- **与开发工作流深度融合**：内置工程目录自动分组、全局搜索替换、Git 版本管理、VS Code 主题/插件兼容以及一键设为 VS Code 默认 `.md` 打开方式。
+
+---
+
+## 🚀 核心特性
+
+### 1. 三态阅读与编辑工作台
+- **纯阅读 / 分屏预览 / 纯源码**：随时在三种视图间切换，分屏模式下支持双向同步滚动。
+- **CodeMirror 6 源码编辑器**：按标签页独立隔离撤销/重做栈，支持行号定位与当前文档查找替换（`Ctrl+F` / `Ctrl+H`）。
+- **文件监听与冲突保护**：本地外部修改实时热重载；若文档存在未保存编辑，提供冲突对比与安全提示。
+
+### 2. 全离线富文本渲染管线
+- **完整 GFM 支持**：表格、任务列表、脚注、删除线、自动链接与标题大纲（Outline）联动跳转。
+- **数学公式（KaTeX）**：全离线渲染行内与块级 LaTeX 数学公式，内置防金额 `$` 符号误判保护。
+- **流程图与图表（Mermaid）**：离线渲染 Mermaid 图表，内置 SVG 哈希缓存与语法容错降级。
+- **代码高亮（Shiki）**：消费当前激活的 VS Code 主题配色，全离线精准语法高亮。
+- **Callout 提示框**：原生支持 `> [!NOTE]`、`> [!TIP]`、`> [!WARNING]`、`> [!CAUTION]` 等高亮提示块及声明式扩展。
+
+### 3. 多标签自定义分组与一键工程分组
+- **自定义分组与胶囊折叠**：支持新建、重命名、拖拽跨组排序与折叠展开标签组；支持为单个标签页设置自定义显示别名（不修改磁盘原文件名）。
+- **高区分度智能配色**：内置 10 色双主题高对比色板与 OKLab 感知色差 Max-Min 随机选色算法，避免相近色混淆。
+- **一键按工程目录自动分组**：Rust 后端向上识别多种开发生态工作区，支持 **VS Code**（`.code-workspace`）、**Git**、**Altium Designer**、**Keil MDK5**、**IAR**、**STM32CubeIDE**、**KiCad**、**立创 EDA** 等 26 条内置规则及用户自定义规则，未命中时自动按父目录兜底分组，并持久化会话状态。
+
+### 4. 工作区全局搜索与批量替换
+- 基于 Rust `ignore` + `grep-searcher` 的高速本地检索，自动遵守 `.gitignore` 规则。
+- 支持正则、大小写敏感、全词匹配，按文件分组高亮展示结果，支持点击精准跳行与带二次确认的协同批量替换。
+
+### 5. 内置 Git 版本管理与可视化 Diff
+- 左侧活动栏内置 Git 面板，实时展示变更角标、已暂存/未暂存文件分组、分支切换、提交（Commit）、Pull / Push 与提交历史。
+- 点击任意变更文件即可在新标签页打开基于 `@codemirror/merge` 的**并排 / 行内 Git Diff** 对比视图。
+
+### 6. 原生矢量 PDF 导出
+- 基于 Windows WebView2 原生 `PrintToPdf` 管线与专用 `@media print` 排版样式。
+- 导出真正可选中、可检索、无损缩放的**原生矢量 PDF**，支持自定义纸张尺寸、方向、页边距与背景渲染选项。
+
+### 7. VS Code 主题引擎与 Open VSX 插件兼容
+- **主题无缝兼容**：内置 WCAG Dark / Light 高对比无障碍主题，支持跟随系统、按自定义时间段定时切换（支持跨午夜）。
+- **Open VSX 插件市场与本地 `.vsix` 导入**：可直接检索并安装 Open VSX 热门 VS Code 主题与兼容扩展，自动同步应用到阅读区、工作台、CodeMirror 编辑器与 Shiki 代码块，并实时同步 Windows 原生标题栏明暗色。
+
+### 8. 一键配置 VS Code 默认打开方式
+- 在 MDReader **设置页 → 外部编辑器集成（VS Code）** 中，可一键完成配置：
+  - 自动释放并静默安装内置 4.7 KB 离线极简桥接插件（`.vsix`），零网络依赖。
+  - 自动备份 `%APPDATA%\Code\User\settings.json`，兼容 JSONC 注释与尾逗号进行安全增量配置。
+  - 配置后在 VS Code 中点击 `.md` / `.markdown` 文件即可自动拉起或聚焦 MDReader 打开，同时保留右键回退至 VS Code 文本编辑器的退路，并支持随时一键恢复默认。
+
+### 9. Windows 原生桌面集成
+- 安装包自动注册 `.md` 与 `.markdown` 文件关联及专属文档图标，双击 Markdown 文件即可通过单实例直接打开。
+- 支持从资源管理器直接拖拽文件或文件夹到窗口打开。
+
+---
+
+## 📥 下载与安装（Windows）
+
+前往 [GitHub Releases](https://github.com/See-YouL/MDReader/releases) 页面下载最新正式版安装包（当前版本 **`v1.0.0`**）：
+
+| 安装包类型 | 文件名 | 适用场景 |
+| --- | --- | --- |
+| **NSIS 安装包（推荐）** | `MDReader_1.0.0_x64-setup.exe` | 个人用户首选，中文安装向导，默认当前用户目录免管理员权限快速安装，支持自动文件关联与卸载清理 |
+| **MSI 安装包** | `MDReader_1.0.0_x64_zh-CN.msi` | 适合需要 Windows Installer 标准化部署或静默分发的场景 |
+
+> **系统要求**：Windows 10 / Windows 11（64 位 x64）。Windows 11 及更新版 Windows 10 已内置 Microsoft Edge WebView2 运行时；若系统缺失，安装程序将自动静默引导安装。
+
+---
+
+## ⌨️ 常用快捷键
+
+| 快捷键 | 功能说明 |
+| --- | --- |
+| `Ctrl + S` | 保存当前文档 |
+| `Ctrl + F` | 当前文档内查找 |
+| `Ctrl + H` | 当前文档内查找与替换 |
+| `Ctrl + W` | 关闭当前标签页 |
+| `Ctrl + Tab` | 切换标签页 |
+
+---
+
+## 🛠️ 本地开发与构建
+
+完整的 Windows 开发环境配置（Node.js、Rust、MSVC Build Tools、WebView2）请参考 [Windows 开发环境搭建手册](./Docs/01-Windows开发环境搭建手册.md)。
+
+```powershell
+# 1. 克隆仓库
+git clone https://github.com/See-YouL/MDReader.git
+cd MDReader/Project
+
+# 2. 安装前端依赖
+npm install
+
+# 3. 启动桌面端开发模式（热重载）
+npm run tauri dev
+
+# 4. 类型检查与 Rust 单元测试
+npm run typecheck
+cargo test --manifest-path src-tauri/Cargo.toml
+
+# 5. 构建 Windows 正式安装包（NSIS .exe 与 MSI .msi）
+npm run tauri build
 ```
+
+构建产物将生成于 `Project/src-tauri/target/release/bundle/` 目录下。
+
+---
+
+## 🧱 技术栈
+
+- **桌面端框架**：[Tauri 2](https://v2.tauri.app/) + [Rust](https://www.rust-lang.org/)（文件系统、工程识别、`ignore` / `grep-searcher` 全局检索、`notify` 热重载、Git CLI 封装、WebView2 原生 PDF 导出、Open VSX / `.vsix` 插件管理）
+- **前端界面**：[React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Vite 6](https://vite.dev/) + [Zustand](https://zustand-demo.pmnd.rs/)
+- **编辑与渲染**：[CodeMirror 6](https://codemirror.net/)（含 `@codemirror/merge`）、[markdown-it](https://github.com/markdown-it/markdown-it)、[Shiki](https://shiki.style/)、[KaTeX](https://katex.org/)、[Mermaid](https://mermaid.js.org/)、[DOMPurify](https://github.com/cure53/DOMPurify)
+
+---
+
+## 📄 开源协议
+
+本项目采用 **[GNU General Public License v3.0 (GPL-3.0)](./LICENSE)** 开源协议。
+
+- 你可以自由使用、学习、修改和分发本软件及其源代码；
+- 任何基于本项目修改并对外分发（包括商业分发）的衍生作品，**必须同样采用 GPL-3.0 协议开放全部源代码**，并保留原作者版权与协议声明；
+- 本软件按「原样（AS IS）」提供，不附带任何明示或暗示的担保。
+
+Copyright © 2026 MDReader Contributors

@@ -2,7 +2,7 @@
 
 > **目标版本**　`v1.0.0`（首个正式开源发布版）
 >
-> **当前状态**　待确认执行（已核实当前代码库与打包状态）
+> **当前状态**　已完成（v1.0.0 文档升级、打包、公开仓库与 Release 发布）
 >
 > **关联计划**　[MDReader 架构设计与开发计划](./01-MDReader架构设计与开发计划.md) · [应用图标设计与安装包制作计划](./02-MDReader应用图标设计与安装包制作计划.md) · [标签页自定义分组与一键工程分组计划](./03-MDReader标签页自定义分组与一键工程分组计划.md) · [一键配置 VS Code 默认打开方式计划](./04-MDReader一键配置VSCode默认打开方式计划.md)
 
@@ -144,12 +144,12 @@ flowchart LR
 
 ## 3. 验收清单
 
-- [ ] `AGENTS.md` 已更新规则 4，明确 `README.md` 不再包含工程目录结构，且 `AGENTS.md` 目录结构已同步 `LICENSE` 与 `README.md` 备注
-- [ ] `README.md` 已替换为开源产品介绍页，且不包含工程目录结构
-- [ ] 根目录已新增 `LICENSE`（GNU GPL v3.0）
-- [ ] `package.json`、`tauri.conf.json`、`Cargo.toml` 版本号均为 `1.0.0`，`npm run typecheck` 与 `cargo test` 全部通过
-- [ ] 已生成包含最新功能的 `MDReader_1.0.0_x64-setup.exe` 与 `MDReader_1.0.0_x64_zh-CN.msi`
-- [ ] 本机已成功安装并登录 `gh` CLI
-- [ ] `See-YouL/MDReader` 仓库已切换为 Public
-- [ ] GitHub Releases 已成功发布 `v1.0.0`，并可在页面正常下载 `.exe` 与 `.msi` 安装包
-- [ ] `Operation.md` 已在顶部完整记录本次变更日志
+- [x] `AGENTS.md` 已更新规则 4，明确 `README.md` 不再包含工程目录结构，且 `AGENTS.md` 目录结构已同步 `LICENSE` 与 `README.md` 备注
+- [x] `README.md` 已替换为开源产品介绍页，且不包含工程目录结构
+- [x] 根目录已新增 `LICENSE`（GNU GPL v3.0）
+- [x] `package.json`、`tauri.conf.json`、`Cargo.toml` 版本号均为 `1.0.0`，`npm run typecheck` 与 `cargo test` 全部通过
+- [x] 已生成包含最新功能的 `MDReader_1.0.0_x64-setup.exe` 与 `MDReader_1.0.0_x64_zh-CN.msi`
+- [x] 本机已成功安装并登录 `gh` CLI
+- [x] `See-YouL/MDReader` 仓库已切换为 Public
+- [x] GitHub Releases 已成功发布 `v1.0.0`，并可在页面正常下载 `.exe` 与 `.msi` 安装包
+- [x] `Operation.md` 已在顶部完整记录本次变更日志

@@ -1,7 +1,7 @@
 {
   "name": "mdreader",
   "private": true,
-  "version": "0.1.1",
+  "version": "1.0.0",
   "type": "module",
   "description": "Local-first lightweight Markdown reader & editor built with Tauri 2, React, and TypeScript",
   "scripts": {

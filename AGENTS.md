@@ -14,7 +14,7 @@
    在进行任何文件修改操作（新增、删除、修改文件或文件夹）后，都需要在 [Operation.md](./Operation.md) 文件的日志顶部追加本次操作的日志记录。
 
 4. **同步更新工程目录结构**
-   在进行文件修改操作后，都需要在 [README.md](./README.md) 文件和 [AGENTS.md](./AGENTS.md) 文件中重新修改并整理该工程的目录结构，确保目录结构与实际工程保持一致。
+   在进行文件修改操作后，需要在 [AGENTS.md](./AGENTS.md) 文件中重新修改并整理该工程的目录结构，确保目录结构与实际工程保持一致。[README.md](./README.md) 仅作为软件介绍界面，不加入工程目录结构。
 
 ## 操作日志规范（Operation.md）
 
@@ -161,7 +161,8 @@ MDReader/
 │   ├── tsconfig.node.json                      # Vite/Node 侧 TypeScript 配置
 │   └── vite.config.ts                          # Vite 开发服务器与构建配置
 ├── AGENTS.md                                   # AI Agent 规则文件（所有 AI 工具访问工程前必读）
+├── LICENSE                                     # GNU GPL v3.0 开源许可证
 ├── MDReader.code-workspace                     # 工作区配置文件
 ├── Operation.md                                # AI Agent 操作日志文件
-└── README.md                                   # 工程说明文档
+└── README.md                                   # 软件介绍文档（面向用户的产品介绍页，不包含工程目录结构）
 ```

@@ -12,6 +12,21 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-16 23:01:00 (UTC+8)
+- **日期时间**：2026-12-16 23:01:00 (UTC+8)
+- **修改的文件**：
+  - 新增 `LICENSE`
+  - 修改 `README.md`、`AGENTS.md`
+  - 修改 `Project/package.json`、`Project/src-tauri/tauri.conf.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`
+  - 修改 `Plan/05-MDReader-v1.0开源发布与文档升级计划.md`、`Operation.md`
+- **修改文件的作用**：
+  - `LICENSE`：新增标准 GNU General Public License v3.0 (GPL-3.0) 开源协议文本，保障衍生修改与分发同样开源。
+  - `README.md`、`AGENTS.md`：将 `README.md` 重写为面向开源社区的 MDReader 产品介绍页（移除工程目录结构）；更新 `AGENTS.md` 核心规则 4，明确 `README.md` 不再维护目录结构，并在 `AGENTS.md` 目录结构中同步 `LICENSE` 与 `README.md` 备注。
+  - `Project/package.json`、`Project/src-tauri/tauri.conf.json`、`Project/src-tauri/Cargo.toml`、`Cargo.lock`：将工程版本号统一升至 `1.0.0`，通过 `npm run typecheck`、`cargo test`（21/21 通过）与 `npm run tauri build` 生成包含最新标签页分组与一键配置 VS Code 打开方式的 Windows 安装包（NSIS `.exe` 与 MSI `.msi`）。
+  - 通过 `winget` 安装并登录 GitHub CLI (`gh`)，准备提交推送、将 `See-YouL/MDReader` 设为 Public 仓库并发布 `v1.0.0` Release。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-16 22:50:00 (UTC+8)
 - **日期时间**：2026-12-16 22:50:00 (UTC+8)
 - **修改的文件**：
