@@ -2895,3 +2895,42 @@ mark.mdr-find-hit.is-current {
   font-size: 12px;
   color: var(--mdr-ui-fg-muted);
 }
+
+/* Release information and non-modal startup notice */
+.mdr-updates, .mdr-update-details {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mdr-update-status { color: var(--mdr-ui-fg-muted); }
+.mdr-update-error { color: var(--mdr-ui-danger); }
+.mdr-update-notes {
+  max-height: 12em;
+  overflow: auto;
+  white-space: pre-wrap;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--mdr-ui-surface);
+}
+.mdr-update-actions, .mdr-update-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mdr-update-notice {
+  position: fixed;
+  bottom: 36px;
+  right: 16px;
+  z-index: 80;
+  background: var(--mdr-ui-bg);
+  color: var(--mdr-ui-fg);
+  border: 1px solid var(--mdr-ui-border);
+  border-left: 3px solid var(--mdr-ui-accent);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  box-shadow: 0 4px 20px #0002;
+}

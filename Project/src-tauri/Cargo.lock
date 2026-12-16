@@ -2092,7 +2092,7 @@ dependencies = [
 
 [[package]]
 name = "mdreader"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "dunce",
  "grep-regex",
@@ -2114,6 +2114,7 @@ dependencies = [
  "urlencoding",
  "webview2-com",
  "windows-core",
+ "winreg",
  "zip",
 ]
 

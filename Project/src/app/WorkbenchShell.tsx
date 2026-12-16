@@ -1,3 +1,5 @@
+import { UpdateNotice } from "../components/UpdateCard";
+import { scheduleUpdates } from "../stores/updateStore";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import appIcon from "../../src-tauri/icons/128x128.png";
@@ -72,6 +74,7 @@ const ACTIVITY_ITEMS: ActivityItem[] = [
 ];
 
 export function WorkbenchShell() {
+  useEffect(scheduleUpdates, []);
   const {
     activeView,
     sidebarVisible,
@@ -563,6 +566,7 @@ export function WorkbenchShell() {
 
   return (
     <div className={`mdr-workbench ${isDraggingSash ? "is-resizing" : ""}`}>
+      <UpdateNotice onShow={openSettingsTab} />
       <div className="mdr-workbench-body">
         {/* Left Activity Bar */}
         <aside className="mdr-activity-bar" aria-label="活动栏">

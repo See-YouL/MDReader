@@ -1,3 +1,4 @@
+import { UpdateCard } from "./UpdateCard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -245,6 +246,7 @@ export function SettingsView() {
   return (
     <div className="mdr-content-scroll">
       <section className="mdr-settings">
+        <UpdateCard />
         <header className="mdr-welcome-hero">
           <h1>主题与外观设置</h1>
           <p>

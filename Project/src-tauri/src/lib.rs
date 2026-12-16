@@ -45,6 +45,8 @@ pub fn run() {
     builder
         .invoke_handler(tauri::generate_handler![
             commands::system::ping_backend,
+            commands::updater::claim_update_startup,
+            commands::updater::check_for_updates,
             commands::system::get_runtime_info,
             commands::fs::take_startup_paths,
             commands::fs::get_path_info,

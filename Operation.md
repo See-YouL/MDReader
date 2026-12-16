@@ -12,6 +12,20 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 00:37:21 (UTC+8)
+- **日期时间**：2026-12-17 00:37:21 (UTC+8)
+- **修改的文件**：新增 .github/workflows/windows-upgrade.yml，修改 AGENTS.md、Plan/06-MDReader-v1.0.1在线检查更新计划.md、Operation.md。生成 Project/src-tauri/target/release/bundle/nsis/MDReader_1.0.1_x64-setup.exe 和 Project/src-tauri/target/release/bundle/msi/MDReader_1.0.1_x64_zh-CN.msi。
+- **修改文件的作用**：记录前端调度测试及 Rust 单测结果，补充手动触发的只读 Windows 升级验收流程，检查安装版本、卸载项、文件关联及数据目录保留情况。
+- **Agent 工具**：Codex
+- **大语言模型**：GPT-6
+
+### 2026-12-17 00:31:12 (UTC+8)
+- **日期时间**：2026-12-17 00:31:12 (UTC+8)
+- **修改的文件**：新增 Project/src-tauri/src/commands/updater.rs、Project/src/components/UpdateCard.tsx、Project/src/stores/updateStore.ts、Project/tests/updates.test.mjs。修改 Project/package.json、Project/package-lock.json、Project/src-tauri/{Cargo.toml,Cargo.lock,tauri.conf.json,src/commands/mod.rs,src/lib.rs}、Project/src/{app/WorkbenchShell.tsx,components/SettingsView.tsx,core/platform/ipc.ts,stores/settingsStore.ts,styles/workbench.css}、Plan/06-MDReader-v1.0.1在线检查更新计划.md、README.md、AGENTS.md、Operation.md。恢复 Project/node_modules，生成 Project/dist、Project/src-tauri/target 与 gen 构建文件。
+- **修改文件的作用**：统一版本至 1.0.1，增加每次进程启动检查、手动检查、忽略版本、注册表交叉识别和同格式下载。新增前后端测试，清理计划中冲突的旧表格，同步下载说明与目录。
+- **Agent 工具**：Codex
+- **大语言模型**：GPT-6
+
 ### 2026-12-17 00:15:27 (UTC+8)
 - **日期时间**：2026-12-17 00:15:27 (UTC+8)
 - **修改的文件**：修改 `Plan/06-MDReader-v1.0.1在线检查更新计划.md`、`AGENTS.md`、`Operation.md`

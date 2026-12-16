@@ -8,7 +8,7 @@
 
 基于 **Tauri 2 + Rust + React 19 + TypeScript** 构建，专为桌面端技术文档阅读、双屏写作与多工程文档管理打造。
 
-[![Version](https://img.shields.io/badge/version-v1.0.0-2563eb?style=flat-square)](https://github.com/See-YouL/MDReader/releases/tag/v1.0.0)
+[![Version](https://img.shields.io/badge/version-v1.0.1-2563eb?style=flat-square)](https://github.com/See-YouL/MDReader/releases/tag/v1.0.1)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0ea5e9?style=flat-square)](https://github.com/See-YouL/MDReader/releases)
 [![Tauri](https://img.shields.io/badge/Tauri-2.x-f59e0b?style=flat-square)](https://v2.tauri.app/)
 [![React](https://img.shields.io/badge/React-19-06b6d4?style=flat-square)](https://react.dev/)
@@ -79,12 +79,20 @@
 
 ## 📥 下载与安装（Windows）
 
-前往 [GitHub Releases](https://github.com/See-YouL/MDReader/releases) 页面下载最新正式版安装包（当前版本 **`v1.0.0`**）：
+前往 [GitHub Releases](https://github.com/See-YouL/MDReader/releases) 页面下载最新正式版安装包（当前版本 **`v1.0.1`**）：
 
 | 安装包类型 | 文件名 | 适用场景 |
 | --- | --- | --- |
-| **NSIS 安装包（推荐）** | `MDReader_1.0.0_x64-setup.exe` | 个人用户首选，中文安装向导，默认当前用户目录免管理员权限快速安装，支持自动文件关联与卸载清理 |
-| **MSI 安装包** | `MDReader_1.0.0_x64_zh-CN.msi` | 适合需要 Windows Installer 标准化部署或静默分发的场景 |
+| **NSIS 安装包（推荐）** | [`MDReader_1.0.1_x64-setup.exe`](https://github.com/See-YouL/MDReader/releases/download/v1.0.1/MDReader_1.0.1_x64-setup.exe) | 个人用户首选，中文安装向导，默认当前用户目录免管理员权限快速安装，支持自动文件关联与卸载清理 |
+| **MSI 安装包** | [`MDReader_1.0.1_x64_zh-CN.msi`](https://github.com/See-YouL/MDReader/releases/download/v1.0.1/MDReader_1.0.1_x64_zh-CN.msi) | 适合需要 Windows Installer 标准化部署或静默分发的场景 |
+
+### 检查与安装更新
+
+从 v1.0.0 升级时，请手动下载与原安装格式相同的安装包。先保存文档并退出 MDReader，再运行安装包按提示升级，无需提前卸载。
+
+从 v1.0.1 起，MDReader 默认在每次启动约 4 秒后向 GitHub 查询最新正式版。检查不会上传文档、路径或注册表信息。离线时不打扰阅读。可在 **设置 → 关于与更新** 关闭启动检查、手动检查或忽略某个版本。
+
+检测到新版后，MDReader 会优先提供与当前安装格式和架构匹配的下载链接。无法确认时，请在发布页自行选择。只有点击链接才会打开浏览器，应用不会自动运行安装包。
 
 > **系统要求**：Windows 10 / Windows 11（64 位 x64）。Windows 11 及更新版 Windows 10 已内置 Microsoft Edge WebView2 运行时；若系统缺失，安装程序将自动静默引导安装。
 

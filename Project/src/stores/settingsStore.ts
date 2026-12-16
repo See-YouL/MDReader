@@ -123,7 +123,29 @@ function savePreferences(prefs: ThemePreferences): void {
   }
 }
 
-interface SettingsState {
+interface UpdateSettings {
+  autoCheckUpdates: boolean;
+  ignoredUpdateVersion: string | null;
+  lastUpdateCheckAt: number | null;
+}
+
+const UPDATE_KEY = "mdreader.settings.updates.v1";
+function loadUpdateSettings(): UpdateSettings {
+  const defaults = { autoCheckUpdates: true, ignoredUpdateVersion: null, lastUpdateCheckAt: null };
+  try {
+    const data = JSON.parse(localStorage.getItem(UPDATE_KEY) || "{}");
+    return {
+      autoCheckUpdates: data.autoCheckUpdates !== false,
+      ignoredUpdateVersion: typeof data.ignoredUpdateVersion === "string" ? data.ignoredUpdateVersion : null,
+      lastUpdateCheckAt: typeof data.lastUpdateCheckAt === "number" ? data.lastUpdateCheckAt : null,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+interface SettingsState extends UpdateSettings {
+  saveUpdateSettings: (change: Partial<UpdateSettings>) => void;
   themePrefs: ThemePreferences;
   appliedTheme: AppliedThemeSnapshot;
   tabGrouping: TabGroupingSettings;
@@ -168,6 +190,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   };
 
   return {
+    ...loadUpdateSettings(),
+    saveUpdateSettings: (change) => {
+      const { autoCheckUpdates, ignoredUpdateVersion, lastUpdateCheckAt } = get();
+      const next = { autoCheckUpdates, ignoredUpdateVersion, lastUpdateCheckAt, ...change };
+      try {
+        localStorage.setItem(UPDATE_KEY, JSON.stringify(next));
+      } catch {
+        // Keep preferences in memory when storage is unavailable.
+      }
+      set(next);
+    },
     themePrefs: initialPrefs,
     appliedTheme: initialSnapshot,
     tabGrouping: initialTabGrouping,

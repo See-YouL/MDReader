@@ -1,0 +1,90 @@
+name: Windows upgrade check
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Installed version without v
+        required: true
+        default: '1.0.0'
+      candidate:
+        description: Candidate version without v (may be a draft)
+        required: true
+        default: '1.0.1'
+
+permissions: {}
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [exe, msi]
+    env:
+      PREVIOUS: ${{ inputs.previous }}
+      CANDIDATE: ${{ inputs.candidate }}
+      FORMAT: ${{ matrix.format }}
+    steps:
+      - name: Download and verify both installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $releases = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" | ConvertFrom-Json
+          foreach ($version in @($env:PREVIOUS, $env:CANDIDATE)) {
+            if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version" }
+            $release = $releases | Where-Object tag_name -eq "v$version"
+            $asset = @($release.assets | Where-Object name -like "MDReader_$($version)_x64*.$env:FORMAT")
+            if ($asset.Count -ne 1) { throw "Expected one installer for $version" }
+            $file = "$version.$env:FORMAT"
+            gh api "repos/$env:GITHUB_REPOSITORY/releases/assets/$($asset[0].id)" -H "Accept: application/octet-stream" > $file
+            $hash = (Get-FileHash $file).Hash
+            if ("sha256:$hash" -ne $asset[0].digest) { throw "Bad hash: $file" }
+            Write-Host "$file $hash"
+          }
+      - name: Install and upgrade in a custom directory
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\MDReader Test"
+          $prefs = "$env:LOCALAPPDATA\com.mdreader.desktop\EBWebView\Default\Local Storage\leveldb\upgrade.test"
+          $plugin = "$env:APPDATA\com.mdreader.desktop\plugins\test\package.json"
+          foreach ($version in @($env:PREVIOUS, $env:CANDIDATE)) {
+            $file = (Resolve-Path "$version.$env:FORMAT").Path
+            if ($env:FORMAT -eq 'exe') {
+              $p = Start-Process -WindowStyle Hidden -Wait -PassThru -FilePath $file -ArgumentList "/S /D=$dir"
+            } else {
+              $p = Start-Process -WindowStyle Hidden -Wait -PassThru msiexec.exe -ArgumentList "/i ""$file"" /qn /norestart INSTALLDIR=""$dir"""
+            }
+            if ($p.ExitCode -notin 0,3010) { throw "Installer failed: $($p.ExitCode)" }
+            $binary = Get-Item "$dir\mdreader.exe"
+            $binary.VersionInfo | Format-List FileVersion,ProductVersion
+            if ($binary.VersionInfo.ProductVersion -notin $version,"$version.0") { throw "Unexpected app version" }
+            $keys = @('HKCU:\Software','HKLM:\Software','HKLM:\Software\WOW6432Node')
+            $records = @(foreach ($root in $keys) {
+              Get-ItemProperty "$root\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
+                Where-Object DisplayName -eq MDReader
+            })
+            $records | Format-List PSChildName,DisplayVersion,InstallLocation,WindowsInstaller,UninstallString
+            if ($records.Count -ne 1 -or $records[0].DisplayVersion -notin $version,"$version.0") { throw "Unexpected uninstall registration" }
+            $key = Get-Item "$($records[0].PSParentPath -replace '\\Microsoft\\Windows\\CurrentVersion\\Uninstall$','')\MDReader\MDReader"
+            if ($env:FORMAT -eq 'exe') {
+              if ($key.GetValue('').TrimEnd('\') -ne $dir -or $records[0].UninstallString.Trim('"') -ne "$dir\uninstall.exe") { throw "NSIS record mismatch" }
+            } else {
+              if ($key.GetValue('InstallDir').TrimEnd('\') -ne $dir -or $records[0].WindowsInstaller -ne 1 -or $records[0].InstallLocation.TrimEnd('\') -ne $dir) { throw "MSI record mismatch" }
+            }
+            foreach ($ext in 'md','markdown') {
+              $command = [Microsoft.Win32.Registry]::ClassesRoot.OpenSubKey("MDReader.$ext\shell\open\command")
+              if (!$command -or !$command.GetValue('')) { throw "Missing association for $ext" }
+            }
+            if ($version -eq $env:PREVIOUS) {
+              foreach ($path in $prefs,$plugin) {
+                New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+                Set-Content $path '{"name":"upgrade-test"}'
+              }
+            }
+          }
+          foreach ($path in $prefs,$plugin) {
+            if ((Get-Content $path) -ne '{"name":"upgrade-test"}') { throw "Lost user data: $path" }
+          }

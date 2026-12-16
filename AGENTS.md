@@ -32,6 +32,8 @@
 
 ```text
 MDReader/
+├── .github/workflows/                          # GitHub Actions 工作流
+│   └── windows-upgrade.yml                     # 手动验收 EXE/MSI 同格式覆盖升级
 ├── Docs/                                       # 编写的手册文件
 │   └── 01-Windows开发环境搭建手册.md            # Windows 本地开发环境安装与验收指南
 ├── Plan/                                       # 计划文件
@@ -42,7 +44,6 @@ MDReader/
 │   ├── 05-MDReader-v1.0开源发布与文档升级计划.md # v1.0.0 开源发布、README/AGENTS 文档改造、GPL-3.0 协议与 gh CLI 自动化发布计划
 │   └── 06-MDReader-v1.0.1在线检查更新计划.md    # v1.0.1 每次启动检查更新、EXE/MSI 自动识别与同格式升级计划
 ├── Project/                                    # 工程文件（Tauri 2 + React + TS + Vite）
-│   ├── backup-0.1.0.local/                     # 本地保留的 0.1.0 安装包和改动前源码备份（Git 忽略）
 │   ├── src/                                    # React + TypeScript 前端源码
 │   │   ├── app/                                # 应用入口与工作台外壳
 │   │   │   ├── App.tsx                         # 根组件
@@ -57,7 +58,8 @@ MDReader/
 │   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、大纲滚动联动与内链跳转
 │   │   │   ├── PdfExportModal.tsx              # 原生矢量 PDF 导出配置弹窗与打印就绪管线
 │   │   │   ├── SettingsView.tsx                # 主题切换模式、定时调度与首选主题（含 .vsix 主题）设置页
-│   │   │   └── TabBar.tsx                      # 多标签页栏（支持 markdown / diff / extension-detail / settings 标签）
+│   │   │   ├── TabBar.tsx                      # 多标签页栏（支持 markdown / diff / extension-detail / settings 标签）
+│   │   │   └── UpdateCard.tsx                  # 关于与更新、同格式下载及启动通知
 │   │   ├── core/                               # 核心抽象层
 │   │   │   ├── editor/                         # CodeMirror 6 编辑器核心适配
 │   │   │   │   ├── codemirrorTheme.ts          # 从当前 VS Code 主题 JSON 动态生成编辑器配色
@@ -97,8 +99,9 @@ MDReader/
 │   │   │   ├── gitStore.ts                     # Git 状态、角标计数、分支、提交历史与 Diff 调度状态
 │   │   │   ├── pluginStore.ts                  # 已安装插件、Open VSX 市场源/代理配置与运行时同步状态
 │   │   │   ├── searchStore.ts                  # 全局搜索条件、分组结果与协同批量替换状态
-│   │   │   ├── settingsStore.ts                # 主题模式、首选主题与定时切换配置持久化
+│   │   │   ├── settingsStore.ts                # 主题模式、首选主题与定时切换及更新偏好持久化
 │   │   │   ├── tabStore.ts                     # 多标签状态（markdown/diff/extension-detail/settings）、保存与热重载
+│   │   │   ├── updateStore.ts                  # 启动检查调度、并发去重与更新提示状态
 │   │   │   ├── workbenchStore.ts               # 工作台面板、侧边栏宽/折叠与 IPC 诊断状态
 │   │   │   └── workspaceStore.ts               # 工作区根目录、目录树展开缓存与文件 CRUD
 │   │   ├── styles/                             # 样式与设计系统
@@ -126,6 +129,7 @@ MDReader/
 │   │   │   │   ├── mod.rs                      # 命令模块导出
 │   │   │   │   ├── project_detect.rs           # 多工作区/工程目录向上识别引擎（分层优先级与父目录兜底）及单测
 │   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
+│   │   │   │   ├── updater.rs                  # 正式版查询、安装类型识别、资产校验与单测
 │   │   │   │   ├── vscode_integration.rs       # VS Code 环境探测、桥接插件安装/卸载、JSONC 安全配置及单测
 │   │   │   │   └── window.rs                   # 原生窗口标题栏明暗主题同步命令
 │   │   │   ├── git/                            # Git CLI 安全封装模块
@@ -150,6 +154,8 @@ MDReader/
 │   │   ├── installer-hooks.nsh                 # NSIS 文档图标注册、关联备份和卸载处理
 │   │   ├── installer.wxs                       # WiX 安装模板与两种 Markdown 文件类型的图标映射
 │   │   └── tauri.conf.json                     # Tauri 应用元数据、.md/.markdown 文件关联与中文 NSIS/MSI 打包配置
+│   ├── tests/                                  # 前端自动化测试
+│   │   └── updates.test.mjs                    # 启动、离线、手动检查与忽略版本测试
 │   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本
 │   │   ├── build-vsix.mjs                      # 零依赖 VSIX 打包脚本（输出至 src-tauri/resources/）
 │   │   ├── extension.js                        # CustomReadonlyEditor 与右键快捷打开 MDReader 实现

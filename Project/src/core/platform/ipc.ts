@@ -746,3 +746,26 @@ export async function listenWindowCloseRequested(
     }
   });
 }
+
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseName: string | null;
+  releaseNotes: string;
+  publishedAt: string;
+  releaseUrl: string;
+  installerType: "nsis" | "msi" | "unknown";
+  arch: string;
+  recommendedDownloadUrl: string | null;
+  assets: { name: string; downloadUrl: string; size: number }[];
+}
+
+export async function claimUpdateStartup(): Promise<boolean> {
+  return isTauriRuntime() && invoke<boolean>("claim_update_startup");
+}
+
+export async function checkForUpdates(proxyUrl?: string): Promise<UpdateCheckResult> {
+  if (!isTauriRuntime()) throw new Error("请在 MDReader 桌面应用中检查更新。");
+  return invoke("check_for_updates", { proxyUrl: proxyUrl?.trim() || null });
+}
