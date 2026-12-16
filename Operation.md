@@ -12,6 +12,17 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-16 22:18:30 (UTC+8)
+- **日期时间**：2026-12-16 22:18:30 (UTC+8)
+- **修改的文件**：
+  - 新增 `Plan/04-MDReader一键配置VSCode默认打开方式计划.md`
+  - 修改 `README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - 新增 `Plan/04-MDReader一键配置VSCode默认打开方式计划.md`：规划在 MDReader 设置页内置一键配置/恢复 VS Code 默认使用 MDReader 打开 `.md`/`.markdown` 文件的完整技术方案（含内嵌极简 `.vsix` 桥接插件设计、Rust 后端探测与 JSONC 安全增量配置/备份、设置页状态机 UI、容错策略、分阶段实施路线与验收清单）。
+  - 同步更新 `README.md` 与 `AGENTS.md` 中的工程目录结构，并在 `Operation.md` 顶部追加本次操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-16 22:05:00 (UTC+8)
 - **日期时间**：2026-12-16 22:05:00 (UTC+8)
 - **修改的文件**：
