@@ -1,0 +1,115 @@
+# MDReader v1.0.1 在线检查更新计划（方案 B：轻量提示 + 跳转下载）
+
+> **目标版本**　`v1.0.1`（功能小版本迭代）
+>
+> **当前状态**　待确认执行
+>
+> **关联计划**　[MDReader 架构设计与开发计划](./01-MDReader架构设计与开发计划.md) · [MDReader v1.0 开源发布与文档升级计划](./05-MDReader-v1.0开源发布与文档升级计划.md)
+
+---
+
+## 1. 背景与方案定位
+
+MDReader 已在 GitHub 公开仓库（`https://github.com/See-YouL/MDReader`）并采用 GitHub Releases 分发 Windows 安装包（`.exe` / `.msi`）。为了方便用户及时获知新版本并获取更新，同时保持**零签名密钥维护成本、极低入侵性与离线优先原则**，本计划采用**方案 B（轻量版在线检查更新）**：
+
+- **离线优先不打扰**：所有在线检查均为可选能力，离线环境下静默失败（启动自动检查不弹窗报错），仅在用户手动点击「检查更新」时给出清晰网络提示。
+- **零新增重型依赖**：直接复用 Rust 后端已有的 `reqwest`（HTTP 请求）与前端已有的 `@tauri-apps/plugin-opener`（拉起系统浏览器），无需引入 `tauri-plugin-updater` 或维护 minisign 签名私钥。
+- **清晰升级路径**：当检测到新版本时，展示版本号对比、发布日期与更新日志摘要，并提供一键打开对应安装包下载链接或 GitHub Release 页面。
+
+---
+
+## 2. 核心功能与交互设计
+
+### 2.1 检测数据源与版本比对规则
+
+- **API 地址**：`https://api.github.com/repos/See-YouL/MDReader/releases/latest`
+  - 必须携带标准 `User-Agent: MDReader/<current_version>` 请求头与 `Accept: application/vnd.github+json`。
+  - 超时时间建议设为 `8` 秒，避免弱网环境下长时间阻塞。
+  - 若用户在插件市场配置了代理（或系统环境变量存在代理），可选透传代理配置以提升国内网络连通性。
+- **语义化版本比对（SemVer）**：
+  - 自动剥离 GitHub `tag_name` 前缀 `v` / `V`（例如 `v1.0.2` → `1.0.2`）。
+  - 按 `major.minor.patch` 数值逐段比较（例如 `1.0.10 > 1.0.2`，避免字符串字典序误判）；忽略 `draft` 与 `prerelease` 版本。
+- **安装包直链识别**：
+  - 从 `assets[]` 中自动匹配当前平台安装包：
+    - 优先匹配 Windows NSIS 安装包（`*-setup.exe`）作为「一键下载推荐安装包」直链；
+    - 同时保留 `html_url`（Release 详情页链接）与 MSI 安装包链接作为备选。
+
+### 2.2 触发时机与 UI 交互
+
+| 场景 | 触发方式 | 预期体验 |
+| --- | --- | --- |
+| **启动自动检查（可选）** | 应用启动延迟 `3~5` 秒后后台静默检查（默认开启，且同一天内最多自动请求一次；可在设置页关闭） | 有新版本且未被用户「跳过此版本」时，在工作台顶部状态提示条或右下角展示轻量更新通知卡片；无更新或断网时**完全静默** |
+| **设置页手动检查** | 设置页 →「关于与更新」卡片 → 点击「检查更新」按钮 | 实时显示当前版本（`v1.0.1`）、上次检查时间、检测状态（检查中 / 已是最新版本 / 发现新版本 / 网络不可达） |
+| **更新详情与操作** | 点击通知卡片或设置页「查看更新详情」 | 展示新版本号、发布时间、Release 更新日志（复用应用内 Markdown 渲染或简洁文本预览），提供三个操作：<br/>1. **下载推荐安装包（`.exe`）**（拉起系统默认浏览器直接下载）<br/>2. **前往 GitHub Release 页面**（查看完整说明或选择 `.msi`）<br/>3. **忽略此版本**（记录 `ignoredVersion`，不再对同一版本弹出启动提醒） |
+
+---
+
+## 3. 技术实现架构
+
+```mermaid
+flowchart LR
+    UI["设置页 / 启动静默调度<br/>SettingsView & WorkbenchShell"] --> IPC["Tauri IPC<br/>check_for_updates"]
+    IPC --> RS["Rust 后端<br/>commands/updater.rs"]
+    RS --> GH["GitHub Releases API<br/>/repos/See-YouL/MDReader/releases/latest"]
+    GH --> RS
+    RS -->|"返回 UpdateCheckResult"| UI
+    UI -->|"用户点击下载 / 查看"| OPEN["@tauri-apps/plugin-opener<br/>打开系统默认浏览器"]
+```
+
+### 3.1 后端改动（Rust / `Project/src-tauri/`）
+
+1. **新增 `Project/src-tauri/src/commands/updater.rs`**
+   - 定义数据结构：
+     - `UpdateAssetInfo { name, download_url, size }`
+     - `UpdateCheckResult { current_version, latest_version, has_update, release_name, release_notes, published_at, release_url, recommended_download_url, assets }`
+   - 实现纯函数 `compare_semver(current: &str, latest: &str) -> Ordering`（支持 `v` 前缀清理、三段数字比对）并编写完整单元测试。
+   - 实现 `check_for_updates(proxy_url: Option<String>) -> Result<UpdateCheckResult, String>` Tauri 命令：
+     - 请求 GitHub `releases/latest` 接口，处理 HTTP 403 限流、404 无正式 Release、超时及断网等错误，返回友好的中文错误信息。
+2. **注册命令**
+   - 在 `Project/src-tauri/src/commands/mod.rs` 导出 `pub mod updater;`。
+   - 在 `Project/src-tauri/src/lib.rs` 的 `invoke_handler` 中注册 `commands::updater::check_for_updates`。
+
+### 3.2 前端改动（React + TypeScript / `Project/src/`）
+
+1. **IPC 封装（`Project/src/core/platform/ipc.ts`）**
+   - 新增 `UpdateCheckResult` 类型与 `checkForUpdates(proxyUrl?: string)` 方法，以及 `openExternalUrl(url: string)` 复用 `@tauri-apps/plugin-opener`。
+2. **持久化设置（`Project/src/stores/settingsStore.ts`）**
+   - 新增三项持久化字段：
+     - `autoCheckUpdates: boolean`（默认 `true`）
+     - `ignoredUpdateVersion: string | null`（默认 `null`）
+     - `lastUpdateCheckAt: number | null`（用于启动每日限频）
+3. **设置页「关于与更新」卡片（`Project/src/components/SettingsView.tsx`）**
+   - 展示当前版本号、自动检查更新开关、手动「检查更新」按钮与结果状态区。
+   - 发现新版本时展开更新日志与「下载安装包（.exe）」「打开 Release 页面」「忽略此版本」操作按钮。
+4. **启动静默检查与轻量提醒（`Project/src/app/WorkbenchShell.tsx`）**
+   - 应用启动后延迟 `4` 秒，若 `autoCheckUpdates === true` 且距上次检查超过 24 小时，则静默调用 `checkForUpdates()`；
+   - 若 `has_update === true` 且 `latest_version !== ignoredUpdateVersion`，显示非阻塞轻量更新提示横幅/浮卡，点击可直达下载或前往设置页查看详情。
+5. **样式补充（`Project/src/styles/workbench.css`）**
+   - 为更新提示浮卡与设置页「关于与更新」卡片补充明暗双主题兼容样式（遵循现有 CSS Design Tokens）。
+
+---
+
+## 4. 版本升级与发布规划（`v1.0.1`）
+
+完成上述代码实现与测试后，按以下流程发布 `v1.0.1`：
+
+1. **同步升版至 `1.0.1`**
+   - `Project/package.json` → `"version": "1.0.1"`
+   - `Project/src-tauri/tauri.conf.json` → `"version": "1.0.1"`
+   - `Project/src-tauri/Cargo.toml` → `version = "1.0.1"`（同步 `Cargo.lock`）
+2. **自动化校验与打包**
+   - 执行 `npm run typecheck`、`npm run build`、`cargo test`（含新增 SemVer 比对与资产匹配单测）。
+   - 执行 `npm run tauri build` 生成 `MDReader_1.0.1_x64-setup.exe` 与 `MDReader_1.0.1_x64_zh-CN.msi`。
+3. **更新文档与发布 Release**
+   - 同步更新 `AGENTS.md` 工程目录结构、`Operation.md` 操作日志与 `README.md` 版本徽章/下载表格至 `v1.0.1`。
+   - 推送 `main` 并通过 `gh release create v1.0.1` 发布新版 Release 与 Windows 双格式安装包。
+
+---
+
+## 5. 验收清单
+
+- [ ] Rust 后端 `compare_semver` 与资产匹配单元测试全部通过（含 `v1.0.10 > v1.0.2`、同版本、降级版本、无资产兜底）
+- [ ] 设置页「关于与更新」卡片可正常显示当前版本 `v1.0.1`、切换自动检查开关、手动点击检查更新
+- [ ] 离线/断网环境下：启动自动检查完全静默无报错弹窗；手动点击检查更新显示清晰中文网络提示
+- [ ] 检测到更高版本时，正确展示更新日志、可点击拉起浏览器下载推荐 `.exe` 或访问 Release 页面，且「忽略此版本」生效并持久化
+- [ ] `npm run typecheck`、`npm run build`、`cargo test` 全部通过，成功打包并发布 `v1.0.1` Windows 安装包至 GitHub Releases

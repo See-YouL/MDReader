@@ -39,7 +39,8 @@ MDReader/
 │   ├── 02-MDReader应用图标设计与安装包制作计划.md # Logo 选稿、应用与文档图标替换、双格式打包及升级验收
 │   ├── 03-MDReader标签页自定义分组与一键工程分组计划.md # 标签页自定义分组、多工作区一键工程分组与持久化设计计划
 │   ├── 04-MDReader一键配置VSCode默认打开方式计划.md # MDReader 设置页内置一键配置/恢复 VS Code 默认打开 .md 方案计划
-│   └── 05-MDReader-v1.0开源发布与文档升级计划.md # v1.0.0 开源发布、README/AGENTS 文档改造、GPL-3.0 协议与 gh CLI 自动化发布计划
+│   ├── 05-MDReader-v1.0开源发布与文档升级计划.md # v1.0.0 开源发布、README/AGENTS 文档改造、GPL-3.0 协议与 gh CLI 自动化发布计划
+│   └── 06-MDReader-v1.0.1在线检查更新计划.md    # v1.0.1 轻量在线检查更新（GitHub Releases 检测 + 提示与跳转下载）计划
 ├── Project/                                    # 工程文件（Tauri 2 + React + TS + Vite）
 │   ├── backup-0.1.0.local/                     # 本地保留的 0.1.0 安装包和改动前源码备份（Git 忽略）
 │   ├── src/                                    # React + TypeScript 前端源码
