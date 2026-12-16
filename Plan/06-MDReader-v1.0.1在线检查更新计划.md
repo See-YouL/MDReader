@@ -29,15 +29,35 @@ MDReader 已在 GitHub 公开仓库（`https://github.com/See-YouL/MDReader`）�
 - **语义化版本比对（SemVer）**：
   - 自动剥离 GitHub `tag_name` 前缀 `v` / `V`（例如 `v1.0.2` → `1.0.2`）。
   - 按 `major.minor.patch` 数值逐段比较（例如 `1.0.10 > 1.0.2`，避免字符串字典序误判）；忽略 `draft` 与 `prerelease` 版本。
-- **安装包直链识别**：
-  - 从 `assets[]` 中自动匹配当前平台安装包：
-    - 优先匹配 Windows NSIS 安装包（`*-setup.exe`）作为「一键下载推荐安装包」直链；
-    - 同时保留 `html_url`（Release 详情页链接）与 MSI 安装包链接作为备选。
 
-### 2.2 触发时机与 UI 交互
+### 2.2 每次启动检查与手动检查
 
-| 场景 | 触发方式 | 预期体验 |
+| 场景 | 检查时机与行为 |
+| --- | --- |
+| 启动 MDReader | 默认开启「每次启动时检查更新」。主窗口首次就绪且设置恢复后延迟 4 秒，在后台检查一次，不阻塞文档打开。完全退出后再启动，即使同一天也重新检查。 |
+| 已有实例运行 | 再次双击文档、通过 VS Code 转交路径、恢复窗口或切换标签页均不触发。运行期间不定时轮询。 |
+| 设置页手动检查 | 在「关于与更新」点击「检查更新」立即检查，关闭自动检查后仍可使用。显示当前版本、上次成功检查时间及检查结果。 |
+| 关闭自动检查 | 取消尚未执行的启动任务，已发出的请求不再触发自动提醒。重新开启后从下次启动生效。 |
+
+自动检查仅在发现未忽略的新版本时展示非阻塞通知。无更新、离线、超时或限流时保持静默，本次启动不自动重试。手动检查明确显示结果或失败原因。选择「忽略此版本」只隐藏该版本的自动提醒，手动检查仍显示该版本，后续更高版本正常提醒。
+
+### 2.3 自动识别当前安装类型与覆盖升级
+
+在 Windows 本地只读识别当前运行的 MDReader，不向 GitHub 发送安装路径或注册表信息。
+
+1. 通过 `current_exe()` 获取当前程序路径，规范化后与安装记录比对。读取 HKCU、HKLM 下 `Software\MDReader\MDReader` 及对应卸载记录，兼顾 32/64 位注册表视图。仅考虑与当前程序目录一致的记录，避免误选其他安装副本。
+2. NSIS 以安装目录默认值和指向该目录的 NSIS 卸载记录交叉确认。MSI 以 WiX 写入的 `InstallDir` 和对应 Windows Installer 产品注册信息交叉确认。只读取卸载信息，不执行卸载命令。不要仅凭主程序的 .exe 后缀、目录名或单个残留键判断。
+3. 无匹配、证据冲突、读取失败或开发构建均返回 `unknown`，不影响版本检查。按当前应用构建架构、目标版本和安装类型匹配本次 Release 的 `assets[]`，仅在唯一匹配时提供直链。
+
+| 识别结果 | Windows x64 推荐资产示例 | 更新详情主操作 |
 | --- | --- | --- |
+| NSIS | `MDReader_1.0.2_x64-setup.exe` | 下载 EXE 安装包 |
+| MSI | `MDReader_1.0.2_x64_zh-CN.msi` | 下载 MSI 安装包 |
+| 未知或同格式资产缺失、匹配不唯一 | 不推荐直链 | 前往 GitHub Release 页面手动选择 |
+
+详情展示当前版本、目标版本、发布日期、更新摘要与安装类型，保留「查看发布页」「忽略此版本」。仅在用户点击后用系统浏览器打开本仓库的 HTTPS 发布页或对应发行资产。提示用户「请保存文档并退出 MDReader，再运行与原安装格式相同的新版安装包，按提示升级，无需提前卸载。」不自动运行安装包，不建议跨格式覆盖。
+
+--- | --- | --- |
 | **启动自动检查（可选）** | 应用启动延迟 `3~5` 秒后后台静默检查（默认开启，且同一天内最多自动请求一次；可在设置页关闭） | 有新版本且未被用户「跳过此版本」时，在工作台顶部状态提示条或右下角展示轻量更新通知卡片；无更新或断网时**完全静默** |
 | **设置页手动检查** | 设置页 →「关于与更新」卡片 → 点击「检查更新」按钮 | 实时显示当前版本（`v1.0.1`）、上次检查时间、检测状态（检查中 / 已是最新版本 / 发现新版本 / 网络不可达） |
 | **更新详情与操作** | 点击通知卡片或设置页「查看更新详情」 | 展示新版本号、发布时间、Release 更新日志（复用应用内 Markdown 渲染或简洁文本预览），提供三个操作：<br/>1. **下载推荐安装包（`.exe`）**（拉起系统默认浏览器直接下载）<br/>2. **前往 GitHub Release 页面**（查看完整说明或选择 `.msi`）<br/>3. **忽略此版本**（记录 `ignoredVersion`，不再对同一版本弹出启动提醒） |
@@ -50,6 +70,7 @@ MDReader 已在 GitHub 公开仓库（`https://github.com/See-YouL/MDReader`）�
 flowchart LR
     UI["设置页 / 启动静默调度<br/>SettingsView & WorkbenchShell"] --> IPC["Tauri IPC<br/>check_for_updates"]
     IPC --> RS["Rust 后端<br/>commands/updater.rs"]
+    RS --> DET["本地识别 NSIS / MSI / unknown"]
     RS --> GH["GitHub Releases API<br/>/repos/See-YouL/MDReader/releases/latest"]
     GH --> RS
     RS -->|"返回 UpdateCheckResult"| UI
@@ -61,7 +82,8 @@ flowchart LR
 1. **新增 `Project/src-tauri/src/commands/updater.rs`**
    - 定义数据结构：
      - `UpdateAssetInfo { name, download_url, size }`
-     - `UpdateCheckResult { current_version, latest_version, has_update, release_name, release_notes, published_at, release_url, recommended_download_url, assets }`
+     - `UpdateCheckResult { current_version, latest_version, has_update, release_name, release_notes, published_at, release_url, installer_type, arch, recommended_download_url, assets }`
+   - 实现 `detect_installer_type()`，返回 `nsis | msi | unknown`。将注册表读取与判定逻辑分离，按 2.3 节实现资产匹配，`recommended_download_url` 允许为空。
    - 实现纯函数 `compare_semver(current: &str, latest: &str) -> Ordering`（支持 `v` 前缀清理、三段数字比对）并编写完整单元测试。
    - 实现 `check_for_updates(proxy_url: Option<String>) -> Result<UpdateCheckResult, String>` Tauri 命令：
      - 请求 GitHub `releases/latest` 接口，处理 HTTP 403 限流、404 无正式 Release、超时及断网等错误，返回友好的中文错误信息。
@@ -77,12 +99,13 @@ flowchart LR
    - 新增三项持久化字段：
      - `autoCheckUpdates: boolean`（默认 `true`）
      - `ignoredUpdateVersion: string | null`（默认 `null`）
-     - `lastUpdateCheckAt: number | null`（用于启动每日限频）
+     - `lastUpdateCheckAt: number | null`（默认 `null`，仅展示最近一次成功检查时间，不参与调度）
 3. **设置页「关于与更新」卡片（`Project/src/components/SettingsView.tsx`）**
    - 展示当前版本号、自动检查更新开关、手动「检查更新」按钮与结果状态区。
-   - 发现新版本时展开更新日志与「下载安装包（.exe）」「打开 Release 页面」「忽略此版本」操作按钮。
+   - 发现新版本时展开更新日志与按 2.3 节动态生成的下载操作、「打开 Release 页面」「忽略此版本」操作按钮。
 4. **启动静默检查与轻量提醒（`Project/src/app/WorkbenchShell.tsx`）**
-   - 应用启动后延迟 `4` 秒，若 `autoCheckUpdates === true` 且距上次检查超过 24 小时，则静默调用 `checkForUpdates()`；
+   - 按 2.2 节调度，计时结束时复核 `autoCheckUpdates`。由 Rust 主进程维护一次性启动标记，防止组件重新挂载或窗口刷新重复请求。
+   - 若用户在启动延迟内手动检查，则取消待执行的自动检查。并发检查共享同一请求，手动操作优先展示结果，避免重复通知。
    - 若 `has_update === true` 且 `latest_version !== ignoredUpdateVersion`，显示非阻塞轻量更新提示横幅/浮卡，点击可直达下载或前往设置页查看详情。
 5. **样式补充（`Project/src/styles/workbench.css`）**
    - 为更新提示浮卡与设置页「关于与更新」卡片补充明暗双主题兼容样式（遵循现有 CSS Design Tokens）。
@@ -91,7 +114,7 @@ flowchart LR
 
 ## 4. 版本升级与发布规划（`v1.0.1`）
 
-完成上述代码实现与测试后，按以下流程发布 `v1.0.1`：
+`v1.0.0` 尚无在线检查功能，首次升级至 `v1.0.1` 需手动下载。自 `v1.0.1` 起可检查后续版本。保持产品名、发布者、应用标识、安装范围与 MSI UpgradeCode 稳定。完成代码实现与测试后按以下流程发布。
 
 1. **同步升版至 `1.0.1`**
    - `Project/package.json` → `"version": "1.0.1"`
@@ -111,5 +134,9 @@ flowchart LR
 - [ ] Rust 后端 `compare_semver` 与资产匹配单元测试全部通过（含 `v1.0.10 > v1.0.2`、同版本、降级版本、无资产兜底）
 - [ ] 设置页「关于与更新」卡片可正常显示当前版本 `v1.0.1`、切换自动检查开关、手动点击检查更新
 - [ ] 离线/断网环境下：启动自动检查完全静默无报错弹窗；手动点击检查更新显示清晰中文网络提示
-- [ ] 检测到更高版本时，正确展示更新日志、可点击拉起浏览器下载推荐 `.exe` 或访问 Release 页面，且「忽略此版本」生效并持久化
+- [ ] 同日完全退出并重启两次，每次主窗口就绪且设置恢复约 4 秒后各检查一次。转交文件、窗口刷新、组件重挂载不重复检查。
+- [ ] 关闭自动检查后重启无自动请求。延迟内手动检查或与自动检查并发时只产生一次请求，手动结果可见。
+- [ ] 模拟更高版本，验证忽略后重启不再提醒该版本，手动仍可查看，再发布更高版本时恢复提醒。
+- [ ] 分别验证 NSIS、MSI、自定义目录及多副本场景。未知、冲突、缺包或架构不符时仅提供发布页，不默认推荐 EXE。
+- [ ] 在隔离环境分别验证 EXE → EXE、MSI → MSI 覆盖升级。用模拟的下一版 Release 验证下载入口，升级后检查版本、设置、插件、文件关联和卸载项，确认无重复安装。
 - [ ] `npm run typecheck`、`npm run build`、`cargo test` 全部通过，成功打包并发布 `v1.0.1` Windows 安装包至 GitHub Releases
