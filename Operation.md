@@ -12,6 +12,16 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 03:29:30 (UTC+8)
+- **日期时间**：2026-12-17 03:29:30 (UTC+8)
+- **修改的文件**：
+  - 修改 `Plan/10-MDReader-v1.1.0工作台多工作区与视觉体验全面升级计划.md`、`Operation.md`
+- **修改文件的作用**：
+  - 在 `Plan/10-MDReader-v1.1.0工作台多工作区与视觉体验全面升级计划.md` 中新增第 `#25` 项需求「Git Diff 切换双栏 Markdown 渲染预览对比」（全计划共 25 项），规划在 `GitDiffView.tsx` 针对 `.md`/`.markdown` 文件新增「渲染对比」模式切换，并设计 `MarkdownRenderedDiffView.tsx` 与 `renderedDiff.ts` 实现左右双栏完整 Markdown 富文本渲染（含 GFM/KaTeX/Mermaid/Shiki）、基于 `data-source-line` 与 `@codemirror/merge` Chunk 的红/绿语义块级阴影高亮、双向同步滚动以及工具栏 `↑`/`↓` 跳转与右侧 `DiffOverviewRuler` 缩略图联动，同时更新改造文件清单、Phase 2 路线与验收清单。
+  - 在 `Operation.md` 顶部追加本次操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-17 03:26:40 (UTC+8)
 - **日期时间**：2026-12-17 03:26:40 (UTC+8)
 - **修改的文件**：

@@ -2,7 +2,7 @@
 
 > **目标版本**　`v1.1.0`（因本次涵盖多根/多窗口工作区、双语国际化、源码编辑器视觉跃升与全站交互重构等 24 项大幅升级，版本号由 `v1.0.4` 正式跃升至 `v1.1.0` 发布）
 >
-> **当前状态**　已完成全部 24 项需求梳理、源码根因排查及关键设计方案核对，待按阶段实施开发、录制演示动图并发布 `v1.1.0` 双格式安装包
+> **当前状态**　已完成全部 25 项需求梳理、源码根因排查及关键设计方案核对，待按阶段实施开发、录制演示动图并发布 `v1.1.0` 双格式安装包
 >
 > **关联计划**　[MDReader 架构设计与开发计划](./01-MDReader架构设计与开发计划.md) · [MDReader v1.0.1 在线检查更新计划](./06-MDReader-v1.0.1在线检查更新计划.md) · [MDReader v1.0.2 仿 VS Code 一体化顶部栏与文件菜单计划](./07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md) · [[BIG] MDReader 官方插件生态与 Neovim 原生集成计划](./[BIG]-08-MDReader官方插件生态与Neovim原生集成计划.md) · [MDReader v1.0.3 仿 VS Code Git 版本管理与 Diff 体验升级计划](./09-MDReader-v1.0.3仿VSCode-Git版本管理与Diff体验升级计划.md)
 
@@ -10,7 +10,7 @@
 
 ## 1. 版本目标与需求全景总览
 
-`v1.1.0` 聚焦 **「跨工程多文档阅读体验」「VS Code 级工作台精细与极简交互」「源码编辑器视觉跃升」「安装更新闭环」「中英双语国际化」与「真实 WCAG 视觉校色」** 六大维度，共涵盖 **24 项核心改造任务**：
+`v1.1.0` 聚焦 **「跨工程多文档阅读体验」「VS Code 级工作台精细与极简交互」「源码编辑器视觉跃升」「安装更新闭环」「中英双语国际化」与「真实 WCAG 视觉校色」** 六大维度，共涵盖 **25 项核心改造任务**：
 
 | 编号 | 需求模块 | 核心交付与已核对决策 |
 | :---: | :--- | :--- |
@@ -38,6 +38,7 @@
 | **#22** | **Markdown 源码高对比度鲜艳语法高亮** | 重构 CodeMirror 6 Markdown 语法配色方案，提升标题、标记符号、粗斜体、链接、代码块、列表与引用等语义色鲜艳度与对比度。 |
 | **#23** | **源码行首空格 / TAB 彩虹色缩进层次** | 仿 VS Code `indent-rainbow` 在源码编辑器行首空格与 TAB 缩进列渲染柔和彩虹背景色阶，直观展示缩进层级。 |
 | **#24** | **全局悬浮式自动隐藏滚动条（竖向 + 横向）** | 全应用所有竖向及可能出现的横向滚动条默认透明自动隐藏，仅在鼠标指针移入/聚焦对应区域或滚轮/滚动操作时平滑显示，停止操作后淡出隐藏。 |
+| **#25** | **Git Diff 切换双栏 Markdown 渲染预览对比** | 在 Git Diff 界面针对 `.md`/`.markdown` 文件新增「渲染对比」模式切换，支持将左右源码对比一键切换为两侧 Markdown 完整渲染后的富文本双栏对比，并保留变更红/绿块标注、同步滚动与右侧缩略图联动。 |
 
 ---
 
@@ -394,7 +395,7 @@ flowchart LR
 
 ---
 
-### 2.7 源码编辑器视觉体验升级：Minimap、鲜艳语法高亮与彩虹缩进（#21 / #22 / #23）
+### 2.7 源码编辑器与 Git Diff 视觉体验升级：Minimap、鲜艳语法高亮、彩虹缩进与 Markdown 渲染对比（#21 / #22 / #23 / #25）
 
 #### A. 源码右侧代码缩略图（Minimap）（#21）
 
@@ -431,15 +432,32 @@ flowchart LR
      - 仿照 VS Code `indent-rainbow` 视觉风格（如图 6），为每层渲染柔和半透明的彩色垂直色带（暖黄 → 柔绿 → 淡紫 → 青蓝 → 柔橙 → 柔粉），并针对 Dark 与 Light 双主题独立调校透明度（暗色约 `0.11~0.15`，浅色约 `0.10~0.14`）及极细左边界提示线 + 可选轻量空格小圆点，做到层次分明又不干扰阅读源码文字。
   3. 同步纳入 `editorStateCache.ts` 扩展栈，并在设置页提供「源码彩虹缩进层次」开关（默认开启）。
 
+#### D. Git Diff 支持切换双栏 Markdown 渲染预览对比（#25）
+
+- **场景价值**：阅读与评审 Markdown 文档的历史修改时，纯源码 Diff 难以直观感受表格、数学公式、流程图、标题结构与排版变化；提供一键切换「两侧渲染后对比」，让文档评审体验远超传统代码编辑器。
+- **交互与技术方案**：
+  1. **工具栏模式切换**（[GitDiffView.tsx](file:///c:/Personal/Project/MDReader/Project/src/components/GitDiffView.tsx)）：
+     - 自动检测当前对比文件是否为 Markdown（`.md` / `.markdown`，忽略大小写）；
+     - 为 Markdown 文件的 Diff 顶部工具栏扩展三态切换按钮：**`并排对比`** | **`行内对比`** | **`渲染对比`**（非 Markdown 文件保持仅源码并排/行内对比）；切换状态支持在同标签页内无缝往返且不丢失对比数据。
+  2. **双栏 Markdown 富文本 Diff 组件**（新增 `Project/src/components/MarkdownRenderedDiffView.tsx` + 行块映射纯逻辑 `Project/src/core/git/renderedDiff.ts`）：
+     - **完整复用离线渲染管线**：左右两栏（左：`暂存区 / HEAD / 历史父提交` 旧版原文；右：`工作区 / 目标提交` 新版原文）均调用 `renderMarkdown` 渲染完整富文本（含 GFM 表格/任务列表、KaTeX 公式、Mermaid 图表、Shiki 代码高亮、Callout 与 `data-source-line` 源码行号锚点）。
+     - **语义块级红/绿差异标注**：复用 `@codemirror/merge` 计算出的行级 `Chunk` 列表，将受影响的源码行区间精准映射至左右渲染 DOM 的 `data-source-line` 对应块元素（标题、段落、列表项、表格行、代码块、引用块）：
+       - 左侧删除或变更前内容块：施加红色整块背景阴影（`--mdr-diff-removed-line-bg`）与左侧红竖条；
+       - 右侧新增或变更后内容块：施加绿色整块背景阴影（`--mdr-diff-inserted-line-bg`）与左侧绿竖条。
+     - **双向同步滚动与全局交互联动**：
+       - 左右两栏基于 `data-source-line` 锚点插值实现平滑双向同步滚动，确保对应章节与变更块始终对齐；
+       - 顶部工具栏 **`↑` / `↓` 变更跳转**、变更计数器以及最右侧 **`DiffOverviewRuler` 红/绿/黄缩略图导航条** 全面适配渲染对比模式，支持点击直达对应高亮渲染块；
+       - 同步支持 `#16` 文档区域字体缩放（`data-zoom-scope="document"`）与 `#24` 自动隐藏滚动条。
+
 ---
 
 ## 3. 涉及改造文件清单（预计）
 
 | 模块层 | 新增文件 | 修改文件 |
 | :--- | :--- | :--- |
-| **前端核心层 (`src/core/`)** | `config/featureFlags.ts`<br/>`layout/paneSizing.ts`、`layout/fontScale.ts`、`layout/autoHideScrollbars.ts`<br/>`editor/indentRainbow.ts`<br/>`i18n/types.ts`、`i18n/zh-CN.ts`、`i18n/en-US.ts`、`i18n/index.ts` | `platform/ipc.ts`<br/>`titlebar/quickOpen.ts`<br/>`theme/builtins/wcag-dark.json`<br/>`theme/builtins/wcag-light.json`<br/>`theme/vscodeThemeAdapter.ts`<br/>`editor/codemirrorTheme.ts`、`editor/editorStateCache.ts` |
+| **前端核心层 (`src/core/`)** | `config/featureFlags.ts`<br/>`layout/paneSizing.ts`、`layout/fontScale.ts`、`layout/autoHideScrollbars.ts`<br/>`editor/indentRainbow.ts`<br/>`git/renderedDiff.ts`<br/>`i18n/types.ts`、`i18n/zh-CN.ts`、`i18n/en-US.ts`、`i18n/index.ts` | `platform/ipc.ts`<br/>`titlebar/quickOpen.ts`<br/>`theme/builtins/wcag-dark.json`<br/>`theme/builtins/wcag-light.json`<br/>`theme/vscodeThemeAdapter.ts`<br/>`editor/codemirrorTheme.ts`、`editor/editorStateCache.ts` |
 | **状态管理 (`src/stores/`)** | — | `workspaceStore.ts`（多根工作区 + 已保存工作区 CRUD）<br/>`settingsStore.ts`（语言、Proxy、lastSeenVersion、设置分类、文档/全局字号缩放、Minimap/彩虹缩进开关）<br/>`tabStore.ts`（只读更新说明标签 + 窗口隔离会话）<br/>`gitStore.ts`（多根多仓库切换）<br/>`updateStore.ts`（切换至统一 Proxy 配置）<br/>`workbenchStore.ts`（市场开关与移除搜索面板兜底） |
-| **前端组件与面板 (`src/components/`, `src/features/`, `src/app/`)** | `components/ResizablePaneStack.tsx`<br/>`components/SettingsMenuPopover.tsx`<br/>`components/CodeMinimap.tsx`<br/>`features/explorer/WorkspaceManagerSection.tsx`<br/>`assets/release-notes/v1.1.0.zh-CN.md`<br/>`assets/release-notes/v1.1.0.en-US.md`<br/>`assets/demos/*` | `app/WorkbenchShell.tsx`（去欢迎页极简 Logo、极简状态栏、移除搜索与暂隐市场按钮、设置菜单、分区缩放监听、自动隐藏滚动条挂载、首次更新日志检测、多窗口广播）<br/>`components/DocumentWorkspaceView.tsx`（工具栏右侧仅保留导出 PDF、缩放作用域标注）<br/>`components/MarkdownEditorPane.tsx`（集成 Minimap、彩虹缩进、字号联动）<br/>`components/SettingsView.tsx`（左侧分类导航 + 代理/语言/缩放/编辑器配置）<br/>`components/UpdateCard.tsx`（Markdown 渲染）<br/>`components/TabBar.tsx`、`components/TitleBar.tsx`<br/>`features/explorer/ExplorerPanel.tsx`<br/>`features/git/GitPanel.tsx`（可拖拽分栏 + 取消横向滚动条）<br/>`styles/tokens.css`、`styles/workbench.css` |
+| **前端组件与面板 (`src/components/`, `src/features/`, `src/app/`)** | `components/ResizablePaneStack.tsx`<br/>`components/SettingsMenuPopover.tsx`<br/>`components/CodeMinimap.tsx`<br/>`components/MarkdownRenderedDiffView.tsx`<br/>`features/explorer/WorkspaceManagerSection.tsx`<br/>`assets/release-notes/v1.1.0.zh-CN.md`<br/>`assets/release-notes/v1.1.0.en-US.md`<br/>`assets/demos/*` | `app/WorkbenchShell.tsx`（去欢迎页极简 Logo、极简状态栏、移除搜索与暂隐市场按钮、设置菜单、分区缩放监听、自动隐藏滚动条挂载、首次更新日志检测、多窗口广播）<br/>`components/DocumentWorkspaceView.tsx`（工具栏右侧仅保留导出 PDF、缩放作用域标注）<br/>`components/MarkdownEditorPane.tsx`（集成 Minimap、彩虹缩进、字号联动）<br/>`components/GitDiffView.tsx`（新增 Markdown 渲染对比模式切换）<br/>`components/SettingsView.tsx`（左侧分类导航 + 代理/语言/缩放/编辑器配置）<br/>`components/UpdateCard.tsx`（Markdown 渲染）<br/>`components/TabBar.tsx`、`components/TitleBar.tsx`<br/>`features/explorer/ExplorerPanel.tsx`<br/>`features/git/GitPanel.tsx`（可拖拽分栏 + 取消横向滚动条）<br/>`styles/tokens.css`、`styles/workbench.css` |
 | **Rust 后端与打包 (`src-tauri/`)** | `src/core/mod.rs`、`src/core/http.rs`（统一 Proxy + Windows 系统代理探测） | `Cargo.toml`、`src/lib.rs`<br/>`src/commands/window.rs`（新建独立窗口）<br/>`src/commands/updater.rs`、`src/plugins/openvsx.rs`<br/>`installer-hooks.nsh`、`installer.wxs`<br/>`tauri.conf.json`（版本号升至 `1.1.0`） |
 | **测试、脚本与文档** | `Project/tests/v110.test.mjs`（布局算法、字体缩放边界、彩虹缩进解析、Proxy 解析、CSS 变量完整性、i18n 键一致性、工作区管理单测）<br/>`Project/scripts/record-demos/*`<br/>`Assets/demos/*`<br/>`README.en.md` | `README.md`<br/>`Project/package.json`（版本号升至 `1.1.0`）<br/>`AGENTS.md`、`Operation.md` |
 
@@ -456,11 +474,12 @@ flowchart LR
 6. 删除原欢迎界面，改为仅居中展示极简淡色 Logo 的纯净画布。
 7. 核对并 1:1 校准 `wcag-dark.json` / `wcag-light.json` 与 `vscodeThemeAdapter.ts`，消除与 VS Code `WCAG Themes` 的色感差异。
 
-### Phase 2：侧边栏可拖拽分栏、设置二级菜单、分区字体缩放与源码编辑器增强（#01 / #02 / #16 / #21 / #22 / #23）
+### Phase 2：侧边栏可拖拽分栏、设置二级菜单、分区字体缩放、源码编辑器增强与 Markdown 渲染 Diff（#01 / #02 / #16 / #21 / #22 / #23 / #25）
 1. 实现 `paneSizing.ts` 与 `ResizablePaneStack.tsx`，接入「资源管理器」与「源代码管理」全部栏目块并持久化高度。
 2. 实现仿 VS Code 齿轮二级弹出菜单 `SettingsMenuPopover.tsx`，将 `SettingsView.tsx` 重构为左侧分类导航 + 右侧配置面板。
 3. 实现 `Ctrl + +/-`、`Ctrl + 0` 与 `Ctrl + 滚轮` 分区字体缩放（文档内调文档字号、文档外调全局 UI 字号）。
 4. 升级源码编辑器：重构高对比度鲜艳 Markdown 语法高亮、实现 `indentRainbow.ts` 行首空格/TAB 彩虹缩进层次、实现 `CodeMinimap.tsx` 右侧可拖动/可点击跳转代码缩略图（适配纯源码与分屏模式）。
+5. 扩展 `GitDiffView.tsx` 并新增 `MarkdownRenderedDiffView.tsx` 与 `renderedDiff.ts`，为 Markdown 文件提供「渲染对比」切换、语义红/绿块级高亮、左右同步滚动以及 `↑`/`↓` 与右侧缩略图联动。
 
 ### Phase 3：工作区管理器与多开工作区（多根 + 多窗口）（#13 / #14）
 1. 升级 `workspaceStore.ts` 支持多根文件夹挂载、已保存工作区管理（保存/重命名/切换/删除）及旧配置无损迁移。
@@ -488,7 +507,7 @@ flowchart LR
 - [ ] **工作台极简化**：文档工具栏右侧仅留「导出 PDF」；状态栏左侧仅留 Git 状态、右侧仅留主题状态；左侧活动栏移除「搜索与替换」按钮且暂隐插件市场；Git「更改」列表在任意宽度下均无横向滚动条。
 - [ ] **滚动条自动隐藏**：全应用所有竖向与可能出现的横向滚动条在静置未聚焦时完全隐藏，仅在鼠标指针移入/聚焦区域或滚轮滚动时柔和显示，停止后自动隐藏且不引起内容宽度抖动。
 - [ ] **分区字体缩放**：在阅读/源码/分屏文档区域内按 `Ctrl + +/-` 或 `Ctrl + 滚轮` 仅缩放文档字号；在侧边栏/设置/工作台外部则缩放全局 UI 字号；`Ctrl + 0` 正常复位且重启持久化。
-- [ ] **源码编辑器升级**：纯源码与分屏模式下右侧均展示高清晰度代码缩略图（Minimap），支持点击跳行与拖拽滑块平滑滚动；Markdown 源码语法颜色高对比度、鲜艳层次清晰；行首空格与 TAB 正确呈现彩虹色缩进层级。
+- [ ] **源码编辑器与渲染 Diff 升级**：纯源码与分屏模式下右侧均展示高清晰度代码缩略图（Minimap），支持点击跳行与拖拽滑块平滑滚动；Markdown 源码语法颜色高对比度、鲜艳层次清晰；行首空格与 TAB 正确呈现彩虹色缩进层级；Git Diff 查看 `.md` 文件时可一键切换「渲染对比」，左右双栏完整渲染 Markdown 富文本并精准标注红/绿变更块且同步滚动与缩略图联动正常。
 - [ ] **代理系统**：默认启用「跟随系统代理」，可正确读取 Windows 系统代理完成 GitHub 更新检查；支持切换自定义代理与直连模式。
 - [ ] **Bug 修复**：一键分组右侧倒三角下拉菜单背景不透明、无任何文字重叠；更新说明完整渲染 Markdown 标题/加粗/列表/代码与外链跳转。
 - [ ] **安装进程检测**：在 MDReader 运行时启动 `v1.1.0` EXE 或 MSI 安装包，均可正确检测到运行中进程并支持「自动关闭继续」与「手动关闭后重试」。
