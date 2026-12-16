@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { CustomProjectRule } from "../core/tabs/projectRules";
 import {
   type AppliedThemeSnapshot,
   type ThemePreferences,
@@ -10,6 +11,73 @@ import {
 import type { ResolvedAppearance } from "../core/theme/vscodeThemeAdapter";
 
 const STORAGE_KEY = "mdreader.settings.theme.v1";
+const TAB_GROUPING_STORAGE_KEY = "mdreader.settings.tabGrouping.v1";
+
+export interface TabGroupingSettings {
+  restoreSessionOnStartup: boolean;
+  fallbackToParentDir: boolean;
+  disabledBuiltinRuleIds: string[];
+  customRules: CustomProjectRule[];
+}
+
+const DEFAULT_TAB_GROUPING_SETTINGS: TabGroupingSettings = {
+  restoreSessionOnStartup: true,
+  fallbackToParentDir: true,
+  disabledBuiltinRuleIds: [],
+  customRules: [],
+};
+
+function loadTabGroupingSettings(): TabGroupingSettings {
+  try {
+    const raw = localStorage.getItem(TAB_GROUPING_STORAGE_KEY);
+    if (!raw) return DEFAULT_TAB_GROUPING_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<TabGroupingSettings>;
+    return {
+      restoreSessionOnStartup:
+        typeof parsed.restoreSessionOnStartup === "boolean"
+          ? parsed.restoreSessionOnStartup
+          : DEFAULT_TAB_GROUPING_SETTINGS.restoreSessionOnStartup,
+      fallbackToParentDir:
+        typeof parsed.fallbackToParentDir === "boolean"
+          ? parsed.fallbackToParentDir
+          : DEFAULT_TAB_GROUPING_SETTINGS.fallbackToParentDir,
+      disabledBuiltinRuleIds: Array.isArray(parsed.disabledBuiltinRuleIds)
+        ? parsed.disabledBuiltinRuleIds.filter((id): id is string => typeof id === "string")
+        : [],
+      customRules: Array.isArray(parsed.customRules)
+        ? parsed.customRules
+            .filter(
+              (r): r is CustomProjectRule =>
+                Boolean(r) &&
+                typeof r.id === "string" &&
+                typeof r.pattern === "string"
+            )
+            .map((r) => ({
+              id: r.id,
+              name: typeof r.name === "string" ? r.name : r.pattern,
+              pattern: r.pattern,
+              targetType:
+                r.targetType === "file" || r.targetType === "dir" || r.targetType === "any"
+                  ? r.targetType
+                  : "file",
+              priority: r.priority === 1 || r.priority === 2 || r.priority === 3 ? r.priority : 2,
+              enabled: typeof r.enabled === "boolean" ? r.enabled : true,
+              category: "custom",
+            }))
+        : [],
+    };
+  } catch {
+    return DEFAULT_TAB_GROUPING_SETTINGS;
+  }
+}
+
+function saveTabGroupingSettings(settings: TabGroupingSettings): void {
+  try {
+    localStorage.setItem(TAB_GROUPING_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 const DEFAULT_PREFERENCES: ThemePreferences = {
   mode: "system",
@@ -58,6 +126,7 @@ function savePreferences(prefs: ThemePreferences): void {
 interface SettingsState {
   themePrefs: ThemePreferences;
   appliedTheme: AppliedThemeSnapshot;
+  tabGrouping: TabGroupingSettings;
 
   setThemeMode: (mode: ThemeSwitchMode) => void;
   setManualThemeId: (themeId: string) => void;
@@ -66,10 +135,18 @@ interface SettingsState {
   setScheduleTimes: (lightStart: string, darkStart: string) => void;
   quickToggleAppearance: () => void;
   syncAppliedTheme: (systemAppearanceOverride?: ResolvedAppearance) => AppliedThemeSnapshot;
+
+  setRestoreSessionOnStartup: (enabled: boolean) => void;
+  setFallbackToParentDir: (enabled: boolean) => void;
+  toggleBuiltinProjectRule: (ruleId: string, enabled: boolean) => void;
+  addCustomProjectRule: (rule: Omit<CustomProjectRule, "id" | "category">) => void;
+  toggleCustomProjectRule: (ruleId: string, enabled: boolean) => void;
+  removeCustomProjectRule: (ruleId: string) => void;
 }
 
 const initialPrefs = loadPreferences();
 const initialSnapshot = themeEngine.resolveTheme(initialPrefs);
+const initialTabGrouping = loadTabGroupingSettings();
 
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const applyAndSave = (
@@ -82,9 +159,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     return snapshot;
   };
 
+  const updateTabGrouping = (
+    updater: (prev: TabGroupingSettings) => TabGroupingSettings
+  ) => {
+    const next = updater(get().tabGrouping);
+    saveTabGroupingSettings(next);
+    set({ tabGrouping: next });
+  };
+
   return {
     themePrefs: initialPrefs,
     appliedTheme: initialSnapshot,
+    tabGrouping: initialTabGrouping,
 
     setThemeMode: (mode) => {
       const nextPrefs = { ...get().themePrefs, mode };
@@ -141,5 +227,49 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       set({ appliedTheme: snapshot });
       return snapshot;
     },
+
+    setRestoreSessionOnStartup: (restoreSessionOnStartup) =>
+      updateTabGrouping((prev) => ({ ...prev, restoreSessionOnStartup })),
+
+    setFallbackToParentDir: (fallbackToParentDir) =>
+      updateTabGrouping((prev) => ({ ...prev, fallbackToParentDir })),
+
+    toggleBuiltinProjectRule: (ruleId, enabled) =>
+      updateTabGrouping((prev) => {
+        const nextSet = new Set(prev.disabledBuiltinRuleIds);
+        if (enabled) {
+          nextSet.delete(ruleId);
+        } else {
+          nextSet.add(ruleId);
+        }
+        return { ...prev, disabledBuiltinRuleIds: Array.from(nextSet) };
+      }),
+
+    addCustomProjectRule: (rule) =>
+      updateTabGrouping((prev) => ({
+        ...prev,
+        customRules: [
+          ...prev.customRules,
+          {
+            ...rule,
+            id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            category: "custom",
+          },
+        ],
+      })),
+
+    toggleCustomProjectRule: (ruleId, enabled) =>
+      updateTabGrouping((prev) => ({
+        ...prev,
+        customRules: prev.customRules.map((r) =>
+          r.id === ruleId ? { ...r, enabled } : r
+        ),
+      })),
+
+    removeCustomProjectRule: (ruleId) =>
+      updateTabGrouping((prev) => ({
+        ...prev,
+        customRules: prev.customRules.filter((r) => r.id !== ruleId),
+      })),
   };
 });

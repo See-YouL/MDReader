@@ -302,6 +302,40 @@ export async function deleteFsEntryToTrash(path: string): Promise<void> {
   return invoke<void>("delete_to_trash", { path });
 }
 
+export interface ProjectRuleInput {
+  id: string;
+  name: string;
+  pattern: string;
+  targetType: "file" | "dir" | "any";
+  priority: 1 | 2 | 3;
+  enabled: boolean;
+}
+
+export interface DetectedProjectResult {
+  filePath: string;
+  normalizedFileKey: string;
+  projectRoot: string;
+  normalizedProjectKey: string;
+  projectName: string;
+  ruleId: string;
+  ruleLabel: string;
+  matchedMarker: string | null;
+  isFallback: boolean;
+}
+
+export async function detectProjectsForFiles(
+  filePaths: string[],
+  rules: ProjectRuleInput[],
+  fallbackToParent: boolean
+): Promise<DetectedProjectResult[]> {
+  if (!isTauriRuntime() || filePaths.length === 0) return [];
+  return invoke<DetectedProjectResult[]>("detect_projects_for_files", {
+    filePaths,
+    rules,
+    fallbackToParent,
+  });
+}
+
 export async function searchWorkspace(
   request: WorkspaceSearchRequest
 ): Promise<WorkspaceSearchResponse> {

@@ -2447,3 +2447,342 @@ mark.mdr-find-hit.is-current {
   max-width: 100%;
   font-size: 14px;
 }
+
+/* ============================================================================
+ * Tab Grouping, Perceptual Group Colors, Custom Tab Titles & Rule Settings
+ * ========================================================================== */
+
+.mdr-tab-group {
+  display: inline-flex;
+  align-items: stretch;
+  height: 100%;
+  position: relative;
+  flex-shrink: 0;
+  border-bottom: 2px solid var(--mdr-group-color, var(--mdr-ui-accent));
+  background: color-mix(in srgb, var(--mdr-group-color, var(--mdr-ui-accent)) 6%, transparent);
+}
+
+.mdr-tab-group.is-collapsed {
+  border-bottom-color: transparent;
+  background: transparent;
+}
+
+.mdr-tab-group.is-drag-over {
+  outline: 1.5px dashed var(--mdr-group-color, var(--mdr-ui-accent));
+  outline-offset: -2px;
+}
+
+.mdr-tab-group-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  align-self: center;
+  margin: 0 5px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--mdr-group-color, var(--mdr-ui-accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--mdr-group-color, var(--mdr-ui-accent)) 14%, var(--mdr-ui-bg-elevated));
+  color: var(--mdr-ui-fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.mdr-tab-group-pill:hover {
+  background: color-mix(in srgb, var(--mdr-group-color, var(--mdr-ui-accent)) 22%, var(--mdr-ui-bg-elevated));
+}
+
+.mdr-tab-group.is-collapsed.has-active .mdr-tab-group-pill {
+  border-color: var(--mdr-group-color, var(--mdr-ui-accent));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mdr-group-color, var(--mdr-ui-accent)) 45%, transparent);
+}
+
+.mdr-group-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mdr-group-color, var(--mdr-ui-accent));
+  flex-shrink: 0;
+}
+
+.mdr-group-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-group-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-group-count {
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mdr-group-color, var(--mdr-ui-accent)) 22%, transparent);
+  color: var(--mdr-ui-fg);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.mdr-tab-group-items {
+  display: inline-flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+.mdr-tab.is-drag-over {
+  box-shadow: inset 2px 0 0 var(--mdr-ui-accent);
+}
+
+.mdr-tab-title.is-custom-title,
+.mdr-tree-label.is-custom-title {
+  font-style: italic;
+}
+
+.mdr-tab-inline-input {
+  width: 112px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--mdr-ui-accent);
+  border-radius: 4px;
+  background: var(--mdr-ui-bg);
+  color: var(--mdr-ui-fg);
+  font-size: 12px;
+  outline: none;
+}
+
+.mdr-split-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.mdr-split-main-btn {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.mdr-split-caret-btn {
+  width: 18px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.mdr-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 200px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg-elevated);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mdr-context-label {
+  padding: 4px 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mdr-ui-fg-muted);
+}
+
+.mdr-context-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.mdr-context-item.is-checked {
+  opacity: 0.6;
+}
+
+.mdr-context-item.is-danger {
+  color: var(--mdr-ui-danger, #dc2626);
+}
+
+.mdr-color-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 22px);
+  gap: 6px;
+  padding: 6px 10px 8px;
+}
+
+.mdr-color-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.mdr-color-swatch:hover {
+  transform: scale(1.14);
+}
+
+.mdr-color-swatch.is-selected {
+  border-color: var(--mdr-ui-fg);
+  box-shadow: 0 0 0 2px var(--mdr-ui-bg-elevated);
+}
+
+.mdr-banner-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  background: color-mix(in srgb, var(--mdr-ui-accent) 12%, var(--mdr-ui-bg-elevated));
+  border-bottom: 1px solid color-mix(in srgb, var(--mdr-ui-accent) 35%, var(--mdr-ui-border));
+  color: var(--mdr-ui-fg);
+}
+
+/* Explorer Open Editors Group Rows */
+.mdr-explorer-tab-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.mdr-explorer-group-row {
+  font-weight: 600;
+}
+
+.mdr-explorer-group-name {
+  font-size: 12px;
+}
+
+/* SettingsView: Tab Grouping & Project Rules */
+.mdr-checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mdr-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mdr-sub-heading {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mdr-ui-fg);
+}
+
+.mdr-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.mdr-rule-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mdr-rule-chip.is-disabled {
+  opacity: 0.55;
+}
+
+.mdr-rule-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-rule-pattern {
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--mdr-ui-bg-elevated);
+  border: 1px solid var(--mdr-ui-border);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.mdr-rule-priority {
+  font-size: 10.5px;
+  color: var(--mdr-ui-fg-muted);
+  flex-shrink: 0;
+}
+
+.mdr-custom-rule-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.mdr-custom-rule-form .mdr-input {
+  flex: 1 1 160px;
+  min-width: 140px;
+}
+
+.mdr-select-inline {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg);
+  color: var(--mdr-ui-fg);
+  font-size: 12.5px;
+}
+
+.mdr-custom-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.mdr-custom-rule-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-bg);
+}
+
+.mdr-rule-test-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mdr-rule-test-row .mdr-input {
+  flex: 1;
+}

@@ -56,6 +56,7 @@ pub fn run() {
             commands::fs::create_directory,
             commands::fs::rename_entry,
             commands::fs::delete_to_trash,
+            commands::project_detect::detect_projects_for_files,
             commands::window::set_window_theme,
             search::search_workspace,
             search::replace_in_workspace,

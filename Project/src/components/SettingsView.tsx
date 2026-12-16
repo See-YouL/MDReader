@@ -1,4 +1,21 @@
-import { Clock, Monitor, Palette, Sliders } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  Clock,
+  FolderKanban,
+  Monitor,
+  Palette,
+  Plus,
+  Sliders,
+  Trash2,
+} from "lucide-react";
+import {
+  type DetectedProjectResult,
+  detectProjectsForFiles,
+} from "../core/platform/ipc";
+import {
+  BUILTIN_PROJECT_RULES,
+  buildEffectiveProjectRules,
+} from "../core/tabs/projectRules";
 import {
   themeEngine,
   type ThemeSwitchMode,
@@ -18,12 +35,62 @@ export function SettingsView() {
   const {
     themePrefs,
     appliedTheme,
+    tabGrouping,
     setThemeMode,
     setManualThemeId,
     setPreferredLightThemeId,
     setPreferredDarkThemeId,
     setScheduleTimes,
+    setRestoreSessionOnStartup,
+    setFallbackToParentDir,
+    toggleBuiltinProjectRule,
+    addCustomProjectRule,
+    toggleCustomProjectRule,
+    removeCustomProjectRule,
   } = useSettingsStore();
+
+  const [newRuleName, setNewRuleName] = useState("");
+  const [newRulePattern, setNewRulePattern] = useState("");
+  const [newRuleTargetType, setNewRuleTargetType] = useState<"file" | "dir" | "any">("file");
+  const [newRulePriority, setNewRulePriority] = useState<1 | 2 | 3>(2);
+  const [testPathInput, setTestPathInput] = useState("");
+  const [testResult, setTestResult] = useState<DetectedProjectResult | null>(null);
+  const [testRan, setTestRan] = useState(false);
+
+  const disabledSet = useMemo(
+    () => new Set(tabGrouping.disabledBuiltinRuleIds),
+    [tabGrouping.disabledBuiltinRuleIds]
+  );
+
+  const handleAddRule = () => {
+    const pattern = newRulePattern.trim();
+    if (!pattern) return;
+    addCustomProjectRule({
+      name: newRuleName.trim() || pattern,
+      pattern,
+      targetType: newRuleTargetType,
+      priority: newRulePriority,
+      enabled: true,
+    });
+    setNewRuleName("");
+    setNewRulePattern("");
+  };
+
+  const handleRunRuleTest = async () => {
+    const target = testPathInput.trim();
+    if (!target) return;
+    const effective = buildEffectiveProjectRules(
+      tabGrouping.disabledBuiltinRuleIds,
+      tabGrouping.customRules
+    );
+    const list = await detectProjectsForFiles(
+      [target],
+      effective,
+      tabGrouping.fallbackToParentDir
+    );
+    setTestResult(list[0] ?? null);
+    setTestRan(true);
+  };
 
   // Re-evaluate theme list whenever external .vsix/.zip plugins change
   const themeCatalogVersion = usePluginStore((s) => s.themeCatalogVersion);
@@ -182,6 +249,185 @@ export function SettingsView() {
               </select>
             </label>
           </div>
+        </div>
+
+        {/* 标签页分组与工程目录识别设置 */}
+        <div className="mdr-card" id="mdr-settings-tab-grouping">
+          <h2 className="mdr-card-title">
+            <FolderKanban size={16} />
+            <span>标签页分组与工程目录识别</span>
+          </h2>
+          <p className="mdr-panel-hint">
+            配置重启会话恢复、一键分组的兜底策略，以及 VS Code、Altium Designer、Keil MDK5、IAR 等工程目录识别规则。
+          </p>
+
+          <div className="mdr-checkbox-list">
+            <label className="mdr-checkbox-row">
+              <input
+                type="checkbox"
+                checked={tabGrouping.restoreSessionOnStartup}
+                onChange={(e) => setRestoreSessionOnStartup(e.target.checked)}
+              />
+              <span>启动时自动恢复上次打开的本地标签页、自定义别名与分组折叠状态</span>
+            </label>
+            <label className="mdr-checkbox-row">
+              <input
+                type="checkbox"
+                checked={tabGrouping.fallbackToParentDir}
+                onChange={(e) => setFallbackToParentDir(e.target.checked)}
+              />
+              <span>一键分组未命中任何工程标记时，按文件所在直接父目录名称自动归组</span>
+            </label>
+          </div>
+
+          <h3 className="mdr-sub-heading">内置工作区与工程识别规则</h3>
+          <div className="mdr-rules-grid">
+            {BUILTIN_PROJECT_RULES.map((rule) => {
+              const enabled = !disabledSet.has(rule.id);
+              const priorityText =
+                rule.priority === 1
+                  ? "P1 工作区"
+                  : rule.priority === 2
+                    ? "P2 工程"
+                    : "P3 版本/构建";
+              return (
+                <label
+                  key={rule.id}
+                  className={`mdr-rule-chip ${enabled ? "is-enabled" : "is-disabled"}`}
+                  title={`${rule.description}（匹配：${rule.pattern}）`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    onChange={(e) =>
+                      toggleBuiltinProjectRule(rule.id, e.target.checked)
+                    }
+                  />
+                  <span className="mdr-rule-name">{rule.name}</span>
+                  <code className="mdr-rule-pattern">{rule.pattern}</code>
+                  <span className="mdr-rule-priority">{priorityText}</span>
+                </label>
+              );
+            })}
+          </div>
+
+          <h3 className="mdr-sub-heading">自定义工程识别规则</h3>
+          <div className="mdr-custom-rule-form">
+            <input
+              type="text"
+              className="mdr-input"
+              placeholder="规则名称（如 自研硬件工程）"
+              value={newRuleName}
+              onChange={(e) => setNewRuleName(e.target.value)}
+            />
+            <input
+              type="text"
+              className="mdr-input"
+              placeholder="匹配模式（如 *.myproj 或 .myide）"
+              value={newRulePattern}
+              onChange={(e) => setNewRulePattern(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleAddRule();
+              }}
+            />
+            <select
+              className="mdr-select-inline"
+              value={newRuleTargetType}
+              onChange={(e) =>
+                setNewRuleTargetType(e.target.value as "file" | "dir" | "any")
+              }
+            >
+              <option value="file">文件</option>
+              <option value="dir">目录</option>
+              <option value="any">文件或目录</option>
+            </select>
+            <select
+              className="mdr-select-inline"
+              value={newRulePriority}
+              onChange={(e) =>
+                setNewRulePriority(Number(e.target.value) as 1 | 2 | 3)
+              }
+            >
+              <option value={1}>P1 工作区级</option>
+              <option value={2}>P2 单工程级</option>
+              <option value={3}>P3 通用/构建级</option>
+            </select>
+            <button
+              type="button"
+              className="mdr-btn-primary"
+              disabled={!newRulePattern.trim()}
+              onClick={handleAddRule}
+            >
+              <Plus size={14} />
+              <span>添加</span>
+            </button>
+          </div>
+
+          {tabGrouping.customRules.length > 0 && (
+            <div className="mdr-custom-rules-list">
+              {tabGrouping.customRules.map((rule) => (
+                <div key={rule.id} className="mdr-custom-rule-row">
+                  <label className="mdr-checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={rule.enabled}
+                      onChange={(e) =>
+                        toggleCustomProjectRule(rule.id, e.target.checked)
+                      }
+                    />
+                    <span className="mdr-rule-name">{rule.name}</span>
+                  </label>
+                  <code className="mdr-rule-pattern">{rule.pattern}</code>
+                  <span className="mdr-rule-priority">
+                    {rule.priority === 1
+                      ? "P1 工作区"
+                      : rule.priority === 2
+                        ? "P2 工程"
+                        : "P3 通用"}
+                  </span>
+                  <button
+                    type="button"
+                    className="mdr-mini-btn"
+                    title="删除自定义规则"
+                    onClick={() => removeCustomProjectRule(rule.id)}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <h3 className="mdr-sub-heading">规则路径测试</h3>
+          <div className="mdr-rule-test-row">
+            <input
+              type="text"
+              className="mdr-input"
+              placeholder="输入任意本地 Markdown 文件完整路径，测试命中的工程分组…"
+              value={testPathInput}
+              onChange={(e) => setTestPathInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void handleRunRuleTest();
+              }}
+            />
+            <button
+              type="button"
+              className="mdr-btn-secondary"
+              disabled={!testPathInput.trim()}
+              onClick={() => void handleRunRuleTest()}
+            >
+              测试识别
+            </button>
+          </div>
+          {testRan && (
+            <p className="mdr-panel-hint">
+              {testResult
+                ? `命中分组「${testResult.projectName}」（规则：${testResult.ruleLabel}${
+                    testResult.matchedMarker ? ` · 标记 ${testResult.matchedMarker}` : ""
+                  } · 根目录：${testResult.projectRoot}）`
+                : "未命中任何规则（且已关闭父目录兜底，或当前为非桌面预览环境）。"}
+            </p>
+          )}
         </div>
       </section>
     </div>

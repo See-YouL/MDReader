@@ -50,7 +50,7 @@ import { useGitStore } from "../stores/gitStore";
 import { usePluginStore } from "../stores/pluginStore";
 import { useSearchStore } from "../stores/searchStore";
 import { useSettingsStore } from "../stores/settingsStore";
-import { type TabItem, useTabStore } from "../stores/tabStore";
+import { type TabGroup, type TabItem, useTabStore } from "../stores/tabStore";
 import {
   type ActivityViewId,
   useWorkbenchStore,
@@ -98,8 +98,10 @@ export function WorkbenchShell() {
 
   const {
     tabs,
+    groups,
     activeTabId,
     lastError: tabError,
+    statusMessage: tabStatusMessage,
     openFileTab,
     createUntitledTab,
     openSettingsTab,
@@ -118,7 +120,24 @@ export function WorkbenchShell() {
     closeTabsToRight,
     cycleTab,
     updateTabScroll,
+    renameTabDisplayTitle,
+    resetTabDisplayTitle,
+    createGroup,
+    renameGroup,
+    setGroupColor,
+    randomizeGroupColor,
+    toggleGroupCollapsed,
+    setAllGroupsCollapsed,
+    assignTabToGroup,
+    ungroupTabs,
+    ungroupAllTabs,
+    closeGroupTabs,
+    moveTab,
+    moveGroup,
+    autoGroupTabsByProject,
+    restoreSession,
     clearError: clearTabError,
+    clearStatusMessage: clearTabStatusMessage,
   } = useTabStore();
 
   const { rootPath: workspaceRoot, openWorkspace, restoreLastWorkspace } =
@@ -130,6 +149,7 @@ export function WorkbenchShell() {
 
   const [isDraggingSash, setIsDraggingSash] = useState(false);
   const [pendingCloseTab, setPendingCloseTab] = useState<TabItem | null>(null);
+  const [pendingCloseGroup, setPendingCloseGroup] = useState<TabGroup | null>(null);
   const [pendingWindowClose, setPendingWindowClose] = useState(false);
   const allowCloseWindowRef = useRef(false);
 
@@ -183,18 +203,28 @@ export function WorkbenchShell() {
     }
   }, [setIpcError, setIpcLoading, setLastPing, setRuntimeInfo]);
 
-  // Initial startup: IPC check, restore workspace, consume CLI startup paths
+  // Initial startup: IPC check, restore workspace & tab session, consume CLI startup paths
   useEffect(() => {
     void runIpcVerification();
     void loadInstalledPlugins();
     void restoreLastWorkspace();
     void (async () => {
+      await restoreSession();
       const startupPaths = await takeStartupPaths();
       if (startupPaths.length > 0) {
         await handleIncomingPaths(startupPaths);
       }
     })();
-  }, [handleIncomingPaths, loadInstalledPlugins, restoreLastWorkspace, runIpcVerification]);
+  }, [handleIncomingPaths, loadInstalledPlugins, restoreLastWorkspace, restoreSession, runIpcVerification]);
+
+  // Auto-dismiss transient tab group status message
+  useEffect(() => {
+    if (!tabStatusMessage) return;
+    const timer = window.setTimeout(() => {
+      clearTabStatusMessage();
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [tabStatusMessage, clearTabStatusMessage]);
 
   // Listen to single-instance open-paths, file drag-drop, and local file watcher hot-reload
   useEffect(() => {
@@ -644,15 +674,49 @@ export function WorkbenchShell() {
         <main className="mdr-main-area">
           <TabBar
             tabs={tabs}
+            groups={groups}
             activeTabId={activeTabId}
+            appearance={appliedTheme.appearance}
             sidebarVisible={sidebarVisible}
             onSelectTab={setActiveTab}
             onRequestCloseTab={requestCloseTab}
             onCloseOtherTabs={closeOtherTabs}
             onCloseTabsToRight={closeTabsToRight}
             onOpenFileDialog={() => void handleOpenFilesDialog()}
-            onCreateUntitled={createUntitledTab}
+            onCreateUntitled={(groupId) => createUntitledTab(groupId ?? null)}
             onShowSidebar={toggleSidebar}
+            onRenameTabDisplayTitle={renameTabDisplayTitle}
+            onResetTabDisplayTitle={resetTabDisplayTitle}
+            onCreateGroupWithTab={(tabId, name) =>
+              createGroup({ name, initialTabIds: [tabId], source: "manual" })
+            }
+            onRenameGroup={renameGroup}
+            onSetGroupColor={setGroupColor}
+            onRandomizeGroupColor={randomizeGroupColor}
+            onToggleGroupCollapsed={toggleGroupCollapsed}
+            onSetAllGroupsCollapsed={setAllGroupsCollapsed}
+            onAssignTabToGroup={assignTabToGroup}
+            onUngroupTabs={ungroupTabs}
+            onUngroupAllTabs={ungroupAllTabs}
+            onRequestCloseGroupTabs={(group) => {
+              const hasDirty = tabs.some((t) => t.groupId === group.id && t.isDirty);
+              if (hasDirty) {
+                setPendingCloseGroup(group);
+              } else {
+                closeGroupTabs(group.id, true);
+              }
+            }}
+            onMoveTab={moveTab}
+            onMoveGroup={moveGroup}
+            onAutoGroup={(mode) => void autoGroupTabsByProject(mode)}
+            onOpenGroupRulesSettings={() => {
+              openSettingsTab();
+              window.setTimeout(() => {
+                document
+                  .getElementById("mdr-settings-tab-grouping")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }, 60);
+            }}
           />
 
           {tabError && (
@@ -662,6 +726,19 @@ export function WorkbenchShell() {
                 type="button"
                 className="mdr-mini-btn"
                 onClick={clearTabError}
+              >
+                关闭
+              </button>
+            </div>
+          )}
+
+          {tabStatusMessage && (
+            <div className="mdr-banner-info">
+              <span>{tabStatusMessage}</span>
+              <button
+                type="button"
+                className="mdr-mini-btn"
+                onClick={clearTabStatusMessage}
               >
                 关闭
               </button>
@@ -737,7 +814,7 @@ export function WorkbenchShell() {
                   <button
                     type="button"
                     className="mdr-btn-secondary"
-                    onClick={createUntitledTab}
+                    onClick={() => createUntitledTab(null)}
                   >
                     <FilePlus2 size={15} />
                     <span>新建分屏示例文档 (Ctrl+N)</span>
@@ -872,7 +949,10 @@ export function WorkbenchShell() {
               <span>{gitStatus.branch}</span>
             </button>
           )}
-          <span className="mdr-statusbar-item">标签：{tabs.length}</span>
+          <span className="mdr-statusbar-item">
+            标签：{tabs.length}
+            {groups.length > 0 ? ` · 分组：${groups.length}` : ""}
+          </span>
           {activeTab?.kind === "markdown" && (
             <>
               <button
@@ -926,6 +1006,26 @@ export function WorkbenchShell() {
           setPendingCloseTab(null);
         }}
         onCancel={() => setPendingCloseTab(null)}
+      />
+
+      {/* Dirty Group Close Confirm */}
+      <ConfirmDialog
+        open={Boolean(pendingCloseGroup)}
+        title="关闭包含未保存文档的分组"
+        message={
+          pendingCloseGroup
+            ? `分组「${pendingCloseGroup.name}」中包含尚未保存的文档，确定关闭整组并放弃更改吗？`
+            : ""
+        }
+        confirmLabel="放弃并关闭整组"
+        danger
+        onConfirm={() => {
+          if (pendingCloseGroup) {
+            closeGroupTabs(pendingCloseGroup.id, true);
+          }
+          setPendingCloseGroup(null);
+        }}
+        onCancel={() => setPendingCloseGroup(null)}
       />
 
       {/* Dirty Window Close Confirm */}

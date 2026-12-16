@@ -12,6 +12,24 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-16 22:05:00 (UTC+8)
+- **日期时间**：2026-12-16 22:05:00 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/src-tauri/src/commands/project_detect.rs`
+  - 新增 `Project/src/core/tabs/projectRules.ts`、`Project/src/core/tabs/groupColorAllocator.ts`
+  - 修改 `Project/src-tauri/src/commands/mod.rs`、`Project/src-tauri/src/lib.rs`、`Project/src/core/platform/ipc.ts`
+  - 修改 `Project/src/stores/settingsStore.ts`、`Project/src/stores/tabStore.ts`、`Project/src/app/WorkbenchShell.tsx`
+  - 修改 `Project/src/components/TabBar.tsx`、`Project/src/features/explorer/ExplorerPanel.tsx`、`Project/src/components/SettingsView.tsx`、`Project/src/styles/workbench.css`
+  - 修改 `Plan/03-MDReader标签页自定义分组与一键工程分组计划.md`、`README.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：
+  - `project_detect.rs`：实现 Rust 侧多类型工程/工作区目录向上识别引擎（支持 VS Code `.code-workspace`、Altium Designer `.DsnWrk`/`.PrjPcb`、Keil MDK5 `.uvmpw`/`.uvprojx`、IAR `.eww`/`.ewp`、STM32CubeIDE `.ioc`、KiCad、立创 EDA、Git 等分层优先级匹配、目录缓存与直接父目录兜底）及 3 项单元测试。
+  - `projectRules.ts`、`groupColorAllocator.ts`：定义 26 条内置工程识别规则与 10 色双主题高区分度色板，实现 OKLab 感知色差 + 色相角惩罚 Max-Min 随机选色算法。
+  - `tabStore.ts`、`settingsStore.ts`、`WorkbenchShell.tsx`：实现 `TabGroup` 完整分组管理、单标签自定义显示名称（`customTitle`）、增量/重置两模式一键工程分组、同名分组消歧、关闭整组未保存确认及 `localStorage` 会话持久化恢复。
+  - `TabBar.tsx`、`ExplorerPanel.tsx`、`SettingsView.tsx`、`workbench.css`：实现顶部标签栏分组胶囊、折叠/展开、拖拽跨组与排序、右键色板与「随机颜色（高区分度）」、自定义标签显示名行内编辑、「一键分组」组合菜单、左侧「已打开文档」同步分组视图及设置页规则管理与路径识别测试工具。
+  - 验证通过：`npm run typecheck`、`npm run build`、`cargo test`（17/17 全部通过）及随机色板反差验证；同步更新计划状态、两份目录结构与操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-16 21:41:05 (UTC+8)
 - **日期时间**：2026-12-16 21:41:05 (UTC+8)
 - **修改的文件**：

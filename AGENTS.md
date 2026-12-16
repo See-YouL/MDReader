@@ -71,6 +71,9 @@ MDReader/
 │   │   │   │   │   └── calloutPlugin.ts        # Callout 提示框语法扩展（支持自定义声明式 Callout）
 │   │   │   │   ├── pluginApi.ts                # MDReaderPluginAPI 轻量扩展接口定义
 │   │   │   │   └── pluginRuntime.ts            # .vsix 主题/预览 CSS/Callout 运行时同步与挂载管理
+│   │   │   ├── tabs/                           # 标签页分组与工程目录识别核心逻辑
+│   │   │   │   ├── groupColorAllocator.ts      # 10 色双主题高区分度色板与 OKLab Max-Min 随机选色算法
+│   │   │   │   └── projectRules.ts             # 内置多生态工作区/工程识别规则表与规则合并器
 │   │   │   └── theme/                          # 主题引擎与 VS Code 主题兼容适配
 │   │   │       ├── builtins/                   # 内置标准 VS Code 主题 JSON
 │   │   │       │   ├── wcag-dark.json          # 内置 WCAG Dark 主题定义
@@ -116,6 +119,7 @@ MDReader/
 │   │   │   ├── commands/                       # Tauri IPC 命令模块
 │   │   │   │   ├── fs.rs                       # 目录树读取、文件读写/CRUD、回收站删除、路径解析及单测
 │   │   │   │   ├── mod.rs                      # 命令模块导出
+│   │   │   │   ├── project_detect.rs           # 多工作区/工程目录向上识别引擎（分层优先级与父目录兜底）及单测
 │   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
 │   │   │   │   └── window.rs                   # 原生窗口标题栏明暗主题同步命令
 │   │   │   ├── git/                            # Git CLI 安全封装模块
