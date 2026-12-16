@@ -8,7 +8,7 @@
 
 基于 **Tauri 2 + Rust + React 19 + TypeScript** 构建，专为桌面端技术文档阅读、双屏写作与多工程文档管理打造。
 
-[![Version](https://img.shields.io/badge/version-v1.0.1-2563eb?style=flat-square)](https://github.com/See-YouL/MDReader/releases/tag/v1.0.1)
+[![Version](https://img.shields.io/badge/version-v1.0.2-2563eb?style=flat-square)](https://github.com/See-YouL/MDReader/releases/tag/v1.0.2)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0ea5e9?style=flat-square)](https://github.com/See-YouL/MDReader/releases)
 [![Tauri](https://img.shields.io/badge/Tauri-2.x-f59e0b?style=flat-square)](https://v2.tauri.app/)
 [![React](https://img.shields.io/badge/React-19-06b6d4?style=flat-square)](https://react.dev/)
@@ -71,7 +71,8 @@
   - 自动备份 `%APPDATA%\Code\User\settings.json`，兼容 JSONC 注释与尾逗号进行安全增量配置。
   - 配置后在 VS Code 中点击 `.md` / `.markdown` 文件即可自动拉起或聚焦 MDReader 打开，同时保留右键回退至 VS Code 文本编辑器的退路，并支持随时一键恢复默认。
 
-### 9. Windows 原生桌面集成
+### 9. 仿 VS Code 一体化顶部栏与 Windows 原生桌面集成
+- 无边框自定义一体化顶部栏深度适配内置及第三方 `.vsix` 主题配色，与活动栏、标签栏浑然一体；左侧集成「文件(F)」处理菜单，中间实时展示当前工作区名称并支持 `Ctrl+P` 快速检索文档与工作区，右侧集成新版本提示、窗口置顶（Pin）、侧边栏切换与原生风格窗口控制。
 - 安装包自动注册 `.md` 与 `.markdown` 文件关联及专属文档图标，双击 Markdown 文件即可通过单实例直接打开。
 - 支持从资源管理器直接拖拽文件或文件夹到窗口打开。
 
@@ -79,12 +80,12 @@
 
 ## 📥 下载与安装（Windows）
 
-前往 [GitHub Releases](https://github.com/See-YouL/MDReader/releases) 页面下载最新正式版安装包（当前版本 **`v1.0.1`**）：
+前往 [GitHub Releases](https://github.com/See-YouL/MDReader/releases) 页面下载最新正式版安装包（当前版本 **`v1.0.2`**）：
 
 | 安装包类型 | 文件名 | 适用场景 |
 | --- | --- | --- |
-| **NSIS 安装包（推荐）** | [`MDReader_1.0.1_x64-setup.exe`](https://github.com/See-YouL/MDReader/releases/download/v1.0.1/MDReader_1.0.1_x64-setup.exe) | 个人用户首选，中文安装向导，默认当前用户目录免管理员权限快速安装，支持自动文件关联与卸载清理 |
-| **MSI 安装包** | [`MDReader_1.0.1_x64_zh-CN.msi`](https://github.com/See-YouL/MDReader/releases/download/v1.0.1/MDReader_1.0.1_x64_zh-CN.msi) | 适合需要 Windows Installer 标准化部署或静默分发的场景 |
+| **NSIS 安装包（推荐）** | [`MDReader_1.0.2_x64-setup.exe`](https://github.com/See-YouL/MDReader/releases/download/v1.0.2/MDReader_1.0.2_x64-setup.exe) | 个人用户首选，中文安装向导，默认当前用户目录免管理员权限快速安装，支持自动文件关联与卸载清理 |
+| **MSI 安装包** | [`MDReader_1.0.2_x64_zh-CN.msi`](https://github.com/See-YouL/MDReader/releases/download/v1.0.2/MDReader_1.0.2_x64_zh-CN.msi) | 适合需要 Windows Installer 标准化部署或静默分发的场景 |
 
 ### 检查与安装更新
 
@@ -102,6 +103,7 @@
 
 | 快捷键 | 功能说明 |
 | --- | --- |
+| `Ctrl + P` | 顶部快速搜索文档与工作区名 |
 | `Ctrl + S` | 保存当前文档 |
 | `Ctrl + F` | 当前文档内查找 |
 | `Ctrl + H` | 当前文档内查找与替换 |

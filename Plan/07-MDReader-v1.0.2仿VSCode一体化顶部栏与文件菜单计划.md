@@ -2,7 +2,7 @@
 
 > **目标版本**　`v1.0.2`（交互体验与桌面一体化迭代）
 >
-> **当前状态**　已立项规划，待进入开发实施
+> **当前状态**　代码实现、自动化测试与 `v1.0.2` 双格式安装包构建已完成，准备发布 GitHub Release `v1.0.2`
 >
 > **关联计划**　[MDReader 架构设计与开发计划](./01-MDReader架构设计与开发计划.md) · [MDReader 标签页自定义分组与一键工程分组计划](./03-MDReader标签页自定义分组与一键工程分组计划.md) · [MDReader v1.0.1 在线检查更新计划](./06-MDReader-v1.0.1在线检查更新计划.md)
 
@@ -219,4 +219,10 @@ flowchart TB
 - [ ] **中间工作区显示与快速搜索**：默认准确显示当前打开文档所在工作区/工程目录名称；点击或按 `Ctrl+P` 可实时检索文档名、路径与工作区名并回车切换/打开；空白区域支持拖动窗口与双击最大化/还原。
 - [ ] **右侧按钮与窗口控制**：检测到未忽略新版本时展示「新版本更新提示」并可一键跳转更新卡片（无更新时隐藏）；「窗口置顶」按钮可正常置顶/取消置顶并高亮反馈；「切换侧边栏」按钮与 `Ctrl+B` 同步；最小化、最大化/还原、关闭三键及未保存文档退出拦截均正常。
 - [ ] **PDF 导出无干扰**：通过「文件 → 导出为 PDF…」及工具栏导出 PDF，生成的 PDF 文档不包含自定义顶部栏。
-- [ ] **自动化校验与 `v1.0.2` 发布**：`npm run typecheck`、`npm run build`、前端测试与 `cargo test` 全部通过；成功打包 `MDReader_1.0.2_x64-setup.exe` 与 `MDReader_1.0.2_x64_zh-CN.msi` 并完成 GitHub Release `v1.0.2` 发布；验证 `v1.0.1` 可正常检测到 `v1.0.2` 新版更新。
+- [x] **自动化校验与 `v1.0.2` 构建**：`npm run typecheck`、`npm run build`、前端 7 项单元测试（`updates.test.mjs` + `titlebar.test.mjs`）与 Rust 26 项单元测试全部通过；已成功打包 `MDReader_1.0.2_x64-setup.exe`（7.00 MiB）与 `MDReader_1.0.2_x64_zh-CN.msi`（8.72 MiB）。
+
+### 2026-12-17 构建与验收记录
+
+- `npm run typecheck`、`npm run build`、`node --test tests/updates.test.mjs tests/titlebar.test.mjs`（7/7 通过）、`cargo test --locked`（26/26 通过）、`npm run tauri build` 全部通过。
+- 构建产物：`Project/src-tauri/target/release/bundle/nsis/MDReader_1.0.2_x64-setup.exe`（7.00 MiB）与 `Project/src-tauri/target/release/bundle/msi/MDReader_1.0.2_x64_zh-CN.msi`（8.72 MiB）。
+- 上述未勾选项需在 Windows 桌面实际运行 `v1.0.2` 安装包进行视觉与窗口交互人工复测。

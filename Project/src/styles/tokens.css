@@ -11,6 +11,16 @@
   --mdr-ui-border: #d0d7de;
   --mdr-ui-focus: #0969da;
 
+  --mdr-ui-titlebar-bg: #f3f4f6;
+  --mdr-ui-titlebar-fg: #1f2328;
+  --mdr-ui-titlebar-inactive-bg: #f3f4f6;
+  --mdr-ui-titlebar-inactive-fg: #57606a;
+  --mdr-ui-titlebar-border: #d0d7de;
+  --mdr-ui-menubar-hover-bg: #eaeef2;
+  --mdr-ui-menu-bg: #ffffff;
+  --mdr-ui-menu-fg: #1f2328;
+  --mdr-ui-menu-border: #d0d7de;
+
   --mdr-ui-activity-bg: #f3f4f6;
   --mdr-ui-activity-fg: #57606a;
   --mdr-ui-activity-fg-active: #0969da;

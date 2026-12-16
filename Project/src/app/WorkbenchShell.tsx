@@ -24,11 +24,17 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
   DocumentWorkspaceView,
   OPEN_DOC_FIND_EVENT,
+  OPEN_DOC_PDF_EXPORT_EVENT,
 } from "../components/DocumentWorkspaceView";
 import { ExtensionDetailView } from "../components/ExtensionDetailView";
 import { GitDiffView } from "../components/GitDiffView";
 import { SettingsView } from "../components/SettingsView";
 import { TabBar } from "../components/TabBar";
+import {
+  OPEN_FILE_MENU_EVENT,
+  OPEN_QUICK_OPEN_EVENT,
+  TitleBar,
+} from "../components/TitleBar";
 import {
   getPathInfo,
   getRuntimeInfo,
@@ -53,6 +59,7 @@ import { usePluginStore } from "../stores/pluginStore";
 import { useSearchStore } from "../stores/searchStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { type TabGroup, type TabItem, useTabStore } from "../stores/tabStore";
+import { useUpdateStore } from "../stores/updateStore";
 import {
   type ActivityViewId,
   useWorkbenchStore,
@@ -143,8 +150,12 @@ export function WorkbenchShell() {
     clearStatusMessage: clearTabStatusMessage,
   } = useTabStore();
 
-  const { rootPath: workspaceRoot, openWorkspace, restoreLastWorkspace } =
-    useWorkspaceStore();
+  const {
+    rootPath: workspaceRoot,
+    rootName: workspaceName,
+    openWorkspace,
+    restoreLastWorkspace,
+  } = useWorkspaceStore();
   const gitStatus = useGitStore((s) => s.status);
   const refreshGit = useGitStore((s) => s.refresh);
   const loadInstalledPlugins = usePluginStore((s) => s.loadInstalled);
@@ -383,10 +394,22 @@ export function WorkbenchShell() {
   // Global workbench keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent(OPEN_FILE_MENU_EVENT));
+        return;
+      }
+
       const mod = event.ctrlKey || event.metaKey;
       if (!mod) return;
 
       const key = event.key.toLowerCase();
+
+      if (!event.shiftKey && key === "p") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent(OPEN_QUICK_OPEN_EVENT));
+        return;
+      }
 
       if (key === "tab") {
         event.preventDefault();
@@ -564,8 +587,68 @@ export function WorkbenchShell() {
           : "纯源码"
       : null;
 
+  const handleOpenUpdateDetails = useCallback(() => {
+    useUpdateStore.setState({ notify: false });
+    openSettingsTab();
+    requestAnimationFrame(() => {
+      document.getElementById("mdr-updates")?.scrollIntoView({ behavior: "smooth" });
+    });
+  }, [openSettingsTab]);
+
   return (
     <div className={`mdr-workbench ${isDraggingSash ? "is-resizing" : ""}`}>
+      <TitleBar
+        tabs={tabs}
+        groups={groups}
+        activeTab={activeTab}
+        workspaceRoot={workspaceRoot}
+        workspaceName={workspaceName}
+        sidebarVisible={sidebarVisible}
+        onNewMarkdown={() => createUntitledTab(null)}
+        onOpenFiles={() => void handleOpenFilesDialog()}
+        onOpenWorkspace={() => void handleOpenWorkspaceDialog()}
+        onSaveActive={() => {
+          if (activeTab?.kind === "markdown") {
+            void saveTab(activeTab.id).then((ok) => {
+              if (ok) void refreshGit();
+            });
+          }
+        }}
+        onSaveAsActive={() => {
+          if (activeTab?.kind === "markdown") {
+            void saveTabAs(activeTab.id).then((ok) => {
+              if (ok) void refreshGit();
+            });
+          }
+        }}
+        onReloadActive={() => {
+          if (activeTab?.kind === "markdown" && activeTab.filePath) {
+            void reloadTabFromDisk(activeTab.id);
+          }
+        }}
+        onExportPdfActive={() => {
+          if (activeTab?.kind === "markdown") {
+            window.dispatchEvent(new CustomEvent(OPEN_DOC_PDF_EXPORT_EVENT));
+          }
+        }}
+        onCloseActiveTab={() => {
+          if (activeTab) requestCloseTab(activeTab);
+        }}
+        onCloseOtherTabs={() => {
+          if (activeTab) closeOtherTabs(activeTab.id);
+        }}
+        onSelectTab={setActiveTab}
+        onOpenFilePath={(filePath) => void openFileTab(filePath)}
+        onSearchInWorkspace={(query) => {
+          useSearchStore.getState().setQuery(query);
+          useWorkbenchStore.setState({ activeView: "search", sidebarVisible: true });
+          if (workspaceRoot) {
+            void useSearchStore.getState().runSearch();
+          }
+        }}
+        onToggleSidebar={toggleSidebar}
+        onOpenUpdateDetails={handleOpenUpdateDetails}
+      />
       <UpdateNotice onShow={openSettingsTab} />
       <div className="mdr-workbench-body">
         {/* Left Activity Bar */}
@@ -686,7 +769,6 @@ export function WorkbenchShell() {
             onRequestCloseTab={requestCloseTab}
             onCloseOtherTabs={closeOtherTabs}
             onCloseTabsToRight={closeTabsToRight}
-            onOpenFileDialog={() => void handleOpenFilesDialog()}
             onCreateUntitled={(groupId) => createUntitledTab(groupId ?? null)}
             onShowSidebar={toggleSidebar}
             onRenameTabDisplayTitle={renameTabDisplayTitle}

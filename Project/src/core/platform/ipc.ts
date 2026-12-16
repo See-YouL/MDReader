@@ -50,6 +50,13 @@ export interface PathInfo {
   isMarkdown: boolean;
 }
 
+export interface WorkspaceMarkdownFile {
+  name: string;
+  path: string;
+  relativePath: string;
+  normalizedKey: string;
+}
+
 export interface WorkspaceSearchRequest {
   rootPath: string;
   query: string;
@@ -264,6 +271,17 @@ export async function resolveRelativePath(
 
 export async function readDirectoryEntries(dirPath: string): Promise<DirEntryItem[]> {
   return invoke<DirEntryItem[]>("read_directory_entries", { dirPath });
+}
+
+export async function listWorkspaceMarkdownFiles(
+  rootPath: string,
+  maxFiles?: number
+): Promise<WorkspaceMarkdownFile[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<WorkspaceMarkdownFile[]>("list_workspace_markdown_files", {
+    rootPath,
+    maxFiles,
+  });
 }
 
 export async function readTextFile(path: string): Promise<FileContentResponse> {

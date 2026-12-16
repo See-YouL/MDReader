@@ -26,6 +26,7 @@
   }
 
   /* Hide workbench chrome, editor pane, toolbar, findbar, modals, and status bar */
+  .mdr-titlebar,
   .mdr-activity-bar,
   .mdr-sidebar,
   .mdr-sash,

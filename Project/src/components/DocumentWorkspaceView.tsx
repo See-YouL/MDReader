@@ -26,6 +26,7 @@ import {
 import { PdfExportModal } from "./PdfExportModal";
 
 export const OPEN_DOC_FIND_EVENT = "mdreader:open-doc-find";
+export const OPEN_DOC_PDF_EXPORT_EVENT = "mdreader:open-doc-pdf-export";
 
 interface DocumentWorkspaceViewProps {
   tab: TabItem;
@@ -90,7 +91,14 @@ export function DocumentWorkspaceView({
       }));
     };
     window.addEventListener(OPEN_DOC_FIND_EVENT, onOpenFind);
-    return () => window.removeEventListener(OPEN_DOC_FIND_EVENT, onOpenFind);
+    const onOpenPdfExport = () => {
+      setPdfModalOpen(true);
+    };
+    window.addEventListener(OPEN_DOC_PDF_EXPORT_EVENT, onOpenPdfExport);
+    return () => {
+      window.removeEventListener(OPEN_DOC_FIND_EVENT, onOpenFind);
+      window.removeEventListener(OPEN_DOC_PDF_EXPORT_EVENT, onOpenPdfExport);
+    };
   }, []);
 
   // Debounced preview render on live typing

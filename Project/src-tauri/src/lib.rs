@@ -52,6 +52,7 @@ pub fn run() {
             commands::fs::get_path_info,
             commands::fs::resolve_relative_path,
             commands::fs::read_directory_entries,
+            commands::fs::list_workspace_markdown_files,
             commands::fs::read_text_file,
             commands::fs::write_text_file,
             commands::fs::create_file,

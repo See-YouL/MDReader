@@ -60,6 +60,7 @@ MDReader/
 │   │   │   ├── PdfExportModal.tsx              # 原生矢量 PDF 导出配置弹窗与打印就绪管线
 │   │   │   ├── SettingsView.tsx                # 主题切换模式、定时调度与首选主题（含 .vsix 主题）设置页
 │   │   │   ├── TabBar.tsx                      # 多标签页栏（支持 markdown / diff / extension-detail / settings 标签）
+│   │   │   ├── TitleBar.tsx                    # 仿 VS Code 无边框一体化顶部栏（文件菜单、工作区快速搜索、更新提示、置顶与窗口控制）
 │   │   │   └── UpdateCard.tsx                  # 关于与更新、同格式下载及启动通知
 │   │   ├── core/                               # 核心抽象层
 │   │   │   ├── editor/                         # CodeMirror 6 编辑器核心适配
@@ -80,6 +81,8 @@ MDReader/
 │   │   │   ├── tabs/                           # 标签页分组与工程目录识别核心逻辑
 │   │   │   │   ├── groupColorAllocator.ts      # 10 色双主题高区分度色板与 OKLab Max-Min 随机选色算法
 │   │   │   │   └── projectRules.ts             # 内置多生态工作区/工程识别规则表与规则合并器
+│   │   │   ├── titlebar/                       # 一体化顶部栏核心逻辑
+│   │   │   │   └── quickOpen.ts                # 当前工作区名称解析与文档/工作区名快速搜索过滤引擎
 │   │   │   └── theme/                          # 主题引擎与 VS Code 主题兼容适配
 │   │   │       ├── builtins/                   # 内置标准 VS Code 主题 JSON
 │   │   │       │   ├── wcag-dark.json          # 内置 WCAG Dark 主题定义
@@ -126,7 +129,7 @@ MDReader/
 │   │   │   └── mdreader-vscode-bridge.vsix     # 内嵌极简 VS Code 桥接插件包（离线一键安装）
 │   │   ├── src/                                # Rust 源码
 │   │   │   ├── commands/                       # Tauri IPC 命令模块
-│   │   │   │   ├── fs.rs                       # 目录树读取、文件读写/CRUD、回收站删除、路径解析及单测
+│   │   │   │   ├── fs.rs                       # 目录树读取、工作区文档索引、文件读写/CRUD、回收站删除、路径解析及单测
 │   │   │   │   ├── mod.rs                      # 命令模块导出
 │   │   │   │   ├── project_detect.rs           # 多工作区/工程目录向上识别引擎（分层优先级与父目录兜底）及单测
 │   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
@@ -156,6 +159,7 @@ MDReader/
 │   │   ├── installer.wxs                       # WiX 安装模板与两种 Markdown 文件类型的图标映射
 │   │   └── tauri.conf.json                     # Tauri 应用元数据、.md/.markdown 文件关联与中文 NSIS/MSI 打包配置
 │   ├── tests/                                  # 前端自动化测试
+│   │   ├── titlebar.test.mjs                   # 顶部栏工作区名解析、快速搜索过滤及主题同色适配测试
 │   │   └── updates.test.mjs                    # 启动、离线、并发检查、忽略版本与下载按钮渲染测试
 │   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本
 │   │   ├── build-vsix.mjs                      # 零依赖 VSIX 打包脚本（输出至 src-tauri/resources/）

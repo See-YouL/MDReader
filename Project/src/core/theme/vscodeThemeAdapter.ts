@@ -132,6 +132,27 @@ export function adaptVSCodeThemeToCssVars(
     "--mdr-ui-border": pick("panel.border", "sideBar.border", "tab.border"),
     "--mdr-ui-focus": pick("focusBorder", "button.background"),
 
+    "--mdr-ui-titlebar-bg": pick(
+      "titleBar.activeBackground",
+      "activityBar.background",
+      "editorGroupHeader.tabsBackground"
+    ),
+    "--mdr-ui-titlebar-fg": pick("titleBar.activeForeground", "editor.foreground"),
+    "--mdr-ui-titlebar-inactive-bg": pick(
+      "titleBar.inactiveBackground",
+      "titleBar.activeBackground",
+      "activityBar.background"
+    ),
+    "--mdr-ui-titlebar-inactive-fg": pick(
+      "titleBar.inactiveForeground",
+      "descriptionForeground"
+    ),
+    "--mdr-ui-titlebar-border": pick("titleBar.border", "panel.border", "sideBar.border"),
+    "--mdr-ui-menubar-hover-bg": pick("menubar.selectionBackground", "list.hoverBackground"),
+    "--mdr-ui-menu-bg": pick("menu.background", "sideBar.background", "editor.background"),
+    "--mdr-ui-menu-fg": pick("menu.foreground", "editor.foreground"),
+    "--mdr-ui-menu-border": pick("menu.border", "panel.border", "sideBar.border"),
+
     "--mdr-ui-activity-bg": pick("activityBar.background"),
     "--mdr-ui-activity-fg": pick("activityBar.inactiveForeground", "descriptionForeground"),
     "--mdr-ui-activity-fg-active": pick("activityBar.foreground", "focusBorder"),

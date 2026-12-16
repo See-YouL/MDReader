@@ -40,6 +40,15 @@ pub struct PathInfo {
     pub is_markdown: bool,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceMarkdownFile {
+    pub name: String,
+    pub path: String,
+    pub relative_path: String,
+    pub normalized_key: String,
+}
+
 const IGNORED_DIRS: &[&str] = &[".git", "node_modules", "target"];
 
 pub fn is_markdown_path(path: &Path) -> bool {
@@ -218,6 +227,79 @@ pub fn read_directory_entries(dir_path: String) -> Result<Vec<DirEntryItem>, Str
 }
 
 #[tauri::command]
+pub fn list_workspace_markdown_files(
+    root_path: String,
+    max_files: Option<usize>,
+) -> Result<Vec<WorkspaceMarkdownFile>, String> {
+    let root = canonicalize_display(Path::new(&root_path));
+    if !root.is_dir() {
+        return Err(format!("目录不存在或无法访问: {}", root_path));
+    }
+
+    let limit = max_files.unwrap_or(1500).clamp(1, 5000);
+    let mut builder = ignore::WalkBuilder::new(&root);
+    builder
+        .hidden(false)
+        .git_ignore(true)
+        .git_global(false)
+        .git_exclude(true)
+        .filter_entry(|entry| {
+            if entry.depth() == 0 {
+                return true;
+            }
+            if entry.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
+                if let Some(name) = entry.file_name().to_str() {
+                    if IGNORED_DIRS.contains(&name) {
+                        return false;
+                    }
+                }
+            }
+            true
+        });
+
+    let mut files = Vec::new();
+    for result in builder.build() {
+        if files.len() >= limit {
+            break;
+        }
+        let Ok(entry) = result else {
+            continue;
+        };
+        if !entry.file_type().map(|ft| ft.is_file()).unwrap_or(false) {
+            continue;
+        }
+        let path = entry.path();
+        if !is_markdown_path(path) {
+            continue;
+        }
+        let canonical = canonicalize_display(path);
+        let name = canonical
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| canonical.to_string_lossy().to_string());
+        let relative_path = canonical
+            .strip_prefix(&root)
+            .unwrap_or(&canonical)
+            .to_string_lossy()
+            .replace('\\', "/");
+        files.push(WorkspaceMarkdownFile {
+            name,
+            path: canonical.to_string_lossy().to_string(),
+            relative_path,
+            normalized_key: make_normalized_key(&canonical),
+        });
+    }
+
+    files.sort_by(|a, b| {
+        a.relative_path
+            .to_ascii_lowercase()
+            .cmp(&b.relative_path.to_ascii_lowercase())
+    });
+
+    Ok(files)
+}
+
+#[tauri::command]
 pub fn read_text_file(path: String) -> Result<FileContentResponse, String> {
     let p = PathBuf::from(&path);
     let canonical = canonicalize_display(&p);
@@ -389,6 +471,29 @@ mod tests {
         let resolved_bs = resolve_relative_path(doc.path, backslash_rel.to_string()).unwrap();
         assert!(resolved_bs.exists);
         assert_eq!(resolved_bs.normalized_key, img.normalized_key);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn list_workspace_markdown_files_finds_nested_and_skips_ignored_dirs() {
+        let root = make_temp_workspace("list_md");
+        let root_str = root.to_string_lossy().to_string();
+        create_file(root_str.clone(), "README.md".to_string()).unwrap();
+        create_file(root_str.clone(), "notes.txt".to_string()).unwrap();
+
+        let docs_dir = create_directory(root_str.clone(), "docs".to_string()).unwrap();
+        create_file(docs_dir.path, "guide.markdown".to_string()).unwrap();
+
+        let nm_dir = create_directory(root_str.clone(), "node_modules".to_string()).unwrap();
+        create_file(nm_dir.path, "ignored.md".to_string()).unwrap();
+
+        let git_dir = create_directory(root_str.clone(), ".git".to_string()).unwrap();
+        create_file(git_dir.path, "hidden.md".to_string()).unwrap();
+
+        let found = list_workspace_markdown_files(root_str, Some(100)).unwrap();
+        let rels: Vec<String> = found.into_iter().map(|f| f.relative_path).collect();
+        assert_eq!(rels, vec!["docs/guide.markdown", "README.md"]);
 
         let _ = fs::remove_dir_all(&root);
     }

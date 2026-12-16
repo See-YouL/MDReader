@@ -12,6 +12,20 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 01:51:00 (UTC+8)
+- **日期时间**：2026-12-17 01:51:00 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/src/components/TitleBar.tsx`、`Project/src/core/titlebar/quickOpen.ts`、`Project/tests/titlebar.test.mjs`
+  - 修改 `Project/src-tauri/tauri.conf.json`、`Project/src-tauri/capabilities/default.json`、`Project/src-tauri/src/commands/fs.rs`、`Project/src-tauri/src/lib.rs`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`
+  - 修改 `Project/package.json`、`Project/package-lock.json`、`Project/src/core/platform/ipc.ts`、`Project/src/core/theme/builtins/wcag-dark.json`、`Project/src/core/theme/builtins/wcag-light.json`、`Project/src/core/theme/vscodeThemeAdapter.ts`、`Project/src/styles/tokens.css`、`Project/src/styles/print.css`、`Project/src/styles/workbench.css`、`Project/src/components/DocumentWorkspaceView.tsx`、`Project/src/components/TabBar.tsx`、`Project/src/app/WorkbenchShell.tsx`
+  - 修改 `README.md`、`AGENTS.md`、`Plan/07-MDReader-v1.0.2仿VSCode一体化顶部栏与文件菜单计划.md`、`Operation.md`
+  - 构建产物：`Project/src-tauri/target/release/bundle/nsis/MDReader_1.0.2_x64-setup.exe`（7.00 MiB）与 `Project/src-tauri/target/release/bundle/msi/MDReader_1.0.2_x64_zh-CN.msi`（8.72 MiB）
+- **修改文件的作用**：
+  - 完成 `v1.0.2` 仿 VS Code 无边框一体化顶部栏实现：关闭原生标题栏（`decorations: false`），扩展 `titleBar.*`/`menubar.*`/`menu.*` 主题配色映射实现内置及第三方 `.vsix` 主题同色融合；左侧仅保留 Logo 与「文件(F)」处理菜单；中间显示当前文档所在工作区名称并支持 `Ctrl+P` 快速搜索文档与工作区名（配套 Rust 递归 Markdown 索引命令 `list_workspace_markdown_files`）；右侧集成新版本更新提示、窗口置顶（Pin）、侧边栏切换与 Windows 11 风格窗口控制三键；将原标签栏右上角打开/新建文档按钮迁入「文件(F)」菜单并在打印样式中隐藏顶部栏。
+  - 新增前端顶部栏单测与 Rust 文档索引单测，统一升级工程版本至 `1.0.2`，完成 Windows EXE/MSI 双格式构建并同步 `README.md`、`AGENTS.md`、07 计划与 `Operation.md`。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-17 01:39:18 (UTC+8)
 - **日期时间**：2026-12-17 01:39:18 (UTC+8)
 - **修改的文件**：

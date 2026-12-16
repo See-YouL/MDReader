@@ -3,10 +3,8 @@ import {
   Blocks,
   ChevronDown,
   ChevronRight,
-  FilePlus2,
   FileText,
   FolderKanban,
-  FolderOpen,
   GitCompare,
   PanelLeftOpen,
   Settings,
@@ -35,7 +33,6 @@ interface TabBarProps {
   onRequestCloseTab: (tab: TabItem) => void;
   onCloseOtherTabs: (tabId: string) => void;
   onCloseTabsToRight: (tabId: string) => void;
-  onOpenFileDialog: () => void;
   onCreateUntitled: (targetGroupId?: string | null) => void;
   onShowSidebar: () => void;
   onRenameTabDisplayTitle: (tabId: string, customTitle: string | null) => void;
@@ -78,7 +75,6 @@ export function TabBar({
   onRequestCloseTab,
   onCloseOtherTabs,
   onCloseTabsToRight,
-  onOpenFileDialog,
   onCreateUntitled,
   onShowSidebar,
   onRenameTabDisplayTitle,
@@ -625,25 +621,6 @@ export function TabBar({
             </div>
           )}
         </div>
-
-        <button
-          type="button"
-          className="mdr-icon-btn"
-          title="打开本地 Markdown 文件 (Ctrl+O)"
-          aria-label="打开文件"
-          onClick={onOpenFileDialog}
-        >
-          <FolderOpen size={15} />
-        </button>
-        <button
-          type="button"
-          className="mdr-icon-btn"
-          title="新建未命名文档 (Ctrl+N)"
-          aria-label="新建文档"
-          onClick={() => onCreateUntitled(null)}
-        >
-          <FilePlus2 size={15} />
-        </button>
       </div>
 
       {/* Tab Right-Click Context Menu */}
