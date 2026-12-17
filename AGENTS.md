@@ -19,6 +19,9 @@
 5. **新版本计划须检查中英文 README 同步更新安排**
    每次生成新版本计划时，必须检查计划文件是否明确安排同步更新中文版 [README.md](./README.md) 和英文版 [README.en.md](./README.en.md)。若缺少任一版本或两个版本的更新安排，必须提醒用户在计划中补充相应内容。
 
+6. **新版本计划须检查中英文版本更新说明和实机演示动图**
+   每次生成新版本计划时，必须逐项检查计划文件是否明确安排编写中文版更新说明、编写英文版更新说明，以及录制实际运行中的应用并制作演示动图。若缺少任一项，必须向用户逐项指出遗漏，并提醒用户将缺失内容加入计划。
+
 ## 操作日志规范（Operation.md）
 
 所有 AI 工具在向 `Operation.md` 写入操作日志时，必须遵循以下格式：
@@ -218,7 +221,7 @@ MDReader/
 │   ├── tsconfig.json                           # TypeScript 编译配置
 │   ├── tsconfig.node.json                      # Vite/Node 侧 TypeScript 配置
 │   └── vite.config.ts                          # Vite 开发服务器与构建配置
-├── AGENTS.md                                   # 访问工程前必读的 AI Agent 规则，含新版本计划的双语 README 同步检查
+├── AGENTS.md                                   # 访问工程前必读的 AI Agent 规则，含新版本计划的双语 README、双语更新说明与实机演示动图检查
 ├── LICENSE                                     # GNU GPL v3.0 开源许可证
 ├── MDReader.code-workspace                     # 工作区配置文件
 ├── Operation.md                                # AI Agent 操作日志文件
