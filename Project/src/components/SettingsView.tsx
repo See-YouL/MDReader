@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useI18n } from "../core/i18n";
+import type { BundledReleaseNotesVersion } from "../core/releaseNotes";
 import {
   DOC_FONT_SIZE_MAX,
   DOC_FONT_SIZE_MIN,
@@ -55,7 +56,7 @@ import type { SettingsSectionId } from "./SettingsMenuPopover";
 import { UpdateCard } from "./UpdateCard";
 
 interface SettingsViewProps {
-  onOpenReleaseNotes?: (version?: "1.1.0") => void;
+  onOpenReleaseNotes?: (version?: BundledReleaseNotesVersion) => void;
 }
 
 function formatNextSwitch(date: Date | null): string {
@@ -1195,8 +1196,18 @@ export function SettingsView({ onOpenReleaseNotes }: SettingsViewProps) {
                     <Sparkles size={14} />
                     <span>{messages.settings.releaseNotesBtn}</span>
                   </button>
-                  <button type="button" className="mdr-btn-secondary"
-                    onClick={() => onOpenReleaseNotes("1.1.0")}>
+                  <button
+                    type="button"
+                    className="mdr-btn-secondary"
+                    onClick={() => onOpenReleaseNotes("1.1.1")}
+                  >
+                    {locale === "zh-CN" ? "查看 v1.1.1 更新说明" : "What’s new in v1.1.1"}
+                  </button>
+                  <button
+                    type="button"
+                    className="mdr-btn-secondary"
+                    onClick={() => onOpenReleaseNotes("1.1.0")}
+                  >
                     {locale === "zh-CN" ? "查看 v1.1.0 更新说明" : "What’s new in v1.1.0"}
                   </button>
                 </div>

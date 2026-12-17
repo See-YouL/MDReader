@@ -92,8 +92,23 @@
     height: auto !important;
   }
 
+  .mdr-markdown-body .mdr-table-wrap {
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
   .mdr-markdown-body table {
     width: 100% !important;
+    max-width: 100% !important;
     table-layout: auto !important;
+  }
+
+  .mdr-markdown-body th,
+  .mdr-markdown-body td,
+  .mdr-markdown-body .mdr-cell-nowrap {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
   }
 }

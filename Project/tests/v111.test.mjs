@@ -26,11 +26,21 @@ test("both editions of offline notes keep their GIFs and strong text", () => {
   });
   for (const prefix of ["/assets/", "/src/assets/demos/"]) {
     const mocks = {};
-    for (const file of ["04-workspace-manager-resize.gif", "05-editor-diff-and-settings.gif"]) {
+    for (const file of [
+      "04-workspace-manager-resize.gif",
+      "05-editor-diff-and-settings.gif",
+      "v1.1.2/tasklist-table-before-after.png",
+      "v1.1.2/reader-width-toggle.gif",
+      "v1.1.2/activity-bar-panels-reorder.gif",
+      "v1.1.2/diff-dual-overview.gif",
+      "v1.1.2/minimap-wheel-sync.gif",
+      "v1.1.2/git-commit-before-after.png",
+      "v1.1.2/readme-preview.png",
+    ]) {
       mocks["../assets/demos/" + file] = prefix + file;
     }
     for (const locale of ["zh-CN", "en-US"]) {
-      for (const version of ["1.1.0", "1.1.1"]) {
+      for (const version of ["1.1.0", "1.1.1", "1.1.2"]) {
         const path = "assets/release-notes/v" + version + "." + locale + ".md";
         mocks["../" + path + "?raw"] = read(path);
       }

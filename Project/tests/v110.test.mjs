@@ -114,10 +114,19 @@ test("shouldShowReleaseNotesOnStartup triggers on upgrade and stays quiet on cle
   const { shouldShowReleaseNotesOnStartup } = loadTs("../src/core/releaseNotes.ts", {
     "../assets/demos/05-editor-diff-and-settings.gif": { default: "demo5.gif" },
     "../assets/demos/04-workspace-manager-resize.gif": { default: "demo4.gif" },
+    "../assets/demos/v1.1.2/tasklist-table-before-after.png": { default: "task.png" },
+    "../assets/demos/v1.1.2/reader-width-toggle.gif": { default: "width.gif" },
+    "../assets/demos/v1.1.2/activity-bar-panels-reorder.gif": { default: "bar.gif" },
+    "../assets/demos/v1.1.2/diff-dual-overview.gif": { default: "diff.gif" },
+    "../assets/demos/v1.1.2/minimap-wheel-sync.gif": { default: "mm.gif" },
+    "../assets/demos/v1.1.2/git-commit-before-after.png": { default: "git.png" },
+    "../assets/demos/v1.1.2/readme-preview.png": { default: "readme.png" },
     "../assets/release-notes/v1.1.0.en-US.md?raw": { default: "# EN" },
     "../assets/release-notes/v1.1.0.zh-CN.md?raw": { default: "# ZH" },
     "../assets/release-notes/v1.1.1.en-US.md?raw": { default: "# EN" },
     "../assets/release-notes/v1.1.1.zh-CN.md?raw": { default: "# ZH" },
+    "../assets/release-notes/v1.1.2.en-US.md?raw": { default: "# EN" },
+    "../assets/release-notes/v1.1.2.zh-CN.md?raw": { default: "# ZH" },
   });
 
   assert.equal(shouldShowReleaseNotesOnStartup("1.1.0", "1.0.3", false), true);

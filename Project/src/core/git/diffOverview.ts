@@ -7,11 +7,23 @@ export interface DiffChunkLike {
   toB: number;
 }
 
+export interface DiffSidePixelSpan {
+  topPx: number;
+  heightPx: number;
+}
+
+export interface DiffSidePercentRange {
+  topPercent: number;
+  heightPercent: number;
+}
+
 export interface DiffOverviewMarker {
   chunkIndex: number;
   kind: DiffOverviewKind;
   topPercent: number;
   heightPercent: number;
+  leftRange?: DiffSidePercentRange | null;
+  rightRange?: DiffSidePercentRange | null;
   targetPosB: number;
   targetPosA: number;
   startLineB: number;
@@ -19,6 +31,8 @@ export interface DiffOverviewMarker {
   startLineA: number;
   endLineA: number;
   tooltip: string;
+  leftTooltip?: string;
+  rightTooltip?: string;
 }
 
 export interface DiffChunkVisualSpan {
@@ -26,6 +40,8 @@ export interface DiffChunkVisualSpan {
   chunk: DiffChunkLike;
   topPx: number;
   heightPx: number;
+  leftSpan?: DiffSidePixelSpan | null;
+  rightSpan?: DiffSidePixelSpan | null;
   startLineA: number;
   endLineA: number;
   startLineB: number;
@@ -44,6 +60,10 @@ export function classifyDiffChunk(chunk: DiffChunkLike): DiffOverviewKind {
   return "deleted";
 }
 
+function formatLineRange(start: number, end: number): string {
+  return start === end ? `第 ${start} 行` : `第 ${start}–${end} 行`;
+}
+
 export function formatMarkerTooltip(
   kind: DiffOverviewKind,
   startLineA: number,
@@ -51,14 +71,26 @@ export function formatMarkerTooltip(
   startLineB: number,
   endLineB: number
 ): string {
-  const range = (s: number, e: number) => (s === e ? `第 ${s} 行` : `第 ${s}–${e} 行`);
   if (kind === "added") {
-    return `新增 · ${range(startLineB, endLineB)}`;
+    return `新增 · ${formatLineRange(startLineB, endLineB)}`;
   }
   if (kind === "deleted") {
-    return `删除 · 原文件 ${range(startLineA, endLineA)}`;
+    return `删除 · 原文件 ${formatLineRange(startLineA, endLineA)}`;
   }
-  return `修改 · ${range(startLineB, endLineB)}`;
+  return `修改 · ${formatLineRange(startLineB, endLineB)}`;
+}
+
+function toPercentRange(
+  topPx: number,
+  heightPx: number,
+  safeTotal: number,
+  minHeightPercent: number
+): DiffSidePercentRange {
+  const rawTop = (topPx / safeTotal) * 100;
+  const rawHeight = (Math.max(0, heightPx) / safeTotal) * 100;
+  const heightPercent = Math.min(100, Math.max(minHeightPercent, rawHeight));
+  const topPercent = Math.min(Math.max(0, rawTop), Math.max(0, 100 - heightPercent));
+  return { topPercent, heightPercent };
 }
 
 export function buildDiffOverviewMarkers(
@@ -69,16 +101,43 @@ export function buildDiffOverviewMarkers(
   const safeTotal = Math.max(1, totalContentHeight);
   return spans.map((span) => {
     const kind = classifyDiffChunk(span.chunk);
-    const rawTop = (span.topPx / safeTotal) * 100;
-    const rawHeight = (span.heightPx / safeTotal) * 100;
-    const heightPercent = Math.min(100, Math.max(minHeightPercent, rawHeight));
-    const topPercent = Math.min(Math.max(0, rawTop), Math.max(0, 100 - heightPercent));
+    const combined = toPercentRange(span.topPx, span.heightPx, safeTotal, minHeightPercent);
+    const hasDeleted = span.chunk.toA > span.chunk.fromA;
+    const hasAdded = span.chunk.toB > span.chunk.fromB;
+
+    const leftRange = hasDeleted
+      ? span.leftSpan
+        ? toPercentRange(span.leftSpan.topPx, span.leftSpan.heightPx, safeTotal, minHeightPercent)
+        : combined
+      : null;
+
+    const rightRange = hasAdded
+      ? span.rightSpan
+        ? toPercentRange(span.rightSpan.topPx, span.rightSpan.heightPx, safeTotal, minHeightPercent)
+        : combined
+      : null;
+
+    const leftTooltip = hasDeleted
+      ? `${kind === "modified" ? "替换（原文件）" : "删除"} · 原文件 ${formatLineRange(
+          span.startLineA,
+          span.endLineA
+        )}`
+      : undefined;
+
+    const rightTooltip = hasAdded
+      ? `${kind === "modified" ? "替换（当前文件）" : "新增"} · 当前文件 ${formatLineRange(
+          span.startLineB,
+          span.endLineB
+        )}`
+      : undefined;
 
     return {
       chunkIndex: span.chunkIndex,
       kind,
-      topPercent,
-      heightPercent,
+      topPercent: combined.topPercent,
+      heightPercent: combined.heightPercent,
+      leftRange,
+      rightRange,
       targetPosB: span.chunk.fromB,
       targetPosA: span.chunk.fromA,
       startLineA: span.startLineA,
@@ -92,6 +151,8 @@ export function buildDiffOverviewMarkers(
         span.startLineB,
         span.endLineB
       ),
+      leftTooltip,
+      rightTooltip,
     };
   });
 }

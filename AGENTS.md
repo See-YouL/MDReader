@@ -41,7 +41,7 @@ MDReader/
 ├── .github/workflows/                          # GitHub Actions 工作流
 │   └── windows-upgrade.yml                     # 只读验收公开版本的 EXE/MSI 同格式覆盖升级
 ├── Assets/                                     # 面向文档展示的演示动画与视觉素材
-│   └── demos/                                  # README 引用的核心特性动画 GIF 与 WCAG 双主题主视觉 PNG
+│   └── demos/                                  # README 引用的实机录制核心特性动画 GIF 与 WCAG 双主题主视觉 PNG
 ├── Docs/                                       # 编写的手册文件
 │   └── 01-Windows开发环境搭建手册.md            # Windows 本地开发环境安装与验收指南
 ├── Plan/                                       # 计划文件
@@ -63,20 +63,20 @@ MDReader/
 │   ├── src/                                    # React + TypeScript 前端源码
 │   │   ├── app/                                # 应用入口与工作台外壳
 │   │   │   ├── App.tsx                         # 根组件
-│   │   │   └── WorkbenchShell.tsx              # 工作台、极简淡色 Logo 空画布、设置菜单、分区缩放、多窗口与更新日志首启调度
+│   │   │   └── WorkbenchShell.tsx              # 工作台、活动栏独立面板与拖动排序、极简空画布、设置菜单、分区缩放、多窗口与更新日志首启调度
 │   │   ├── assets/                             # 前端打包内嵌离线资源
-│   │   │   ├── demos/                          # 离线内嵌于更新说明文档的演示动画图
-│   │   │   └── release-notes/                  # 中/英版本更新说明 Markdown（v1.1.0 与 v1.1.1，zh-CN / en-US）
+│   │   │   ├── demos/                          # 离线内嵌于更新说明文档的演示动画图（含 v1.1.2/ 实机前后对照图与动图）
+│   │   │   └── release-notes/                  # 中/英版本更新说明 Markdown（v1.1.0、v1.1.1、v1.1.2，zh-CN / en-US）
 │   │   ├── components/                         # 通用与主内容区组件
-│   │   │   ├── CodeMinimap.tsx                 # 高 DPI 字符缩略图、活动行与同步拖拽滑块
+│   │   │   ├── CodeMinimap.tsx                 # 高 DPI 字符缩略图、活动行、拖拽滑块与全区域滚轮联动
 │   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换 / Git 放弃与智能提交 / 插件卸载）
-│   │   │   ├── DiffOverviewRuler.tsx           # Diff 编辑器最右侧红/绿/黄变更缩略图导航条与实时视口拖拽滑块
-│   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、同步滚动、PDF 导出与冲突提示条
+│   │   │   ├── DiffOverviewRuler.tsx           # Diff 编辑器最右侧变更概览导航条（源码双列红/绿概览与跨列视口滑块 / 渲染对比单列）
+│   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、阅读居中/全宽切换、同步滚动、PDF 导出与冲突提示条
 │   │   │   ├── ExtensionDetailView.tsx         # 插件详情标签页（权限声明、主题快速应用与 README 渲染）
 │   │   │   ├── FindReplaceBar.tsx              # 当前文档内查找与替换浮条（Ctrl+F / Ctrl+H）
-│   │   │   ├── GitDiffView.tsx                 # 基于 @codemirror/merge 的 Diff 对比视图（支持并排/行内源码对比与 Markdown 渲染对比切换）
-│   │   │   ├── MarkdownEditorPane.tsx          # CodeMirror 6 源码编辑面板（独立状态、彩虹缩进与右侧 Minimap）
-│   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、大纲滚动联动与内链跳转
+│   │   │   ├── GitDiffView.tsx                 # 基于 @codemirror/merge 的 Diff 对比视图（支持并排/行内源码双列概览与 Markdown 渲染对比切换）
+│   │   │   ├── MarkdownEditorPane.tsx          # CodeMirror 6 源码编辑面板（独立状态、彩虹缩进与 Minimap 滚轮转发）
+│   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、居中/全宽阅读位置保持、相对图片解析、大纲滚动联动与内链跳转
 │   │   │   ├── MarkdownRenderedDiffView.tsx    # 双栏 Markdown 富文本渲染 Diff 对比视图（红/绿块级标注与同步滚动）
 │   │   │   ├── PdfExportModal.tsx              # 原生矢量 PDF 导出配置、结果提示与打印就绪管线
 │   │   │   ├── ResizablePaneStack.tsx          # 侧边栏通用可拖拽垂直分栏容器（折叠自适应、双击复位与持久化）
@@ -92,16 +92,18 @@ MDReader/
 │   │   │   │   ├── codemirrorTheme.ts          # 从当前 VS Code 主题 JSON 动态生成高对比度鲜艳编辑器配色
 │   │   │   │   ├── editorStateCache.ts         # 按标签隔离的 EditorState 撤销/重做栈与彩虹缩进缓存
 │   │   │   │   ├── indentRainbow.ts            # 行首空格/TAB 彩虹色缩进层次高亮扩展
-│   │   │   │   └── minimapRenderer.ts          # 分词、字符绘制与长文档视口映射
+│   │   │   │   ├── minimapRenderer.ts          # 分词、字符绘制与长文档视口映射
+│   │   │   │   └── minimapWheel.ts             # Minimap 滚轮像素/行/页增量换算与小数位移同步纯逻辑
 │   │   │   ├── git/                            # Git 源代码管理与 Diff 缩略图核心纯逻辑
 │   │   │   │   ├── commitActionState.ts        # 仿 VS Code 统一提交/同步/发布主按钮与智能提交状态机
-│   │   │   │   ├── diffOverview.ts             # Diff 变更块红/绿/黄分类、比例坐标与缩略图滚动映射算法
+│   │   │   │   ├── diffOverview.ts             # Diff 变更块左右双列红/绿范围、比例坐标与缩略图滚动映射算法
 │   │   │   │   └── renderedDiff.ts             # Markdown 双栏渲染 Diff 行块计算与源码行锚点匹配纯逻辑
 │   │   │   ├── i18n/                           # 应用内中/英文双语国际化模块
 │   │   │   │   ├── en-US.ts                    # 英文界面词典
 │   │   │   │   ├── index.ts                    # useI18n Hook 与模板格式化器
 │   │   │   │   └── zh-CN.ts                    # 简体中文界面词典
 │   │   │   ├── layout/                         # 工作台布局与交互核心纯逻辑
+│   │   │   │   ├── activityBarOrder.ts         # 活动栏功能图标顺序升级迁移、去重、开关过滤与拖动重排纯逻辑
 │   │   │   │   ├── autoHideScrollbars.ts       # 全局竖向/横向滚动条悬停/滚动显隐监听器
 │   │   │   │   ├── fontScale.ts                # 文档字号和整窗缩放边界及文档样式
 │   │   │   │   ├── paneSizing.ts               # 侧边栏垂直分栏权重计算与拖拽约束算法
@@ -109,7 +111,7 @@ MDReader/
 │   │   │   ├── markdown/                       # Markdown 全离线解析与扩展渲染
 │   │   │   │   ├── mathPlugin.ts               # KaTeX 离线数学公式插件（防金额 $ 误判）
 │   │   │   │   ├── mermaidRenderer.ts          # Mermaid 离线图表渲染、SVG 哈希缓存与语法容错
-│   │   │   │   ├── renderer.ts                 # markdown-it + GFM + KaTeX + 动态插件 + DOMPurify 渲染管线
+│   │   │   │   ├── renderer.ts                 # markdown-it + GFM 任务清单无障碍排版与表格容器 + KaTeX + 动态插件 + DOMPurify 渲染管线
 │   │   │   │   └── shikiHighlighter.ts         # Shiki 离线代码高亮（消费当前 VS Code 主题 JSON）
 │   │   │   ├── platform/                       # 跨平台桥接封装
 │   │   │   │   └── ipc.ts                      # Tauri IPC、Git、多窗口、系统代理、PDF 导出、插件市场与文件监听封装
@@ -132,12 +134,14 @@ MDReader/
 │   │   │       ├── themeEngine.ts              # 主题注册表（内置 + 外部 .vsix）与自动切换/标题栏同步引擎
 │   │   │       └── vscodeThemeAdapter.ts       # JSONC 解析与 VS Code 颜色到 Design Tokens 映射
 │   │   ├── features/                           # 左侧活动栏功能面板
-│   │   │   ├── explorer/                       # 资源管理器模块
-│   │   │   │   └── ExplorerPanel.tsx           # 三栏资源管理器（已打开文档、多根目录树与大纲）
+│   │   │   ├── explorer/                       # 资源管理器与拆分子面板模块
+│   │   │   │   ├── ExplorerPanel.tsx           # 当前工作区多根目录树、文件 CRUD 与右键菜单
+│   │   │   │   ├── OpenDocumentsPanel.tsx      # 独立「已打开文档」活动栏面板（分组、当前项、未保存标记与关闭确认）
+│   │   │   │   └── OutlinePanel.tsx            # 独立「大纲」活动栏面板（标题层级、滚动高亮与点击跳转）
 │   │   │   ├── workspaces/                     # 工作区管理器活动栏
 │   │   │   │   └── WorkspacesPanel.tsx         # 单目录收藏、筛选排序、追加、替换和新窗口打开
 │   │   │   ├── git/                            # Git 版本管理模块
-│   │   │   │   └── GitPanel.tsx                # 3 栏可拖拽源代码管理面板（多仓库切换、统一提交按钮与可展开时间线）
+│   │   │   │   └── GitPanel.tsx                # 3 栏可拖拽源代码管理面板（多仓库切换、VS Code 比例提交按钮与可展开时间线）
 │   │   │   ├── marketplace/                    # 插件市场模块（暂通过开关隐藏，待 [BIG]-08 恢复）
 │   │   │   │   └── MarketplacePanel.tsx        # Open VSX 检索、热门主题专区、本地 .vsix/.zip 导入与已安装管理
 │   │   │   └── search/                         # 搜索与替换模块（活动栏入口已取消，代码保留）
@@ -146,10 +150,10 @@ MDReader/
 │   │   │   ├── gitStore.ts                     # Git 状态、多根仓库切换、智能提交/同步/Amend 与时间线 Diff 调度状态
 │   │   │   ├── pluginStore.ts                  # 已安装插件、Open VSX 市场源与运行时同步状态
 │   │   │   ├── searchStore.ts                  # 全局搜索条件、分组结果与协同批量替换状态
-│   │   │   ├── settingsStore.ts                # 主题、语言、代理、分区缩放、编辑器视觉偏好、更新与首启版本持久化
+│   │   │   ├── settingsStore.ts                # 主题、语言、代理、分区缩放、阅读宽度、编辑器视觉偏好、更新与首启版本持久化
 │   │   │   ├── tabStore.ts                     # 窗口隔离多标签状态（含只读更新说明标签）、保存与热重载
 │   │   │   ├── updateStore.ts                  # 启动检查调度、并发去重与更新提示状态
-│   │   │   ├── workbenchStore.ts               # 工作台面板、侧边栏宽/折叠与视图开关守卫状态
+│   │   │   ├── workbenchStore.ts               # 工作台面板、活动栏持久化排序、侧边栏宽/折叠与视图开关守卫状态
 │   │   │   └── workspaceStore.ts               # 多根目录挂载、单目录收藏与旧版组合迁移、文件操作
 │   │   ├── styles/                             # 样式与设计系统
 │   │   │   ├── print.css                       # PDF 矢量打印样式，页边距由 WebView2 控制
@@ -209,7 +213,8 @@ MDReader/
 │   │   ├── titlebar.test.mjs                   # 顶部栏工作区名解析、快速搜索过滤及主题同色适配测试
 │   │   ├── updates.test.mjs                    # 启动、离线、并发检查、忽略版本与 Markdown 更新说明渲染测试
 │   │   ├── v110.test.mjs                       # 分栏算法、字体缩放、彩虹缩进、渲染 Diff、首启更新日志、i18n 键一致性与 CSS 变量完整性测试
-│   │   └── v111.test.mjs                       # 双版本离线动图、字符缩略图、收藏迁移与追加、整窗缩放测试
+│   │   ├── v111.test.mjs                       # 双版本离线动图、字符缩略图、收藏迁移与追加、整窗缩放测试
+│   │   └── v112.test.mjs                       # 任务清单与表格、活动栏排序迁移、双列 Diff 坐标、Minimap 滚轮换算、v1.1.2 双语更新说明与 README 校验测试
 │   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本
 │   │   ├── build-vsix.mjs                      # 零依赖 VSIX 打包脚本（输出至 src-tauri/resources/）
 │   │   ├── extension.js                        # CustomReadonlyEditor 与右键快捷打开 MDReader 实现

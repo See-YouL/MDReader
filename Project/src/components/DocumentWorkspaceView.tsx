@@ -5,8 +5,13 @@ import {
   Code2,
   Columns2,
   FileDown,
+  FoldHorizontal,
   RefreshCw,
+  UnfoldHorizontal,
 } from "lucide-react";
+import { useI18n } from "../core/i18n";
+import { broadcastPrefsChanged } from "../core/platform/ipc";
+import { useSettingsStore } from "../stores/settingsStore";
 import type { DocumentViewMode, TabItem } from "../stores/tabStore";
 import {
   FindReplaceBar,
@@ -60,6 +65,9 @@ export function DocumentWorkspaceView({
   const [splitRatio, setSplitRatio] = useState(0.5);
   const [draggingSplit, setDraggingSplit] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const { messages, format } = useI18n();
+  const readerWidthMode = useSettingsStore((s) => s.readerWidthMode);
+  const toggleReaderWidthMode = useSettingsStore((s) => s.toggleReaderWidthMode);
 
   const [findState, setFindState] = useState<FindReplaceState>({
     open: false,
@@ -255,7 +263,14 @@ export function DocumentWorkspaceView({
     editorRef.current?.scrollToSourceLine(line);
   }, []);
 
+  const handleToggleReaderWidth = useCallback(() => {
+    readerRef.current?.captureReadingAnchor();
+    toggleReaderWidthMode();
+    void broadcastPrefsChanged();
+  }, [toggleReaderWidthMode]);
+
   const lineCount = tab.content.split(/\r?\n/).length;
+  const isFullWidth = readerWidthMode === "full";
 
   return (
     <div className={`mdr-doc-workspace ${draggingSplit ? "is-resizing" : ""}`}>
@@ -266,46 +281,79 @@ export function DocumentWorkspaceView({
             <button
               type="button"
               className={`mdr-seg-btn ${tab.viewMode === "read" ? "is-active" : ""}`}
-              title="纯阅读模式 (Ctrl+E)"
+              title={`${messages.document.read} (Ctrl+E)`}
               onClick={() => onSetViewMode(tab.id, "read")}
             >
               <BookOpen size={13} />
-              <span>阅读</span>
+              <span>{messages.document.read}</span>
             </button>
             <button
               type="button"
               className={`mdr-seg-btn ${tab.viewMode === "split" ? "is-active" : ""}`}
-              title="分屏实时预览 (Ctrl+E)"
+              title={`${messages.document.split} (Ctrl+E)`}
               onClick={() => onSetViewMode(tab.id, "split")}
             >
               <Columns2 size={13} />
-              <span>分屏</span>
+              <span>{messages.document.split}</span>
             </button>
             <button
               type="button"
               className={`mdr-seg-btn ${tab.viewMode === "source" ? "is-active" : ""}`}
-              title="纯源码编辑"
+              title={messages.document.source}
               onClick={() => onSetViewMode(tab.id, "source")}
             >
               <Code2 size={13} />
-              <span>源码</span>
+              <span>{messages.document.source}</span>
             </button>
           </div>
 
-          <span className="mdr-doc-meta" title={tab.filePath ?? "未命名文档"}>
-            {tab.filePath ?? "未保存的新文档"} · {lineCount} 行
+          <span
+            className="mdr-doc-meta"
+            title={tab.filePath ?? messages.common.untitled}
+          >
+            {tab.filePath ?? messages.document.unsavedDoc} ·{" "}
+            {format(messages.document.lines, { count: lineCount })}
           </span>
         </div>
 
         <div className="mdr-doc-toolbar-right">
+          {tab.viewMode === "read" && (
+            <button
+              type="button"
+              className={`mdr-toolbar-btn ${isFullWidth ? "is-active" : ""}`}
+              aria-pressed={isFullWidth}
+              aria-label={
+                isFullWidth
+                  ? messages.document.switchToCenteredWidth
+                  : messages.document.switchToFullWidth
+              }
+              title={
+                isFullWidth
+                  ? messages.document.switchToCenteredWidth
+                  : messages.document.switchToFullWidth
+              }
+              onClick={handleToggleReaderWidth}
+            >
+              {isFullWidth ? (
+                <FoldHorizontal size={13} />
+              ) : (
+                <UnfoldHorizontal size={13} />
+              )}
+              <span>
+                {isFullWidth
+                  ? messages.document.centeredWidth
+                  : messages.document.fullWidth}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             className="mdr-toolbar-btn"
-            title="导出为原生矢量 PDF"
+            title={messages.document.exportPdf}
             onClick={() => setPdfModalOpen(true)}
           >
             <FileDown size={13} />
-            <span>导出 PDF</span>
+            <span>{messages.document.exportPdf}</span>
           </button>
         </div>
       </div>
@@ -368,6 +416,7 @@ export function DocumentWorkspaceView({
             ref={readerRef}
             tab={tab}
             showBreadcrumb={false}
+            widthMode={readerWidthMode}
             onUpdateScroll={onUpdateScroll}
             onOpenRelativeMarkdown={onOpenRelativeMarkdown}
           />

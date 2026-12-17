@@ -723,11 +723,11 @@ export function GitPanel() {
                       onClick={() => void handlePrimaryButtonClick()}
                     >
                       {primaryAction.kind === "publish" ? (
-                        <CloudUpload size={14} />
+                        <CloudUpload size={13} />
                       ) : primaryAction.kind === "sync" ? (
-                        <RefreshCw size={13} />
+                        <RefreshCw size={12} />
                       ) : (
-                        <Check size={14} />
+                        <Check size={13} />
                       )}
                       <span>{primaryAction.label}</span>
                     </button>

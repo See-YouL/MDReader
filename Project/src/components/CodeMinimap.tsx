@@ -9,9 +9,16 @@ interface Props {
   theme: RegisteredTheme;
   tabSize: number;
   scrollElement: HTMLElement | null;
+  onWheelScroll?: (event: WheelEvent) => void;
 }
 
-export function CodeMinimap({ content, theme, tabSize, scrollElement: scroller }: Props) {
+export function CodeMinimap({
+  content,
+  theme,
+  tabSize,
+  scrollElement: scroller,
+  onWheelScroll,
+}: Props) {
   const [source, setSource] = useState(content);
   useEffect(() => {
     if (content.length < 100_000) {
@@ -24,6 +31,8 @@ export function CodeMinimap({ content, theme, tabSize, scrollElement: scroller }
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
+  const onWheelScrollRef = useRef(onWheelScroll);
+  onWheelScrollRef.current = onWheelScroll;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -126,9 +135,13 @@ export function CodeMinimap({ content, theme, tabSize, scrollElement: scroller }
       scroller.scrollTop = ratio * (scroller.scrollHeight - scroller.clientHeight);
     };
     const end = () => { drag = undefined; host.classList.remove("is-dragging"); };
+    const wheel = (e: WheelEvent) => {
+      onWheelScrollRef.current?.(e);
+    };
     host.addEventListener("pointerdown", down);
     host.addEventListener("pointermove", move);
     host.addEventListener("lostpointercapture", end);
+    host.addEventListener("wheel", wheel, { passive: false });
     return () => {
       end();
       cancelAnimationFrame(frame);
@@ -139,6 +152,7 @@ export function CodeMinimap({ content, theme, tabSize, scrollElement: scroller }
       host.removeEventListener("pointerdown", down);
       host.removeEventListener("pointermove", move);
       host.removeEventListener("lostpointercapture", end);
+      host.removeEventListener("wheel", wheel);
     };
   }, [source, theme, tabSize, scroller]);
 

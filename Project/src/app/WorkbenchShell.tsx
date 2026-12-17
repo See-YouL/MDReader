@@ -5,9 +5,11 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import appIcon from "../../src-tauri/icons/128x128.png";
 import {
   Blocks,
+  FileText,
   Files,
   FolderKanban,
   GitBranch,
+  ListTree,
   Moon,
   PanelLeftClose,
   Search,
@@ -65,6 +67,8 @@ import {
 import { resolveScheduledAppearance } from "../core/theme/schedule";
 import { WorkspacesPanel } from "../features/workspaces/WorkspacesPanel";
 import { ExplorerPanel } from "../features/explorer/ExplorerPanel";
+import { OpenDocumentsPanel } from "../features/explorer/OpenDocumentsPanel";
+import { OutlinePanel } from "../features/explorer/OutlinePanel";
 import { GitPanel } from "../features/git/GitPanel";
 import { MarketplacePanel } from "../features/marketplace/MarketplacePanel";
 import { SearchPanel } from "../features/search/SearchPanel";
@@ -92,26 +96,29 @@ interface ActivityItem {
 
 const ALL_ACTIVITY_ITEMS: ActivityItem[] = [
   { id: "explorer", title: "资源管理器", shortcut: "Ctrl+Shift+E", icon: Files },
+  { id: "openDocuments", title: "已打开文档", shortcut: "Ctrl+Shift+D", icon: FileText },
+  { id: "outline", title: "大纲", shortcut: "Ctrl+Shift+O", icon: ListTree },
   { id: "workspaces", title: "工作区管理器", shortcut: "Ctrl+Shift+M", icon: FolderKanban },
   { id: "search", title: "搜索与替换", shortcut: "Ctrl+Shift+F", icon: Search },
   { id: "git", title: "源代码管理", shortcut: "Ctrl+Shift+G", icon: GitBranch },
   { id: "marketplace", title: "插件市场", shortcut: "Ctrl+Shift+X", icon: Blocks },
 ];
 
-const ACTIVITY_ITEMS: ActivityItem[] = ALL_ACTIVITY_ITEMS.filter((item) => {
-  if (item.id === "marketplace" && !ENABLE_MARKETPLACE_UI) return false;
-  if (item.id === "search" && !ENABLE_SIDEBAR_SEARCH_UI) return false;
-  return true;
-});
+const ACTIVITY_ITEM_MAP = new Map<ActivityViewId, ActivityItem>(
+  ALL_ACTIVITY_ITEMS.map((item) => [item.id, item])
+);
 
 export function WorkbenchShell() {
   useEffect(scheduleUpdates, []);
   useEffect(() => installAutoHideScrollbars(), []);
   const {
     activeView,
+    activityOrder,
     sidebarVisible,
     sidebarWidth,
     selectActivityView,
+    reorderActivityView,
+    reloadActivityOrder,
     toggleSidebar,
     setSidebarWidth,
     setIpcLoading,
@@ -119,6 +126,14 @@ export function WorkbenchShell() {
     setLastPing,
     setIpcError,
   } = useWorkbenchStore();
+
+  const orderedActivityItems = useMemo(
+    () =>
+      activityOrder
+        .map((id) => ACTIVITY_ITEM_MAP.get(id))
+        .filter((item): item is ActivityItem => Boolean(item)),
+    [activityOrder]
+  );
 
   const { locale, setLocale, messages, format } = useI18n();
   const {
@@ -197,6 +212,12 @@ export function WorkbenchShell() {
   const installLocalPlugin = usePluginStore((s) => s.installLocalFile);
 
   const [isDraggingSash, setIsDraggingSash] = useState(false);
+  const [activityDrag, setActivityDrag] = useState<{
+    draggedId: ActivityViewId;
+    insertSlot: number;
+  } | null>(null);
+  const activityGroupRef = useRef<HTMLDivElement | null>(null);
+  const suppressActivityClickUntilRef = useRef(0);
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
   const [zoomToast, setZoomToast] = useState<string | null>(null);
   const zoomToastTimerRef = useRef<number | null>(null);
@@ -338,12 +359,13 @@ export function WorkbenchShell() {
       unlistenPrefs = await listenPrefsChanged(() => {
         reloadFromStorage();
         reloadSavedWorkspaces();
+        reloadActivityOrder();
       });
     })();
     return () => {
       unlistenPrefs?.();
     };
-  }, [reloadFromStorage, reloadSavedWorkspaces]);
+  }, [reloadActivityOrder, reloadFromStorage, reloadSavedWorkspaces]);
 
   // Partitioned Ctrl+Wheel and pointer-scope tracking for document vs global font zoom
   useEffect(() => {
@@ -694,6 +716,12 @@ export function WorkbenchShell() {
         } else if (key === "e") {
           event.preventDefault();
           selectActivityView("explorer");
+        } else if (key === "d") {
+          event.preventDefault();
+          selectActivityView("openDocuments");
+        } else if (key === "o") {
+          event.preventDefault();
+          selectActivityView("outline");
         } else if (key === "f" && ENABLE_SIDEBAR_SEARCH_UI) {
           event.preventDefault();
           useWorkbenchStore.setState({ activeView: "search", sidebarVisible: true });
@@ -767,15 +795,92 @@ export function WorkbenchShell() {
     }
   };
 
+  const startActivityDrag = useCallback(
+    (id: ActivityViewId, startEvent: React.PointerEvent<HTMLButtonElement>) => {
+      if (startEvent.button !== 0) return;
+      const startY = startEvent.clientY;
+      let activeDrag: { draggedId: ActivityViewId; insertSlot: number } | null = null;
+
+      const computeInsertSlot = (clientY: number): number => {
+        const groupEl = activityGroupRef.current;
+        if (!groupEl) return 0;
+        const buttons = Array.from(
+          groupEl.querySelectorAll<HTMLButtonElement>("button[data-activity-id]")
+        );
+        for (let i = 0; i < buttons.length; i += 1) {
+          const rect = buttons[i].getBoundingClientRect();
+          if (clientY < rect.top + rect.height / 2) {
+            return i;
+          }
+        }
+        return buttons.length;
+      };
+
+      const cleanup = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onCancel);
+        window.removeEventListener("keydown", onKeyDown, true);
+      };
+
+      const onMove = (ev: PointerEvent) => {
+        if (!activeDrag && Math.abs(ev.clientY - startY) < 5) return;
+        const slot = computeInsertSlot(ev.clientY);
+        activeDrag = { draggedId: id, insertSlot: slot };
+        setActivityDrag(activeDrag);
+      };
+
+      const onCancel = () => {
+        if (activeDrag) {
+          suppressActivityClickUntilRef.current = performance.now() + 240;
+        }
+        activeDrag = null;
+        setActivityDrag(null);
+        cleanup();
+      };
+
+      const onKeyDown = (ev: KeyboardEvent) => {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          ev.stopPropagation();
+          onCancel();
+        }
+      };
+
+      const onUp = () => {
+        if (activeDrag) {
+          suppressActivityClickUntilRef.current = performance.now() + 240;
+          reorderActivityView(activeDrag.draggedId, activeDrag.insertSlot);
+          void broadcastPrefsChanged();
+        }
+        activeDrag = null;
+        setActivityDrag(null);
+        cleanup();
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onCancel);
+      window.addEventListener("keydown", onKeyDown, true);
+    },
+    [reorderActivityView]
+  );
+
   const activeMeta =
-    ACTIVITY_ITEMS.find((item) => item.id === activeView) ?? ACTIVITY_ITEMS[0];
+    orderedActivityItems.find((item) => item.id === activeView) ??
+    orderedActivityItems[0] ??
+    ALL_ACTIVITY_ITEMS[0];
 
   const renderSidebarPanel = () => {
     switch (activeView) {
       case "workspaces":
         return <WorkspacesPanel />;
       case "explorer":
-        return <ExplorerPanel onRequestCloseTab={requestCloseTab} />;
+        return <ExplorerPanel />;
+      case "openDocuments":
+        return <OpenDocumentsPanel onRequestCloseTab={requestCloseTab} />;
+      case "outline":
+        return <OutlinePanel />;
       case "search":
         return <SearchPanel />;
       case "git":
@@ -859,10 +964,20 @@ export function WorkbenchShell() {
       <div className="mdr-workbench-body">
         {/* Left Activity Bar */}
         <aside className="mdr-activity-bar" aria-label="活动栏">
-          <div className="mdr-activity-group">
-            {ACTIVITY_ITEMS.map((item) => {
+          <div
+            ref={activityGroupRef}
+            className={`mdr-activity-group ${activityDrag ? "is-reordering" : ""}`}
+          >
+            {orderedActivityItems.map((item, idx) => {
               const Icon = item.icon;
               const isActive = sidebarVisible && activeView === item.id;
+              const isDragging = activityDrag?.draggedId === item.id;
+              const dropBefore =
+                activityDrag !== null && activityDrag.insertSlot === idx;
+              const dropAfter =
+                activityDrag !== null &&
+                idx === orderedActivityItems.length - 1 &&
+                activityDrag.insertSlot === orderedActivityItems.length;
               const gitBadge =
                 item.id === "git" && gitStatus?.isRepo && gitStatus.totalCount > 0
                   ? gitStatus.totalCount
@@ -871,11 +986,22 @@ export function WorkbenchShell() {
                 <button
                   key={item.id}
                   type="button"
-                  className={`mdr-activity-btn ${isActive ? "is-active" : ""}`}
+                  data-activity-id={item.id}
+                  className={`mdr-activity-btn ${isActive ? "is-active" : ""} ${
+                    isDragging ? "is-dragging" : ""
+                  } ${dropBefore ? "is-drop-before" : ""} ${
+                    dropAfter ? "is-drop-after" : ""
+                  }`}
                   title={`${messages.activity[item.id]} (${item.shortcut})`}
                   aria-label={messages.activity[item.id]}
                   aria-pressed={isActive}
-                  onClick={() => selectActivityView(item.id)}
+                  onPointerDown={(e) => startActivityDrag(item.id, e)}
+                  onClick={() => {
+                    if (performance.now() < suppressActivityClickUntilRef.current) {
+                      return;
+                    }
+                    selectActivityView(item.id);
+                  }}
                 >
                   <Icon size={20} strokeWidth={1.8} />
                   {gitBadge > 0 && (
@@ -979,6 +1105,8 @@ export function WorkbenchShell() {
                 className={
                   activeView === "workspaces" ||
                   activeView === "explorer" ||
+                  activeView === "openDocuments" ||
+                  activeView === "outline" ||
                   activeView === "search" ||
                   activeView === "git" ||
                   activeView === "marketplace"

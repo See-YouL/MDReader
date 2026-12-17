@@ -30,11 +30,13 @@ const LOCALE_KEY = "mdreader.settings.locale.v1";
 const PROXY_KEY = "mdreader.settings.proxy.v1";
 const FONT_SCALE_KEY = "mdreader.settings.fontScale.v1";
 const EDITOR_VISUAL_KEY = "mdreader.settings.editorVisual.v1";
+const READER_WIDTH_KEY = "mdreader.settings.readerWidth.v1";
 const LAST_SEEN_VERSION_KEY = "mdreader.app.lastSeenVersion.v1";
 const LEGACY_PLUGIN_PROXY_KEY = "mdreader.plugins.proxyUrl.v1";
 
 export type AppLocale = "zh-CN" | "en-US";
 export type ProxyMode = "system" | "custom" | "direct";
+export type ReaderWidthMode = "centered" | "full";
 
 export interface ProxySettings {
   mode: ProxyMode;
@@ -341,6 +343,24 @@ function saveEditorVisualSettings(settings: EditorVisualSettings): void {
   }
 }
 
+function loadReaderWidthMode(): ReaderWidthMode {
+  try {
+    const raw = localStorage.getItem(READER_WIDTH_KEY);
+    if (raw === "full" || raw === "centered") return raw;
+  } catch {
+    // Ignore
+  }
+  return "centered";
+}
+
+function saveReaderWidthMode(mode: ReaderWidthMode): void {
+  try {
+    localStorage.setItem(READER_WIDTH_KEY, mode);
+  } catch {
+    // Ignore
+  }
+}
+
 function loadLastSeenVersion(): string | null {
   try {
     return localStorage.getItem(LAST_SEEN_VERSION_KEY);
@@ -388,6 +408,9 @@ interface SettingsState extends UpdateSettings {
   resetUiFontScale: () => number;
   editorVisual: EditorVisualSettings;
   setEditorVisual: (patch: Partial<EditorVisualSettings>) => void;
+  readerWidthMode: ReaderWidthMode;
+  setReaderWidthMode: (mode: ReaderWidthMode) => void;
+  toggleReaderWidthMode: () => ReaderWidthMode;
   lastSeenAppVersion: string | null;
   markVersionSeen: (ver: string) => void;
 
@@ -426,6 +449,7 @@ const initialLocale = loadLocale();
 const initialProxy = loadProxySettings();
 const initialFontScale = loadFontScale();
 const initialEditorVisual = loadEditorVisualSettings();
+const initialReaderWidthMode = loadReaderWidthMode();
 const initialLastSeenVersion = loadLastSeenVersion();
 
 let appliedZoom: number | undefined;
@@ -543,6 +567,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       const next: EditorVisualSettings = { ...get().editorVisual, ...patch };
       saveEditorVisualSettings(next);
       set({ editorVisual: next });
+    },
+    readerWidthMode: initialReaderWidthMode,
+    setReaderWidthMode: (readerWidthMode) => {
+      saveReaderWidthMode(readerWidthMode);
+      set({ readerWidthMode });
+    },
+    toggleReaderWidthMode: () => {
+      const next: ReaderWidthMode =
+        get().readerWidthMode === "full" ? "centered" : "full";
+      saveReaderWidthMode(next);
+      set({ readerWidthMode: next });
+      return next;
     },
     lastSeenAppVersion: initialLastSeenVersion,
     markVersionSeen: (ver) => {
@@ -689,6 +725,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
         docFontSize: nextFont.docFontSize,
         uiFontScale: nextFont.uiFontScale,
         editorVisual: loadEditorVisualSettings(),
+        readerWidthMode: loadReaderWidthMode(),
         gitSmartCommit: loadGitSmartCommit(),
         themePrefs: nextPrefs,
         appliedTheme: snapshot,

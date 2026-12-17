@@ -1,12 +1,22 @@
 import demoEditorDiffUrl from "../assets/demos/05-editor-diff-and-settings.gif";
 import demoWorkspaceManagerUrl from "../assets/demos/04-workspace-manager-resize.gif";
-import previousEn from "../assets/release-notes/v1.1.0.en-US.md?raw";
-import previousZh from "../assets/release-notes/v1.1.0.zh-CN.md?raw";
-import notesEnRaw from "../assets/release-notes/v1.1.1.en-US.md?raw";
-import notesZhRaw from "../assets/release-notes/v1.1.1.zh-CN.md?raw";
+import v112TasklistTableUrl from "../assets/demos/v1.1.2/tasklist-table-before-after.png";
+import v112ReaderWidthUrl from "../assets/demos/v1.1.2/reader-width-toggle.gif";
+import v112ActivityBarUrl from "../assets/demos/v1.1.2/activity-bar-panels-reorder.gif";
+import v112DiffDualUrl from "../assets/demos/v1.1.2/diff-dual-overview.gif";
+import v112MinimapWheelUrl from "../assets/demos/v1.1.2/minimap-wheel-sync.gif";
+import v112GitCommitUrl from "../assets/demos/v1.1.2/git-commit-before-after.png";
+import v112ReadmePreviewUrl from "../assets/demos/v1.1.2/readme-preview.png";
+import v110En from "../assets/release-notes/v1.1.0.en-US.md?raw";
+import v110Zh from "../assets/release-notes/v1.1.0.zh-CN.md?raw";
+import v111En from "../assets/release-notes/v1.1.1.en-US.md?raw";
+import v111Zh from "../assets/release-notes/v1.1.1.zh-CN.md?raw";
+import v112En from "../assets/release-notes/v1.1.2.en-US.md?raw";
+import v112Zh from "../assets/release-notes/v1.1.2.zh-CN.md?raw";
 import type { AppLocale } from "./i18n";
 
-export const RELEASE_NOTES_VERSION = "1.1.1";
+export const RELEASE_NOTES_VERSION = "1.1.2" as const;
+export type BundledReleaseNotesVersion = "1.1.0" | "1.1.1" | typeof RELEASE_NOTES_VERSION;
 
 function compareSemverTriple(a: string, b: string): number {
   const parse = (v: string) =>
@@ -42,16 +52,32 @@ export function shouldShowReleaseNotesOnStartup(
   return hasLegacyInstall;
 }
 
-export function getBundledReleaseNotes(locale: AppLocale, version: "1.1.0" | typeof RELEASE_NOTES_VERSION = RELEASE_NOTES_VERSION): {
+export function getBundledReleaseNotes(
+  locale: AppLocale,
+  version: BundledReleaseNotesVersion = RELEASE_NOTES_VERSION
+): {
   title: string;
   content: string;
 } {
-  const raw = version === "1.1.0"
-    ? (locale === "en-US" ? previousEn : previousZh)
-    : (locale === "en-US" ? notesEnRaw : notesZhRaw);
+  let raw: string;
+  if (version === "1.1.0") {
+    raw = locale === "en-US" ? v110En : v110Zh;
+  } else if (version === "1.1.1") {
+    raw = locale === "en-US" ? v111En : v111Zh;
+  } else {
+    raw = locale === "en-US" ? v112En : v112Zh;
+  }
+
   const content = raw
     .replace(/__DEMO_WORKSPACE_MANAGER__/g, demoWorkspaceManagerUrl)
-    .replace(/__DEMO_EDITOR_DIFF__/g, demoEditorDiffUrl);
+    .replace(/__DEMO_EDITOR_DIFF__/g, demoEditorDiffUrl)
+    .replace(/__V112_TASKLIST_TABLE__/g, v112TasklistTableUrl)
+    .replace(/__V112_READER_WIDTH__/g, v112ReaderWidthUrl)
+    .replace(/__V112_ACTIVITY_BAR__/g, v112ActivityBarUrl)
+    .replace(/__V112_DIFF_DUAL__/g, v112DiffDualUrl)
+    .replace(/__V112_MINIMAP_WHEEL__/g, v112MinimapWheelUrl)
+    .replace(/__V112_GIT_COMMIT__/g, v112GitCommitUrl)
+    .replace(/__V112_README_PREVIEW__/g, v112ReadmePreviewUrl);
 
   return {
     title:

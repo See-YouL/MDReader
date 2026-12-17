@@ -12,6 +12,19 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 19:18:02 (UTC+8)
+- **日期时间**：2026-12-17 19:18:02 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/src/core/layout/activityBarOrder.ts`、`Project/src/core/editor/minimapWheel.ts`、`Project/src/features/explorer/OpenDocumentsPanel.tsx`、`Project/src/features/explorer/OutlinePanel.tsx`、`Project/tests/v112.test.mjs`、`Project/src/assets/release-notes/v1.1.2.zh-CN.md`、`Project/src/assets/release-notes/v1.1.2.en-US.md` 及 `Project/src/assets/demos/v1.1.2/{tasklist-table-before-after.png,reader-width-toggle.gif,activity-bar-panels-reorder.gif,diff-dual-overview.gif,minimap-wheel-sync.gif,git-commit-before-after.png,readme-preview.png}`
+  - 修改 `Project/src/core/markdown/renderer.ts`、`Project/src/components/DocumentWorkspaceView.tsx`、`Project/src/components/MarkdownReaderView.tsx`、`Project/src/features/explorer/ExplorerPanel.tsx`、`Project/src/app/WorkbenchShell.tsx`、`Project/src/stores/workbenchStore.ts`、`Project/src/stores/settingsStore.ts`、`Project/src/core/i18n/zh-CN.ts`、`Project/src/core/i18n/en-US.ts`、`Project/src/core/git/diffOverview.ts`、`Project/src/components/DiffOverviewRuler.tsx`、`Project/src/components/GitDiffView.tsx`、`Project/src/components/CodeMinimap.tsx`、`Project/src/components/MarkdownEditorPane.tsx`、`Project/src/features/git/GitPanel.tsx`、`Project/src/components/SettingsView.tsx`、`Project/src/core/releaseNotes.ts`、`Project/src/styles/workbench.css`、`Project/src/styles/print.css`、`Project/tests/v110.test.mjs`、`Project/tests/v111.test.mjs`
+  - 修改版本号文件 `Project/package.json`、`Project/package-lock.json`、`Project/src-tauri/tauri.conf.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`
+  - 更新 `README.md`、`README.en.md`、`Assets/demos/{hero-workbench-dark-light.png,01-cross-project-reading.gif,02-auto-project-grouping.gif,03-vscode-one-click.gif,04-workspace-manager-resize.gif,05-editor-diff-and-settings.gif}` 及 `Project/src/assets/demos/` 同步副本
+  - 修改 `AGENTS.md`、`Operation.md`
+  - 重新生成 `Project/dist/`、`Project/src-tauri/target/release/mdreader.exe` 及双格式安装包 `Project/src-tauri/target/release/bundle/nsis/MDReader_1.1.2_x64-setup.exe`、`Project/src-tauri/target/release/bundle/msi/MDReader_1.1.2_x64_zh-CN.msi`
+- **修改文件的作用**：完整执行 MDReader v1.1.2 阅读排版与工作台交互升级计划：修复任务清单重复/语法泄露与宽表窄列问题（兼修复原始 HTML 相对图片本地解析）；新增阅读模式居中/全宽切换与段落位置保持；拆分资源管理器为目录树、已打开文档与大纲独立活动栏面板并支持上下拖动排序持久化；升级源码 Diff 右侧为等宽红/绿双列概览与跨列滑块；实现 Minimap 全区域滚轮同步；对齐 Git 提交按钮比例与消息框继承字体；升级版本至 1.1.2、补齐单元测试（前端 30/30、Rust 31/31），通过候选版实机 CDP 验收并采集双语 README 动图与 v1.1.2 双语更新说明实机素材，更新中英文 README 动态徽章/下载入口并移除快捷键章节，最终重新打包 EXE/MSI 安装包（未本机安装或发布 Release），同步目录结构并记录操作日志。
+- **Agent 工具**：Antigravity
+- **大语言模型**：Gemini 4 Neon
+
 ### 2026-12-17 14:32:47 (UTC+8)
 - **日期时间**：2026-12-17 14:32:47 (UTC+8)
 - **修改的文件**：修改 `AGENTS.md`、`Operation.md`。

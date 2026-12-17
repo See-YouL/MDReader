@@ -4,13 +4,18 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
 } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import DOMPurify from "dompurify";
 import { renderMermaidDiagram } from "../core/markdown/mermaidRenderer";
-import { decodePayload, isBundledImage } from "../core/markdown/renderer";
+import {
+  decodePayload,
+  isBundledImage,
+  isDirectlyLoadableImageSrc,
+} from "../core/markdown/renderer";
 import { highlightCodeWithTheme } from "../core/markdown/shikiHighlighter";
 import {
   isTauriRuntime,
@@ -18,13 +23,14 @@ import {
   resolveRelativePath,
 } from "../core/platform/ipc";
 import { buildJsSearchRegex } from "../stores/searchStore";
-import { useSettingsStore } from "../stores/settingsStore";
+import { type ReaderWidthMode, useSettingsStore } from "../stores/settingsStore";
 import type { TabItem } from "../stores/tabStore";
 
 export const SCROLL_TO_HEADING_EVENT = "mdreader:scroll-to-heading";
 
 export interface MarkdownReaderHandle {
   scrollToSourceLine: (lineZeroBased: number) => void;
+  captureReadingAnchor: () => void;
   highlightReadMatches: (
     query: string,
     opts: { caseSensitive: boolean; wholeWord: boolean; useRegex: boolean },
@@ -33,9 +39,16 @@ export interface MarkdownReaderHandle {
   clearReadHighlights: () => void;
 }
 
+interface ReadingScrollAnchor {
+  el: HTMLElement;
+  offsetFromTop: number;
+  fractionIntoEl: number;
+}
+
 interface MarkdownReaderViewProps {
   tab: TabItem;
   showBreadcrumb?: boolean;
+  widthMode?: ReaderWidthMode;
   onUpdateScroll: (
     tabId: string,
     scrollTop: number,
@@ -91,6 +104,7 @@ export const MarkdownReaderView = forwardRef<
   {
     tab,
     showBreadcrumb = true,
+    widthMode = "centered",
     onUpdateScroll,
     onPreviewTopLineChange,
     onOpenRelativeMarkdown,
@@ -101,8 +115,58 @@ export const MarkdownReaderView = forwardRef<
   const articleRef = useRef<HTMLElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const suppressSyncReportUntilRef = useRef(0);
+  const prevWidthModeRef = useRef<ReaderWidthMode>(widthMode);
+  const pendingAnchorRef = useRef<ReadingScrollAnchor | null>(null);
+  const lastAnchorRef = useRef<ReadingScrollAnchor | null>(null);
 
   const currentTheme = useSettingsStore((s) => s.appliedTheme.theme);
+
+  const measureFirstVisibleAnchor = useCallback((): ReadingScrollAnchor | null => {
+    const container = containerRef.current;
+    const article = articleRef.current;
+    if (!container || !article) return null;
+
+    const containerRect = container.getBoundingClientRect();
+    const candidates = article.querySelectorAll<HTMLElement>(
+      "p, h1, h2, h3, h4, h5, h6, li, tr, blockquote, .mdr-code-block, .mdr-math-block, .mdr-mermaid-card, .mdr-table-wrap"
+    );
+    for (const el of candidates) {
+      const rect = el.getBoundingClientRect();
+      if (rect.height <= 0) continue;
+      if (rect.bottom > containerRect.top + 4) {
+        const offsetFromTop = rect.top - containerRect.top;
+        const fractionIntoEl =
+          offsetFromTop < 0
+            ? Math.min(1, Math.max(0, -offsetFromTop / Math.max(1, rect.height)))
+            : 0;
+        return { el, offsetFromTop, fractionIntoEl };
+      }
+    }
+    return null;
+  }, []);
+
+  // Preserve reading position across centered <-> full-width reflow
+  useLayoutEffect(() => {
+    if (prevWidthModeRef.current === widthMode) return;
+    prevWidthModeRef.current = widthMode;
+
+    const container = containerRef.current;
+    const anchor = pendingAnchorRef.current ?? lastAnchorRef.current;
+    pendingAnchorRef.current = null;
+    if (!container || !anchor || !anchor.el.isConnected) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const newRect = anchor.el.getBoundingClientRect();
+    const desiredTop =
+      anchor.offsetFromTop >= 0
+        ? anchor.offsetFromTop
+        : -anchor.fractionIntoEl * newRect.height;
+    const delta = newRect.top - containerRect.top - desiredTop;
+    const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+    suppressSyncReportUntilRef.current = performance.now() + 180;
+    container.scrollTop = Math.min(maxScroll, Math.max(0, container.scrollTop + delta));
+    onUpdateScroll(tab.id, container.scrollTop, tab.activeHeadingId);
+  }, [widthMode, onUpdateScroll, tab.id, tab.activeHeadingId]);
 
   // Restore scroll position when switching tabs
   useEffect(() => {
@@ -225,8 +289,12 @@ export const MarkdownReaderView = forwardRef<
     const article = articleRef.current;
     if (!article) return;
 
-    const images = Array.from(
-      article.querySelectorAll<HTMLImageElement>("img[data-raw-src]")
+    const images = Array.from(article.querySelectorAll<HTMLImageElement>("img")).filter(
+      (img) => {
+        if (img.hasAttribute("data-raw-src")) return true;
+        const attrSrc = img.getAttribute("src") ?? "";
+        return Boolean(attrSrc) && !isDirectlyLoadableImageSrc(attrSrc);
+      }
     );
     if (images.length === 0) return;
 
@@ -234,7 +302,8 @@ export const MarkdownReaderView = forwardRef<
 
     void Promise.all(
       images.map(async (img) => {
-        const rawSrc = img.getAttribute("data-raw-src") ?? "";
+        const rawSrc =
+          img.getAttribute("data-raw-src") ?? img.getAttribute("src") ?? "";
         if (!rawSrc) return;
         if (isBundledImage(rawSrc)) {
           img.src = rawSrc;
@@ -312,6 +381,10 @@ export const MarkdownReaderView = forwardRef<
 
         suppressSyncReportUntilRef.current = performance.now() + 180;
         container.scrollTop = Math.max(0, desiredTop);
+      },
+
+      captureReadingAnchor: () => {
+        pendingAnchorRef.current = measureFirstVisibleAnchor();
       },
 
       highlightReadMatches: (query, opts, activeIndex) => {
@@ -416,7 +489,7 @@ export const MarkdownReaderView = forwardRef<
         }
       },
     }),
-    []
+    [measureFirstVisibleAnchor]
   );
 
   const handleScroll = () => {
@@ -440,6 +513,7 @@ export const MarkdownReaderView = forwardRef<
       }
 
       onUpdateScroll(tab.id, container.scrollTop, currentId);
+      lastAnchorRef.current = measureFirstVisibleAnchor();
 
       // Report top source line to paired editor for bidirectional sync scroll
       if (
@@ -535,7 +609,9 @@ export const MarkdownReaderView = forwardRef<
   return (
     <div
       ref={containerRef}
-      className="mdr-content-scroll mdr-reader-scroll"
+      className={`mdr-content-scroll mdr-reader-scroll ${
+        widthMode === "full" ? "is-full-width" : ""
+      }`}
       onScroll={handleScroll}
     >
       {showBreadcrumb && tab.filePath && (

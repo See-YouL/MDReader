@@ -34,7 +34,7 @@ import { isMarkdownDiffPath } from "../core/git/renderedDiff";
 import { useI18n } from "../core/i18n";
 import { useSettingsStore } from "../stores/settingsStore";
 import type { DiffTabData } from "../stores/tabStore";
-import { DiffOverviewRuler } from "./DiffOverviewRuler";
+import { DiffOverviewRuler, type DiffOverviewSide } from "./DiffOverviewRuler";
 import {
   MarkdownRenderedDiffView,
   type MarkdownRenderedDiffHandle,
@@ -226,20 +226,39 @@ function measureSideBySideMarkers(
 
     let topPx = 0;
     let bottomPx = 0;
+    let leftSpan: { topPx: number; heightPx: number } | null = null;
+    let rightSpan: { topPx: number; heightPx: number } | null = null;
 
-    if (hasA && hasB) {
+    if (hasA) {
       const aTop = aView.lineBlockAt(safeFromA).top;
       const aBot = aView.lineBlockAt(safeEndA).bottom;
+      leftSpan = {
+        topPx: aTop,
+        heightPx: Math.max(8, aBot - aTop),
+      };
+    }
+
+    if (hasB) {
       const bTop = bView.lineBlockAt(safeFromB).top;
       const bBot = bView.lineBlockAt(safeEndB).bottom;
-      topPx = Math.min(aTop, bTop);
-      bottomPx = Math.max(aBot, bBot);
-    } else if (hasB) {
-      topPx = bView.lineBlockAt(safeFromB).top;
-      bottomPx = bView.lineBlockAt(safeEndB).bottom;
-    } else {
-      topPx = aView.lineBlockAt(safeFromA).top;
-      bottomPx = aView.lineBlockAt(safeEndA).bottom;
+      rightSpan = {
+        topPx: bTop,
+        heightPx: Math.max(8, bBot - bTop),
+      };
+    }
+
+    if (leftSpan && rightSpan) {
+      topPx = Math.min(leftSpan.topPx, rightSpan.topPx);
+      bottomPx = Math.max(
+        leftSpan.topPx + leftSpan.heightPx,
+        rightSpan.topPx + rightSpan.heightPx
+      );
+    } else if (rightSpan) {
+      topPx = rightSpan.topPx;
+      bottomPx = rightSpan.topPx + rightSpan.heightPx;
+    } else if (leftSpan) {
+      topPx = leftSpan.topPx;
+      bottomPx = leftSpan.topPx + leftSpan.heightPx;
     }
 
     return {
@@ -247,6 +266,8 @@ function measureSideBySideMarkers(
       chunk,
       topPx,
       heightPx: Math.max(12, bottomPx - topPx),
+      leftSpan,
+      rightSpan,
       startLineA: rangeA.startLine,
       endLineA: rangeA.endLine,
       startLineB: rangeB.startLine,
@@ -283,16 +304,67 @@ function measureInlineMarkers(
     const endBlock = unifiedView.lineBlockAt(safeEndB);
 
     const deletedLineCount = hasA ? rangeA.endLine - rangeA.startLine + 1 : 0;
-    const estimatedDeletedPx = deletedLineCount * Math.max(18, unifiedView.defaultLineHeight);
+    const estimatedDeletedPx =
+      deletedLineCount * Math.max(18, unifiedView.defaultLineHeight);
 
-    const topPx = hasA ? Math.max(0, startBlock.top - estimatedDeletedPx) : startBlock.top;
-    const bottomPx = hasB ? endBlock.bottom : startBlock.top;
+    let leftSpan: { topPx: number; heightPx: number } | null = null;
+    if (hasA) {
+      const anchorTop = hasB
+        ? startBlock.top
+        : safeFromB >= modDoc.length && modDoc.length > 0
+          ? startBlock.bottom
+          : startBlock.top;
+      let delTop = Math.max(0, anchorTop - estimatedDeletedPx);
+      let delHeight = estimatedDeletedPx;
+
+      if (safeFromB > 0) {
+        const prevBlock = unifiedView.lineBlockAt(safeFromB - 1);
+        const gapHeight = anchorTop - prevBlock.bottom;
+        if (gapHeight >= 6) {
+          delTop = prevBlock.bottom;
+          delHeight = gapHeight;
+        }
+      } else if (anchorTop >= 6) {
+        delTop = 0;
+        delHeight = anchorTop;
+      }
+
+      leftSpan = {
+        topPx: delTop,
+        heightPx: Math.max(8, delHeight),
+      };
+    }
+
+    const rightSpan = hasB
+      ? {
+          topPx: startBlock.top,
+          heightPx: Math.max(8, endBlock.bottom - startBlock.top),
+        }
+      : null;
+
+    const topPx =
+      leftSpan && rightSpan
+        ? Math.min(leftSpan.topPx, rightSpan.topPx)
+        : (leftSpan?.topPx ?? rightSpan?.topPx ?? startBlock.top);
+    const bottomPx =
+      leftSpan && rightSpan
+        ? Math.max(
+            leftSpan.topPx + leftSpan.heightPx,
+            rightSpan.topPx + rightSpan.heightPx
+          )
+        : leftSpan
+          ? leftSpan.topPx + leftSpan.heightPx
+          : rightSpan
+            ? rightSpan.topPx + rightSpan.heightPx
+            : startBlock.bottom;
 
     return {
       chunkIndex: idx,
       chunk,
       topPx,
       heightPx: Math.max(12, bottomPx - topPx),
+      leftSpan,
+      rightSpan,
       startLineA: rangeA.startLine,
       endLineA: rangeA.endLine,
       startLineB: rangeB.startLine,
@@ -433,6 +505,12 @@ export function GitDiffView({
       window.requestAnimationFrame(recomputeMarkers);
     });
     resizeObserver.observe(host);
+    if (mergeViewRef.current) {
+      resizeObserver.observe(mergeViewRef.current.a.contentDOM);
+      resizeObserver.observe(mergeViewRef.current.b.contentDOM);
+    } else if (unifiedViewRef.current) {
+      resizeObserver.observe(unifiedViewRef.current.contentDOM);
+    }
 
     // Recompute when user clicks collapsed-lines bar to expand hidden sections
     const handleHostClick = (ev: MouseEvent) => {
@@ -467,7 +545,7 @@ export function GitDiffView({
   ]);
 
   const jumpToChunkIndex = useCallback(
-    (index: number) => {
+    (index: number, preferredSide?: DiffOverviewSide) => {
       if (markers.length === 0) return;
       const wrapped = ((index % markers.length) + markers.length) % markers.length;
       const marker = markers[wrapped];
@@ -479,9 +557,15 @@ export function GitDiffView({
       }
 
       if (!scrollElement) return;
+      const targetRange =
+        preferredSide === "left" && marker.leftRange
+          ? marker.leftRange
+          : preferredSide === "right" && marker.rightRange
+            ? marker.rightRange
+            : marker;
       const totalHeight = Math.max(1, scrollElement.scrollHeight);
       const markerCenterPx =
-        ((marker.topPercent + marker.heightPercent / 2) / 100) * totalHeight;
+        ((targetRange.topPercent + targetRange.heightPercent / 2) / 100) * totalHeight;
       const targetScroll = Math.max(
         0,
         Math.min(
@@ -495,8 +579,8 @@ export function GitDiffView({
   );
 
   const handleSelectMarker = useCallback(
-    (marker: DiffOverviewMarker) => {
-      jumpToChunkIndex(marker.chunkIndex);
+    (marker: DiffOverviewMarker, side?: DiffOverviewSide) => {
+      jumpToChunkIndex(marker.chunkIndex, side);
     },
     [jumpToChunkIndex]
   );
@@ -671,6 +755,7 @@ export function GitDiffView({
           markers={markers}
           scrollElement={scrollElement}
           activeChunkIndex={activeChunkIndex}
+          mode={diffMode === "rendered" ? "single" : "dual"}
           onSelectMarker={handleSelectMarker}
         />
       </div>

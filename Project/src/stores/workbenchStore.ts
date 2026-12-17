@@ -3,9 +3,45 @@ import {
   ENABLE_MARKETPLACE_UI,
   ENABLE_SIDEBAR_SEARCH_UI,
 } from "../core/config/featureFlags";
+import {
+  type ActivityViewId,
+  DEFAULT_ACTIVITY_BAR_ORDER,
+  reconcileActivityBarOrder,
+  reorderActivityBarIds,
+} from "../core/layout/activityBarOrder";
 import type { PingResponse, RuntimeInfo } from "../core/platform/ipc";
 
-export type ActivityViewId = "workspaces" | "explorer" | "search" | "git" | "marketplace";
+export type { ActivityViewId };
+
+const ACTIVITY_ORDER_KEY = "mdreader.workbench.activityOrder.v1";
+
+export function getEnabledActivityViews(): ActivityViewId[] {
+  return DEFAULT_ACTIVITY_BAR_ORDER.filter((id) => {
+    if (id === "marketplace" && !ENABLE_MARKETPLACE_UI) return false;
+    if (id === "search" && !ENABLE_SIDEBAR_SEARCH_UI) return false;
+    return true;
+  });
+}
+
+function loadActivityOrder(): ActivityViewId[] {
+  const enabled = getEnabledActivityViews();
+  try {
+    const raw = localStorage.getItem(ACTIVITY_ORDER_KEY);
+    if (!raw) return enabled;
+    const parsed = JSON.parse(raw);
+    return reconcileActivityBarOrder(parsed, enabled);
+  } catch {
+    return enabled;
+  }
+}
+
+function saveActivityOrder(order: readonly ActivityViewId[]): void {
+  try {
+    localStorage.setItem(ACTIVITY_ORDER_KEY, JSON.stringify(order));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function normalizeActivityView(view: ActivityViewId): ActivityViewId {
   if (view === "marketplace" && !ENABLE_MARKETPLACE_UI) return "explorer";
@@ -19,6 +55,7 @@ export const SIDEBAR_DEFAULT_WIDTH = 276;
 
 interface WorkbenchState {
   activeView: ActivityViewId;
+  activityOrder: ActivityViewId[];
   sidebarVisible: boolean;
   sidebarWidth: number;
   runtimeInfo: RuntimeInfo | null;
@@ -27,6 +64,8 @@ interface WorkbenchState {
   ipcLoading: boolean;
 
   selectActivityView: (view: ActivityViewId) => void;
+  reorderActivityView: (draggedId: ActivityViewId, insertSlot: number) => void;
+  reloadActivityOrder: () => void;
   toggleSidebar: () => void;
   setSidebarVisible: (visible: boolean) => void;
   setSidebarWidth: (width: number) => void;
@@ -38,6 +77,7 @@ interface WorkbenchState {
 
 export const useWorkbenchStore = create<WorkbenchState>((set) => ({
   activeView: "explorer",
+  activityOrder: loadActivityOrder(),
   sidebarVisible: true,
   sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
   runtimeInfo: null,
@@ -53,6 +93,17 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
       }
       return { activeView: normalized, sidebarVisible: true };
     }),
+
+  reorderActivityView: (draggedId, insertSlot) =>
+    set((state) => {
+      const enabled = getEnabledActivityViews();
+      const base = reconcileActivityBarOrder(state.activityOrder, enabled);
+      const next = reorderActivityBarIds(base, draggedId, insertSlot);
+      saveActivityOrder(next);
+      return { activityOrder: next };
+    }),
+
+  reloadActivityOrder: () => set({ activityOrder: loadActivityOrder() }),
 
   toggleSidebar: () =>
     set((state) => ({ sidebarVisible: !state.sidebarVisible })),

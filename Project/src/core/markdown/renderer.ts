@@ -74,9 +74,102 @@ function createMarkdownPipeline() {
     breaks: false,
   });
 
-  md.use(taskListsPlugin, { enabled: false, label: true, labelAfter: true });
+  md.use(taskListsPlugin, { enabled: false, label: false });
   md.use(footnotePlugin);
   md.use(mathPlugin);
+
+  // Enhance task list checkboxes with accessible names derived from rendered inline text
+  // without duplicating content or exposing raw Markdown syntax (avoids labelAfter bug).
+  md.core.ruler.after("github-task-lists", "mdreader-task-list-a11y", (state) => {
+    const tokens = state.tokens;
+    for (let i = 2; i < tokens.length; i += 1) {
+      const inlineToken = tokens[i];
+      if (
+        inlineToken.type !== "inline" ||
+        !inlineToken.children ||
+        inlineToken.children.length === 0
+      ) {
+        continue;
+      }
+      const listItem = tokens[i - 2];
+      if (
+        listItem.type !== "list_item_open" ||
+        !(listItem.attrGet("class") ?? "").includes("task-list-item")
+      ) {
+        continue;
+      }
+      const firstChild = inlineToken.children[0];
+      if (
+        firstChild.type !== "html_inline" ||
+        !firstChild.content.includes("task-list-item-checkbox")
+      ) {
+        continue;
+      }
+
+      // Trim the single leading space left by markdown-it-task-lists (.slice(3) on "[ ] ")
+      const secondChild = inlineToken.children[1];
+      if (secondChild && secondChild.type === "text" && secondChild.content.startsWith(" ")) {
+        secondChild.content = secondChild.content.slice(1);
+      }
+
+      // Extract plain accessible text from inline children (skipping the checkbox itself)
+      const textParts: string[] = [];
+      for (let j = 1; j < inlineToken.children.length; j += 1) {
+        const child = inlineToken.children[j];
+        if (child.type === "text" || child.type === "code_inline") {
+          textParts.push(child.content);
+        } else if (child.type === "softbreak" || child.type === "hardbreak") {
+          textParts.push(" ");
+        }
+      }
+      const plainLabel = textParts.join("").replace(/\s+/g, " ").trim();
+      const isChecked = firstChild.content.includes("checked=");
+      const ariaLabel = plainLabel || (isChecked ? "已完成任务" : "未完成任务");
+      if (!firstChild.content.includes("aria-label=")) {
+        firstChild.content = firstChild.content.replace(
+          />$/,
+          ` aria-label="${escapeHtmlAttr(ariaLabel)}">`
+        );
+      }
+    }
+  });
+
+  // Classify short table header cells and short numeric/ID cells so they never squeeze into 1-char vertical columns
+  md.core.ruler.after("mdreader-task-list-a11y", "mdreader-table-cell-classes", (state) => {
+    const tokens = state.tokens;
+    for (let i = 0; i < tokens.length - 1; i += 1) {
+      const open = tokens[i];
+      if (open.type !== "th_open" && open.type !== "td_open") continue;
+      const inlineToken = tokens[i + 1];
+      if (!inlineToken || inlineToken.type !== "inline") continue;
+
+      const textParts: string[] = [];
+      for (const child of inlineToken.children ?? []) {
+        if (child.type === "text" || child.type === "code_inline") {
+          textParts.push(child.content);
+        }
+      }
+      const text = textParts.join("").replace(/\s+/g, " ").trim();
+      if (!text) continue;
+
+      // Estimate visual column width (CJK chars count as 2, ASCII as 1)
+      let visualLen = 0;
+      for (const ch of text) {
+        visualLen += ch.charCodeAt(0) > 0xff ? 2 : 1;
+      }
+
+      const isShortHeader = open.type === "th_open" && visualLen <= 24;
+      const isShortIdCell =
+        open.type === "td_open" &&
+        visualLen <= 10 &&
+        /^[#vV]?\d+(?:[.\-_]\d+)*%?$|^[\w./+-]{1,8}$/.test(text);
+
+      if (isShortHeader || isShortIdCell) {
+        const existing = open.attrGet("class");
+        open.attrSet("class", existing ? `${existing} mdr-cell-nowrap` : "mdr-cell-nowrap");
+      }
+    }
+  });
 
   for (const pluginFn of dynamicMarkdownPlugins.values()) {
     try {
@@ -92,7 +185,6 @@ function createMarkdownPipeline() {
     "blockquote_open",
     "bullet_list_open",
     "ordered_list_open",
-    "table_open",
   ] as const;
 
   for (const ruleName of lineTrackedRules) {
@@ -107,6 +199,24 @@ function createMarkdownPipeline() {
       return prev(tokens, idx, options, env, self);
     };
   }
+
+  // Wrap tables in a dedicated horizontal scroll container so wide tables never overflow the page
+  const defaultTableOpen =
+    md.renderer.rules.table_open ??
+    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
+  const defaultTableClose =
+    md.renderer.rules.table_close ??
+    ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
+
+  md.renderer.rules.table_open = (tokens, idx, options, env, self) => {
+    const token = tokens[idx];
+    const lineAttr =
+      token.map && token.level === 0 ? ` data-source-line="${token.map[0]}"` : "";
+    return `<div class="mdr-table-wrap"${lineAttr}>${defaultTableOpen(tokens, idx, options, env, self)}`;
+  };
+  md.renderer.rules.table_close = (tokens, idx, options, env, self) => {
+    return `${defaultTableClose(tokens, idx, options, env, self)}</div>\n`;
+  };
 
   // Headings: stable unique IDs + TOC collection + source line
   const defaultHeadingOpen =
@@ -249,6 +359,7 @@ export function renderMarkdownDocument(source: string): RenderedMarkdown {
       "checked",
       "disabled",
       "aria-hidden",
+      "aria-label",
       "loading",
     ],
   });

@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -17,6 +18,10 @@ import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { createCodeMirrorThemeExtension } from "../core/editor/codemirrorTheme";
 import { createIndentRainbowExtension } from "../core/editor/indentRainbow";
+import {
+  computeMinimapWheelStep,
+  normalizeWheelDeltaPx,
+} from "../core/editor/minimapWheel";
 import {
   getOrCreateEditorState,
   saveEditorState,
@@ -62,6 +67,7 @@ export const MarkdownEditorPane = forwardRef<
   const onTopLineRef = useRef(onTopLineChange);
   const suppressScrollReportUntilRef = useRef(0);
   const scrollRafRef = useRef<number | null>(null);
+  const wheelFractionRef = useRef(0);
 
   const currentTheme = useSettingsStore((s) => s.appliedTheme.theme);
   const editorVisual = useSettingsStore((s) => s.editorVisual);
@@ -131,6 +137,7 @@ export const MarkdownEditorPane = forwardRef<
 
     return () => {
       scroller.removeEventListener("scroll", handleScroll);
+      wheelFractionRef.current = 0;
       if (scrollRafRef.current !== null) {
         cancelAnimationFrame(scrollRafRef.current);
         scrollRafRef.current = null;
@@ -299,6 +306,43 @@ export const MarkdownEditorPane = forwardRef<
     []
   );
 
+  const handleMinimapWheel = useCallback((event: WheelEvent) => {
+    if (event.ctrlKey || event.metaKey) return;
+    const view = viewRef.current;
+    if (!view) return;
+
+    const scroller = view.scrollDOM;
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const deltaPx = normalizeWheelDeltaPx({
+      deltaY: event.deltaY,
+      deltaMode: event.deltaMode,
+      lineHeight: view.defaultLineHeight || 20,
+      pageHeight: scroller.clientHeight || 400,
+    });
+
+    const step = computeMinimapWheelStep(
+      scroller.scrollTop,
+      maxScroll,
+      deltaPx,
+      wheelFractionRef.current
+    );
+
+    if (!step.consumed) {
+      wheelFractionRef.current = 0;
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    scroller.scrollTop = step.nextScrollTop;
+    const actual = scroller.scrollTop;
+    wheelFractionRef.current =
+      step.nextScrollTop <= 0 || step.nextScrollTop >= maxScroll
+        ? 0
+        : step.nextScrollTop - actual;
+  }, []);
+
   return (
     <div className="mdr-editor-with-minimap">
       <div ref={hostRef} className="mdr-editor-host" />
@@ -308,6 +352,7 @@ export const MarkdownEditorPane = forwardRef<
           theme={currentTheme}
           tabSize={editorVisual.indentWidth}
           scrollElement={scrollElement}
+          onWheelScroll={handleMinimapWheel}
         />
       )}
     </div>

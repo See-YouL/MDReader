@@ -163,6 +163,39 @@ select {
   background: var(--mdr-ui-activity-indicator);
 }
 
+.mdr-activity-group.is-reordering .mdr-activity-btn {
+  cursor: grabbing;
+}
+
+.mdr-activity-btn.is-dragging {
+  opacity: 0.45;
+  background: var(--mdr-ui-surface-hover);
+}
+
+.mdr-activity-btn.is-drop-before::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: -3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--mdr-ui-accent);
+  pointer-events: none;
+}
+
+.mdr-activity-btn.is-drop-after::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--mdr-ui-accent);
+  pointer-events: none;
+}
+
 /* Side Bar */
 .mdr-sidebar {
   flex-shrink: 0;
@@ -248,12 +281,52 @@ select {
   background: var(--mdr-ui-focus);
 }
 
-/* Explorer Accordion Layout */
+/* Explorer & Standalone Sidebar Panels */
 .mdr-explorer {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+.mdr-standalone-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mdr-standalone-panel-bar {
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid var(--mdr-ui-border);
+  background: var(--mdr-ui-sidebar-bg);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--mdr-ui-sidebar-header-fg);
+  user-select: none;
+}
+
+.mdr-standalone-panel-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mdr-standalone-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 0;
 }
 
 .mdr-accordion {
@@ -660,7 +733,16 @@ select {
 }
 
 .mdr-reader-scroll {
-  padding: 20px 44px 56px;
+  padding: 20px clamp(18px, 3.2vw, 44px) 56px;
+  overflow-x: hidden;
+}
+
+.mdr-reader-scroll.is-full-width .mdr-markdown-body,
+.mdr-reader-scroll.is-full-width .mdr-doc-breadcrumb {
+  max-width: none;
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 /* Document Breadcrumb & Markdown Typography */
@@ -764,11 +846,23 @@ select {
   margin-bottom: 0;
 }
 
+.mdr-markdown-body .mdr-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 1.2em;
+}
+
 .mdr-markdown-body table {
   width: 100%;
   border-collapse: collapse;
   margin: 0 0 1.2em;
   font-size: 14px;
+  table-layout: auto;
+}
+
+.mdr-markdown-body .mdr-table-wrap > table {
+  margin: 0;
 }
 
 .mdr-markdown-body th,
@@ -776,11 +870,19 @@ select {
   padding: 8px 12px;
   border: 1px solid var(--mdr-ui-border);
   text-align: left;
+  vertical-align: top;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .mdr-markdown-body th {
   background: var(--mdr-ui-surface);
   font-weight: 600;
+}
+
+.mdr-markdown-body .mdr-cell-nowrap {
+  white-space: nowrap;
+  word-break: keep-all;
 }
 
 .mdr-markdown-body ul,
@@ -981,21 +1083,39 @@ select {
 /* M2: GFM Task Lists & Footnotes */
 .mdr-markdown-body .contains-task-list {
   list-style: none;
-  padding-left: 0.4em;
+  padding-left: 0;
+}
+
+.mdr-markdown-body li > .contains-task-list {
+  margin-top: 0.35em;
+  margin-bottom: 0.35em;
+  padding-left: 0;
 }
 
 .mdr-markdown-body .task-list-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  position: relative;
+  display: block;
+  padding-left: 1.65em;
+  list-style: none;
+}
+
+.mdr-markdown-body .task-list-item > p:first-child {
+  margin-top: 0;
+}
+
+.mdr-markdown-body .task-list-item > p:last-child {
+  margin-bottom: 0;
 }
 
 .mdr-markdown-body .task-list-item-checkbox {
-  margin-top: 0.42em;
+  position: absolute;
+  left: 0;
+  top: 0.32em;
+  margin: 0;
   accent-color: var(--mdr-ui-accent);
   width: 15px;
   height: 15px;
-  flex-shrink: 0;
+  pointer-events: none;
 }
 
 .mdr-markdown-body .footnotes-sep {
@@ -1433,12 +1553,19 @@ kbd {
   user-select: none;
 }
 
-.mdr-doc-toolbar-left,
+.mdr-doc-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .mdr-doc-toolbar-right {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .mdr-segmented {
@@ -2004,14 +2131,25 @@ mark.mdr-find-hit.is-current {
 .mdr-git-commit-input {
   width: 100%;
   resize: vertical;
-  min-height: 46px;
-  padding: 6px 8px;
-  border-radius: 5px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border-radius: 4px;
   border: 1px solid var(--mdr-ui-input-border);
   background: var(--mdr-ui-input-bg);
   color: var(--mdr-ui-fg);
-  font-size: 12px;
-  line-height: 1.45;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.mdr-git-commit-input::placeholder {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: var(--mdr-ui-fg-muted);
+  opacity: 1;
 }
 
 .mdr-git-commit-input:focus {
@@ -2025,25 +2163,56 @@ mark.mdr-find-hit.is-current {
 
 .mdr-git-split-btn {
   display: flex;
+  align-items: stretch;
   width: 100%;
-  border-radius: 6px;
+  height: 26px;
+  min-height: 26px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 .mdr-git-split-main {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  border-radius: 6px 0 0 6px !important;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px !important;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1;
+  border-radius: 4px 0 0 4px !important;
   justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.mdr-git-split-main > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdr-git-split-main > svg,
+.mdr-git-split-caret > svg {
+  flex-shrink: 0;
 }
 
 .mdr-git-split-caret {
-  width: 30px;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
   padding: 0 !important;
   flex-shrink: 0;
-  border-radius: 0 6px 6px 0 !important;
+  border-radius: 0 4px 4px 0 !important;
   border-left: 1px solid rgba(255, 255, 255, 0.24) !important;
   justify-content: center;
+}
+
+.mdr-git-split-main:disabled,
+.mdr-git-split-caret:disabled {
+  height: 26px;
+  min-height: 26px;
 }
 
 .mdr-git-menu-anchor {
@@ -2631,7 +2800,7 @@ mark.mdr-find-hit.is-current {
   background: var(--mdr-diff-gutter-removed-bg);
 }
 
-/* Rightmost VS Code Diff Overview Ruler (Red / Green / Yellow change minimap) */
+/* Rightmost VS Code Diff Overview Ruler (Single for Rendered, Dual-Column for Source Diff) */
 .mdr-diff-overview-ruler {
   position: relative;
   width: 16px;
@@ -2643,20 +2812,44 @@ mark.mdr-find-hit.is-current {
   touch-action: none;
 }
 
+.mdr-diff-overview-ruler.is-dual {
+  width: clamp(32px, 2.65%, 66px);
+  padding: 0 4px;
+}
+
+.mdr-diff-overview-columns {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  gap: 2px;
+}
+
+.mdr-diff-overview-col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.mdr-diff-overview-col.is-left {
+  border-right: 1px solid rgba(128, 128, 128, 0.16);
+}
+
 .mdr-diff-overview-viewport {
   position: absolute;
   left: 0;
   right: 0;
-  background: rgba(128, 128, 128, 0.28);
+  background: rgba(128, 128, 128, 0.22);
   border-top: 1px solid rgba(128, 128, 128, 0.42);
   border-bottom: 1px solid rgba(128, 128, 128, 0.42);
   pointer-events: none;
-  z-index: 1;
+  z-index: 3;
   transition: background-color 0.12s ease;
 }
 
 .mdr-diff-overview-ruler:hover .mdr-diff-overview-viewport {
-  background: rgba(128, 128, 128, 0.42);
+  background: rgba(128, 128, 128, 0.34);
 }
 
 .mdr-diff-overview-marker {
@@ -2673,12 +2866,24 @@ mark.mdr-find-hit.is-current {
   transition: transform 0.1s ease, opacity 0.1s ease;
 }
 
+.mdr-diff-overview-ruler.is-dual .mdr-diff-overview-marker {
+  left: 1px;
+  right: 1px;
+  border-radius: 1px;
+}
+
 .mdr-diff-overview-marker:hover,
 .mdr-diff-overview-marker.is-active {
   opacity: 1;
   left: 1px;
   right: 1px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.mdr-diff-overview-ruler.is-dual .mdr-diff-overview-marker:hover,
+.mdr-diff-overview-ruler.is-dual .mdr-diff-overview-marker.is-active {
+  left: 0;
+  right: 0;
 }
 
 .mdr-diff-overview-marker.is-added {
