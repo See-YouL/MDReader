@@ -21,8 +21,8 @@ import { useI18n } from "../core/i18n";
 import {
   DOC_FONT_SIZE_MAX,
   DOC_FONT_SIZE_MIN,
-  UI_FONT_SCALE_MAX,
-  UI_FONT_SCALE_MIN,
+  UI_ZOOM_MAX,
+  UI_ZOOM_MIN,
 } from "../core/layout/fontScale";
 import {
   type DetectedProjectResult,
@@ -55,7 +55,7 @@ import type { SettingsSectionId } from "./SettingsMenuPopover";
 import { UpdateCard } from "./UpdateCard";
 
 interface SettingsViewProps {
-  onOpenReleaseNotes?: () => void;
+  onOpenReleaseNotes?: (version?: "1.1.0") => void;
 }
 
 function formatNextSwitch(date: Date | null): string {
@@ -364,6 +364,8 @@ export function SettingsView({ onOpenReleaseNotes }: SettingsViewProps) {
               key={item.id}
               type="button"
               className={`mdr-settings-nav-item ${active ? "is-active" : ""}`}
+              title={item.label}
+              aria-label={item.label}
               onClick={() => setActiveSettingsSection(item.id)}
             >
               <Icon size={15} />
@@ -444,9 +446,9 @@ export function SettingsView({ onOpenReleaseNotes }: SettingsViewProps) {
                     <div className="mdr-range-row">
                       <input
                         type="range"
-                        min={Math.round(UI_FONT_SCALE_MIN * 100)}
-                        max={Math.round(UI_FONT_SCALE_MAX * 100)}
-                        step={5}
+                        min={Math.round(UI_ZOOM_MIN * 100)}
+                        max={Math.round(UI_ZOOM_MAX * 100)}
+                        step={10}
                         value={Math.round(uiFontScale * 100)}
                         onChange={(e) => {
                           setUiFontScale(Number(e.target.value) / 100);
@@ -1188,10 +1190,14 @@ export function SettingsView({ onOpenReleaseNotes }: SettingsViewProps) {
                   <button
                     type="button"
                     className="mdr-btn-secondary"
-                    onClick={onOpenReleaseNotes}
+                    onClick={() => onOpenReleaseNotes()}
                   >
                     <Sparkles size={14} />
                     <span>{messages.settings.releaseNotesBtn}</span>
+                  </button>
+                  <button type="button" className="mdr-btn-secondary"
+                    onClick={() => onOpenReleaseNotes("1.1.0")}>
+                    {locale === "zh-CN" ? "查看 v1.1.0 更新说明" : "What’s new in v1.1.0"}
                   </button>
                 </div>
               )}

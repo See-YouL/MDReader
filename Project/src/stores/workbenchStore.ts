@@ -5,7 +5,7 @@ import {
 } from "../core/config/featureFlags";
 import type { PingResponse, RuntimeInfo } from "../core/platform/ipc";
 
-export type ActivityViewId = "explorer" | "search" | "git" | "marketplace";
+export type ActivityViewId = "workspaces" | "explorer" | "search" | "git" | "marketplace";
 
 function normalizeActivityView(view: ActivityViewId): ActivityViewId {
   if (view === "marketplace" && !ENABLE_MARKETPLACE_UI) return "explorer";

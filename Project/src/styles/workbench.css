@@ -14,7 +14,7 @@ body,
   overflow: hidden;
   font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC",
     "Microsoft YaHei", sans-serif;
-  font-size: calc(13px * var(--mdr-ui-font-scale, 1));
+  font-size: 13px;
   line-height: 1.5;
   background-color: var(--mdr-ui-bg);
   color: var(--mdr-ui-fg);
@@ -2696,6 +2696,15 @@ mark.mdr-find-hit.is-current {
 /* PDF Export Modal */
 .mdr-pdf-modal {
   max-width: 490px;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.mdr-pdf-modal .mdr-modal-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--mdr-ui-bg);
+  flex-wrap: wrap;
 }
 
 .mdr-pdf-modal-header {
@@ -4027,13 +4036,6 @@ mark.mdr-find-hit.is-current {
   outline-offset: -2px;
 }
 
-@media (max-width: 900px) {
-  .mdr-titlebar-search-hint {
-    display: none;
-  }
-}
-
-
 /* ============================================================================
  * v1.1.0 Additions: Resizable Pane Stack, Settings Popover, Categorized Settings,
  * Zoom Toast, Code Minimap, Indent Rainbow, Rendered Markdown Diff, Workspace Manager
@@ -4328,7 +4330,8 @@ mark.mdr-find-hit.is-current {
 
 .mdr-code-minimap {
   position: relative;
-  width: 74px;
+  touch-action: none;
+  width: clamp(44px, 16%, 100px);
   flex-shrink: 0;
   height: 100%;
   border-left: 1px solid var(--mdr-ui-border);
@@ -4410,10 +4413,56 @@ mark.mdr-find-hit.is-current {
 }
 
 /* Workspace Manager & Multi-Root Explorer */
-.mdr-ws-manager {
+.mdr-ws-manager { overflow: auto; padding-bottom: 12px; }
+.mdr-ws-tools {
+  position: sticky;
+  top: 0;
   display: flex;
-  flex-direction: column;
-  padding: 2px 0;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px 8px;
+  background: var(--mdr-ui-bg);
+}
+.mdr-ws-manager h3 {
+  margin: 10px 12px 4px;
+  font-size: 11px;
+  color: var(--mdr-ui-fg-muted);
+  text-transform: uppercase;
+}
+.mdr-ws-manager input {
+  min-width: 0;
+  flex: 1;
+  padding: 5px;
+  background: var(--mdr-ui-bg);
+  color: inherit;
+  border: 1px solid var(--mdr-ui-border);
+}
+.mdr-ws-manager > input { margin: 4px 8px; width: calc(100% - 16px); }
+.mdr-ws-open, .mdr-ws-another {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  padding: 4px 0;
+  border: 0;
+  cursor: pointer;
+}
+.mdr-ws-open svg { flex: none; }
+.mdr-ws-another { padding: 6px 12px; font-size: 12px; color: var(--mdr-ui-fg-muted); }
+.mdr-ws-another:hover { background: var(--mdr-ui-surface-hover); color: var(--mdr-ui-fg); }
+.mdr-mini-btn.mdr-ws-add { width: auto; white-space: nowrap; font-size: 11px; padding: 0 3px; }
+.mdr-ws-check { color: #21b65c; }
+.mdr-root-menu { display: contents; }
+.mdr-context-menu { max-height: calc(100vh - 8px); overflow-y: auto; }
+.mdr-titlebar-menu { max-height: calc(100vh - 44px); overflow-y: auto; }
+@media (max-height: 440px), (max-width: 550px) {
+  .mdr-settings-popover { max-height: calc(100vh - 36px); overflow-y: auto; }
+  .mdr-settings-submenu-wrap .mdr-settings-submenu { position: static; box-shadow: none; }
 }
 
 .mdr-ws-inline-form {
@@ -4471,6 +4520,7 @@ mark.mdr-find-hit.is-current {
   flex-shrink: 0;
 }
 
+.mdr-ws-item:focus-within .mdr-ws-item-actions,
 .mdr-ws-item:hover .mdr-ws-item-actions {
   display: inline-flex;
 }
@@ -4502,6 +4552,7 @@ mark.mdr-find-hit.is-current {
   flex-shrink: 0;
 }
 
+.mdr-multiroot-header:focus-within .mdr-multiroot-actions,
 .mdr-multiroot-header:hover .mdr-multiroot-actions {
   display: inline-flex;
 }
@@ -4512,4 +4563,51 @@ mark.mdr-find-hit.is-current {
 
 .mdr-git-multiroot-picker select {
   width: 100%;
+}
+
+/* Keep controls reachable at high WebView zoom, including with the sidebar open. */
+@media screen {
+  .mdr-workbench, .mdr-main-area { container-type: inline-size; }
+  .mdr-sidebar { max-width: max(180px, calc(100vw - 320px)); }
+  .mdr-doc-toolbar .mdr-segmented, .mdr-doc-toolbar-right {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .mdr-ws-another {
+    position: sticky;
+    bottom: 0;
+    background: var(--mdr-ui-sidebar-bg);
+  }
+}
+@container (max-width: 940px) {
+  .mdr-titlebar { grid-template-columns: minmax(100px, 1fr) minmax(0, 38%) minmax(max-content, 1fr); }
+  .mdr-titlebar-search-hint { display: none; }
+}
+@container (max-width: 540px) {
+  .mdr-titlebar { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+  .mdr-window-btn { width: 32px; }
+  .mdr-titlebar-search-label { display: none; }
+}
+@container (max-width: 640px) {
+  .mdr-settings-layout { flex-direction: column; }
+  .mdr-settings-nav {
+    width: 100%;
+    flex-direction: row;
+    padding: 4px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--mdr-ui-border);
+  }
+  .mdr-settings-nav-title { display: none; }
+  .mdr-settings-nav-item { width: auto; flex: none; white-space: nowrap; }
+  .mdr-settings-content { padding: 10px; }
+  .mdr-settings .mdr-card { padding: 10px; }
+  .mdr-settings .mdr-form-row { grid-template-columns: minmax(0, 1fr); }
+  .mdr-range-row input[type="range"], .mdr-field select { min-width: 0; }
+  .mdr-doc-meta { display: none; }
+}
+@container (max-width: 360px) {
+  .mdr-doc-toolbar { padding: 0 4px; gap: 4px; }
+  .mdr-doc-toolbar button span { display: none; }
+  .mdr-settings-nav-item { padding: 7px; }
+  .mdr-settings-nav-item:not(.is-active) span { display: none; }
 }

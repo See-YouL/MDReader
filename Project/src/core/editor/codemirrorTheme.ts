@@ -4,7 +4,7 @@ import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import type { RegisteredTheme } from "../theme/vscodeThemeAdapter";
 
-function pickTokenColor(theme: RegisteredTheme, scopes: string[], fallback: string): string {
+export function pickTokenColor(theme: RegisteredTheme, scopes: string[], fallback: string): string {
   const tokenColors = theme.definition.tokenColors ?? [];
   for (const target of scopes) {
     for (const rule of tokenColors) {

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import {
   exportDocumentPdf,
+  setWindowZoom,
   openLocalPath,
   pickSavePdfPath,
   revealInFileManager,
@@ -88,6 +89,10 @@ export function PdfExportModal({
     if (!open) return;
     setError(null);
     setExportedPath(null);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !exporting) {
         e.preventDefault();
@@ -109,11 +114,13 @@ export function PdfExportModal({
 
     setExporting(true);
     let restoreView: (() => void) | null = null;
+    const resetZoom = useSettingsStore.getState().uiFontScale !== 1;
     const prevApplied = useSettingsStore.getState().appliedTheme;
     const switchedToLight =
       printTheme === "wcag-light" && prevApplied.appearance !== "light";
 
     try {
+      if (resetZoom) await setWindowZoom(1);
       restoreView = await onBeforeExportPrepare();
 
       if (switchedToLight) {
@@ -150,6 +157,7 @@ export function PdfExportModal({
       if (switchedToLight) {
         useSettingsStore.getState().syncAppliedTheme();
       }
+      if (resetZoom) await setWindowZoom(useSettingsStore.getState().uiFontScale).catch(console.error);
       restoreView?.();
       setExporting(false);
     }

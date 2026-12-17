@@ -59,9 +59,9 @@ MDReader/
 │   │   │   └── WorkbenchShell.tsx              # 工作台、极简淡色 Logo 空画布、设置菜单、分区缩放、多窗口与更新日志首启调度
 │   │   ├── assets/                             # 前端打包内嵌离线资源
 │   │   │   ├── demos/                          # 离线内嵌于更新说明文档的演示动画图
-│   │   │   └── release-notes/                  # 中/英版本更新说明 Markdown（v1.1.0.zh-CN.md / v1.1.0.en-US.md）
+│   │   │   └── release-notes/                  # 中/英版本更新说明 Markdown（v1.1.0 与 v1.1.1，zh-CN / en-US）
 │   │   ├── components/                         # 通用与主内容区组件
-│   │   │   ├── CodeMinimap.tsx                 # 源码编辑器右侧 Canvas 代码缩略图与实时视口拖拽滑块
+│   │   │   ├── CodeMinimap.tsx                 # 高 DPI 字符缩略图、活动行与同步拖拽滑块
 │   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换 / Git 放弃与智能提交 / 插件卸载）
 │   │   │   ├── DiffOverviewRuler.tsx           # Diff 编辑器最右侧红/绿/黄变更缩略图导航条与实时视口拖拽滑块
 │   │   │   ├── DocumentWorkspaceView.tsx       # 纯阅读/分屏预览/纯源码三态切换、同步滚动、PDF 导出与冲突提示条
@@ -71,7 +71,7 @@ MDReader/
 │   │   │   ├── MarkdownEditorPane.tsx          # CodeMirror 6 源码编辑面板（独立状态、彩虹缩进与右侧 Minimap）
 │   │   │   ├── MarkdownReaderView.tsx          # Markdown 纯阅读视图、大纲滚动联动与内链跳转
 │   │   │   ├── MarkdownRenderedDiffView.tsx    # 双栏 Markdown 富文本渲染 Diff 对比视图（红/绿块级标注与同步滚动）
-│   │   │   ├── PdfExportModal.tsx              # 原生矢量 PDF 导出配置弹窗与打印就绪管线
+│   │   │   ├── PdfExportModal.tsx              # 原生矢量 PDF 导出配置、结果提示与打印就绪管线
 │   │   │   ├── ResizablePaneStack.tsx          # 侧边栏通用可拖拽垂直分栏容器（折叠自适应、双击复位与持久化）
 │   │   │   ├── SettingsMenuPopover.tsx         # 左下角仿 VS Code 设置二级弹出菜单
 │   │   │   ├── SettingsView.tsx                # 双栏分类设置页（常规与语言 / 外观与主题 / 标签分组 / VS Code / 代理 / Git / 更新）
@@ -84,7 +84,8 @@ MDReader/
 │   │   │   ├── editor/                         # CodeMirror 6 编辑器核心适配
 │   │   │   │   ├── codemirrorTheme.ts          # 从当前 VS Code 主题 JSON 动态生成高对比度鲜艳编辑器配色
 │   │   │   │   ├── editorStateCache.ts         # 按标签隔离的 EditorState 撤销/重做栈与彩虹缩进缓存
-│   │   │   │   └── indentRainbow.ts            # 行首空格/TAB 彩虹色缩进层次高亮扩展
+│   │   │   │   ├── indentRainbow.ts            # 行首空格/TAB 彩虹色缩进层次高亮扩展
+│   │   │   │   └── minimapRenderer.ts          # 分词、字符绘制与长文档视口映射
 │   │   │   ├── git/                            # Git 源代码管理与 Diff 缩略图核心纯逻辑
 │   │   │   │   ├── commitActionState.ts        # 仿 VS Code 统一提交/同步/发布主按钮与智能提交状态机
 │   │   │   │   ├── diffOverview.ts             # Diff 变更块红/绿/黄分类、比例坐标与缩略图滚动映射算法
@@ -95,8 +96,9 @@ MDReader/
 │   │   │   │   └── zh-CN.ts                    # 简体中文界面词典
 │   │   │   ├── layout/                         # 工作台布局与交互核心纯逻辑
 │   │   │   │   ├── autoHideScrollbars.ts       # 全局竖向/横向滚动条悬停/滚动显隐监听器
-│   │   │   │   ├── fontScale.ts                # 文档内/全局 UI 分区字体缩放边界与样式应用算法
-│   │   │   │   └── paneSizing.ts               # 侧边栏垂直分栏权重计算与拖拽约束算法
+│   │   │   │   ├── fontScale.ts                # 文档字号和整窗缩放边界及文档样式
+│   │   │   │   ├── paneSizing.ts               # 侧边栏垂直分栏权重计算与拖拽约束算法
+│   │   │   │   └── useMenuPosition.ts          # 缩放和调整窗口时约束标签与目录树右键菜单位置
 │   │   │   ├── markdown/                       # Markdown 全离线解析与扩展渲染
 │   │   │   │   ├── mathPlugin.ts               # KaTeX 离线数学公式插件（防金额 $ 误判）
 │   │   │   │   ├── mermaidRenderer.ts          # Mermaid 离线图表渲染、SVG 哈希缓存与语法容错
@@ -124,8 +126,9 @@ MDReader/
 │   │   │       └── vscodeThemeAdapter.ts       # JSONC 解析与 VS Code 颜色到 Design Tokens 映射
 │   │   ├── features/                           # 左侧活动栏功能面板
 │   │   │   ├── explorer/                       # 资源管理器模块
-│   │   │   │   ├── ExplorerPanel.tsx           # 4 栏可拖拽资源管理器（工作区管理器、已打开文档、多根目录树与大纲）
-│   │   │   │   └── WorkspaceManagerSection.tsx # 工作区方案保存、重命名、切换、删除与新窗口打开管理器
+│   │   │   │   └── ExplorerPanel.tsx           # 三栏资源管理器（已打开文档、多根目录树与大纲）
+│   │   │   ├── workspaces/                     # 工作区管理器活动栏
+│   │   │   │   └── WorkspacesPanel.tsx         # 单目录收藏、筛选排序、追加、替换和新窗口打开
 │   │   │   ├── git/                            # Git 版本管理模块
 │   │   │   │   └── GitPanel.tsx                # 3 栏可拖拽源代码管理面板（多仓库切换、统一提交按钮与可展开时间线）
 │   │   │   ├── marketplace/                    # 插件市场模块（暂通过开关隐藏，待 [BIG]-08 恢复）
@@ -140,9 +143,9 @@ MDReader/
 │   │   │   ├── tabStore.ts                     # 窗口隔离多标签状态（含只读更新说明标签）、保存与热重载
 │   │   │   ├── updateStore.ts                  # 启动检查调度、并发去重与更新提示状态
 │   │   │   ├── workbenchStore.ts               # 工作台面板、侧边栏宽/折叠与视图开关守卫状态
-│   │   │   └── workspaceStore.ts               # 多根工作区目录挂载、已保存工作区方案 CRUD 与文件操作
+│   │   │   └── workspaceStore.ts               # 多根目录挂载、单目录收藏与旧版组合迁移、文件操作
 │   │   ├── styles/                             # 样式与设计系统
-│   │   │   ├── print.css                       # PDF 导出专用 @media print 矢量排版样式
+│   │   │   ├── print.css                       # PDF 矢量打印样式，页边距由 WebView2 控制
 │   │   │   ├── tokens.css                      # 基础回退 CSS Design Tokens
 │   │   │   └── workbench.css                   # 工作台、自动隐藏滚动条、分栏拖拽、设置菜单、Minimap、渲染 Diff 与阅读排版样式
 │   │   ├── types/                              # 前端补充类型声明
@@ -168,7 +171,7 @@ MDReader/
 │   │   │   │   ├── system.rs                   # 后端连通性 ping 与运行时信息命令及单测
 │   │   │   │   ├── updater.rs                  # 正式版查询（接入统一代理）、安装类型识别、资产校验与单测
 │   │   │   │   ├── vscode_integration.rs       # VS Code 环境探测、桥接插件安装/卸载、JSONC 安全配置及单测
-│   │   │   │   └── window.rs                   # 原生窗口主题同步、多窗口独立创建与跨窗口偏好广播命令
+│   │   │   │   └── window.rs                   # 原生整窗缩放、主题同步、异步创建窗口与偏好广播
 │   │   │   ├── core/                           # Rust 核心通用基础设施
 │   │   │   │   ├── http.rs                     # 统一 HTTP/SOCKS5 客户端、Windows 系统代理探测与连通测试及单测
 │   │   │   │   └── mod.rs                      # 核心模块导出
@@ -198,7 +201,8 @@ MDReader/
 │   │   ├── git.test.mjs                        # Git 统一提交状态机、Diff 红/绿/黄缩略图映射与 diffEditor 主题适配测试
 │   │   ├── titlebar.test.mjs                   # 顶部栏工作区名解析、快速搜索过滤及主题同色适配测试
 │   │   ├── updates.test.mjs                    # 启动、离线、并发检查、忽略版本与 Markdown 更新说明渲染测试
-│   │   └── v110.test.mjs                       # 分栏算法、字体缩放、彩虹缩进、渲染 Diff、首启更新日志、i18n 键一致性与 CSS 变量完整性测试
+│   │   ├── v110.test.mjs                       # 分栏算法、字体缩放、彩虹缩进、渲染 Diff、首启更新日志、i18n 键一致性与 CSS 变量完整性测试
+│   │   └── v111.test.mjs                       # 双版本离线动图、字符缩略图、收藏迁移与追加、整窗缩放测试
 │   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本
 │   │   ├── build-vsix.mjs                      # 零依赖 VSIX 打包脚本（输出至 src-tauri/resources/）
 │   │   ├── extension.js                        # CustomReadonlyEditor 与右键快捷打开 MDReader 实现

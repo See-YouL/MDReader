@@ -12,6 +12,30 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 13:34:58 (UTC+8)
+- **日期时间**：2026-12-17 13:34:58 (UTC+8)
+- **修改的文件**：
+  - 修改 Project/src-tauri/src/commands/window.rs、Project/src-tauri/src/lib.rs、Project/src/components/PdfExportModal.tsx、Project/src/styles/print.css、Project/src/styles/workbench.css
+  - 修改 Plan/11-MDReader-v1.1.1体验精修与工作区管理器重构计划.md、AGENTS.md、Operation.md
+  - 本地验收目录 Project/src-tauri/target/qa111/ 新增及复测更新 server.mjs、check.js、drag.js、sample.md、compare.py、main.txt、win-1.txt、win-2.txt、drag-main.txt、drag-win-1.txt 和 {read60,read100,read200,split200,source60}{.pdf,-1.png,-2.png,-3.png,-preview.jpg}
+  - 重新生成 Project/dist/、Project/src-tauri/target/{debug,release}/ 构建产物及 Project/src-tauri/target/release/bundle/nsis/MDReader_1.1.1_x64-setup.exe、Project/src-tauri/target/release/bundle/msi/MDReader_1.1.1_x64_zh-CN.msi
+- **修改文件的作用**：修复 Windows 新窗口卡死、导出提示消失、打印页边距被覆盖与高缩放弹窗操作问题。实测多根目录、双向同步、命令行新窗口、缩略图拖动及五组 PDF，记录未验收项并更新目录说明。重新测试与打包，未安装或发布。
+- **Agent 工具**：OpenAI Codex
+- **大语言模型**：GPT-6
+
+### 2026-12-17 13:16:48 (UTC+8)
+- **日期时间**：2026-12-17 13:16:48 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/src/assets/release-notes/v1.1.1.en-US.md`、`Project/src/assets/release-notes/v1.1.1.zh-CN.md`、`Project/src/core/editor/minimapRenderer.ts`、`Project/src/core/layout/useMenuPosition.ts`、`Project/src/features/workspaces/WorkspacesPanel.tsx`、`Project/tests/v111.test.mjs`
+  - 修改 `AGENTS.md`、`Plan/11-MDReader-v1.1.1体验精修与工作区管理器重构计划.md`、`Project/package-lock.json`、`Project/package.json`、`Project/src-tauri/Cargo.lock`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/src/commands/window.rs`、`Project/src-tauri/src/lib.rs`、`Project/src-tauri/tauri.conf.json`、`Project/src/app/WorkbenchShell.tsx`、`Project/src/assets/release-notes/v1.1.0.zh-CN.md`、`Project/src/components/CodeMinimap.tsx`、`Project/src/components/MarkdownEditorPane.tsx`、`Project/src/components/MarkdownReaderView.tsx`、`Project/src/components/PdfExportModal.tsx`、`Project/src/components/SettingsView.tsx`、`Project/src/components/TabBar.tsx`、`Project/src/core/editor/codemirrorTheme.ts`、`Project/src/core/editor/editorStateCache.ts`、`Project/src/core/i18n/en-US.ts`、`Project/src/core/i18n/zh-CN.ts`、`Project/src/core/layout/fontScale.ts`、`Project/src/core/markdown/renderer.ts`、`Project/src/core/platform/ipc.ts`、`Project/src/core/releaseNotes.ts`、`Project/src/features/explorer/ExplorerPanel.tsx`、`Project/src/stores/settingsStore.ts`、`Project/src/stores/workbenchStore.ts`、`Project/src/stores/workspaceStore.ts`、`Project/src/styles/tokens.css`、`Project/src/styles/workbench.css`、`Project/tests/updates.test.mjs`、`Project/tests/v110.test.mjs`、`Operation.md`
+  - 删除 `Project/src/features/explorer/WorkspaceManagerSection.tsx`
+  - 生成 `Project/dist/`、`Project/src-tauri/target/debug/mdreader.exe`、`Project/src-tauri/target/release/mdreader.exe`、`Project/src-tauri/target/release/bundle/nsis/MDReader_1.1.1_x64-setup.exe`、`Project/src-tauri/target/release/bundle/msi/MDReader_1.1.1_x64_zh-CN.msi`
+- **修改文件的作用**：执行计划 11，修复双语离线更新说明与动图，重构字符缩略图、工作区管理器、单目录收藏迁移和多根目录树，接入原生整窗缩放、菜单定位与打印缩放恢复，修复窄窗口布局。同步版本、锁文件、测试、工程目录和验收记录。
+- **Agent 工具**：OpenAI Codex
+- **大语言模型**：GPT-6
+
+---
+
 ### 2026-12-17 04:27:00 (UTC+8)
 - **日期时间**：2026-12-17 04:27:00 (UTC+8)
 - **修改的文件**：

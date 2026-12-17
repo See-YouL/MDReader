@@ -1,10 +1,12 @@
 import demoEditorDiffUrl from "../assets/demos/05-editor-diff-and-settings.gif";
 import demoWorkspaceManagerUrl from "../assets/demos/04-workspace-manager-resize.gif";
-import notesEnRaw from "../assets/release-notes/v1.1.0.en-US.md?raw";
-import notesZhRaw from "../assets/release-notes/v1.1.0.zh-CN.md?raw";
+import previousEn from "../assets/release-notes/v1.1.0.en-US.md?raw";
+import previousZh from "../assets/release-notes/v1.1.0.zh-CN.md?raw";
+import notesEnRaw from "../assets/release-notes/v1.1.1.en-US.md?raw";
+import notesZhRaw from "../assets/release-notes/v1.1.1.zh-CN.md?raw";
 import type { AppLocale } from "./i18n";
 
-export const RELEASE_NOTES_VERSION = "1.1.0";
+export const RELEASE_NOTES_VERSION = "1.1.1";
 
 function compareSemverTriple(a: string, b: string): number {
   const parse = (v: string) =>
@@ -40,11 +42,13 @@ export function shouldShowReleaseNotesOnStartup(
   return hasLegacyInstall;
 }
 
-export function getBundledReleaseNotes(locale: AppLocale): {
+export function getBundledReleaseNotes(locale: AppLocale, version: "1.1.0" | typeof RELEASE_NOTES_VERSION = RELEASE_NOTES_VERSION): {
   title: string;
   content: string;
 } {
-  const raw = locale === "en-US" ? notesEnRaw : notesZhRaw;
+  const raw = version === "1.1.0"
+    ? (locale === "en-US" ? previousEn : previousZh)
+    : (locale === "en-US" ? notesEnRaw : notesZhRaw);
   const content = raw
     .replace(/__DEMO_WORKSPACE_MANAGER__/g, demoWorkspaceManagerUrl)
     .replace(/__DEMO_EDITOR_DIFF__/g, demoEditorDiffUrl);
@@ -52,8 +56,8 @@ export function getBundledReleaseNotes(locale: AppLocale): {
   return {
     title:
       locale === "en-US"
-        ? `What's New in v${RELEASE_NOTES_VERSION}`
-        : `更新说明 v${RELEASE_NOTES_VERSION}`,
+        ? `What's New in v${version}`
+        : `更新说明 v${version}`,
     content,
   };
 }

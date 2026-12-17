@@ -1,204 +1,158 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  computeScrollTopFromRulerRatio,
-  computeViewportMetrics,
-} from "../core/git/diffOverview";
+import { useEffect, useRef, useState } from "react";
+import { EditorView } from "@codemirror/view";
+import { pickTokenColor } from "../core/editor/codemirrorTheme";
+import { dragRatio, indexLines, mapViewport, paintLine, ROW, tokenize } from "../core/editor/minimapRenderer";
+import type { RegisteredTheme } from "../core/theme/vscodeThemeAdapter";
 
-interface CodeMinimapProps {
+interface Props {
   content: string;
-  appearance: "light" | "dark";
+  theme: RegisteredTheme;
+  tabSize: number;
   scrollElement: HTMLElement | null;
 }
 
-function resolveLineColor(
-  line: string,
-  inCodeFence: boolean,
-  isDark: boolean
-): string {
-  const trimmed = line.trimStart();
-  if (inCodeFence || trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
-    return isDark ? "#50fa7b" : "#006e32";
-  }
-  if (/^#{1,6}\s/.test(trimmed)) {
-    return isDark ? "#38e4ff" : "#004578";
-  }
-  if (/^>\s?/.test(trimmed)) {
-    return isDark ? "#8be9fd" : "#005c70";
-  }
-  if (/^([-*+]|\d+\.)\s/.test(trimmed)) {
-    return isDark ? "#ffb86c" : "#a34700";
-  }
-  if (/^\|.*\|/.test(trimmed)) {
-    return isDark ? "#d8a6ff" : "#6a1b9a";
-  }
-  return isDark ? "rgba(235, 235, 235, 0.62)" : "rgba(30, 30, 30, 0.56)";
-}
-
-export function CodeMinimap({
-  content,
-  appearance,
-  scrollElement,
-}: CodeMinimapProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const [viewport, setViewport] = useState({ topPercent: 0, heightPercent: 100 });
-
-  const syncViewport = useCallback(() => {
-    if (!scrollElement) return;
-    setViewport(
-      computeViewportMetrics(
-        scrollElement.scrollTop,
-        scrollElement.clientHeight,
-        scrollElement.scrollHeight
-      )
-    );
-  }, [scrollElement]);
-
-  // Listen to editor scroll & resize for smooth 60fps viewport slider updates
+export function CodeMinimap({ content, theme, tabSize, scrollElement: scroller }: Props) {
+  const [source, setSource] = useState(content);
   useEffect(() => {
-    if (!scrollElement) return;
-    let rafId: number | null = null;
-    const scheduleSync = () => {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        syncViewport();
-      });
-    };
-
-    syncViewport();
-    scrollElement.addEventListener("scroll", scheduleSync, { passive: true });
-    window.addEventListener("resize", scheduleSync);
-
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(scheduleSync);
-      observer.observe(scrollElement);
+    if (content.length < 100_000) {
+      setSource(content);
+      return;
     }
+    const timer = window.setTimeout(() => setSource(content), 65);
+    return () => window.clearTimeout(timer);
+  }, [content]);
 
-    return () => {
-      scrollElement.removeEventListener("scroll", scheduleSync);
-      window.removeEventListener("resize", scheduleSync);
-      observer?.disconnect();
-      if (rafId !== null) cancelAnimationFrame(rafId);
-    };
-  }, [scrollElement, syncViewport, content]);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sliderRef = useRef<HTMLDivElement>(null);
 
-  // Render high-DPI miniature code silhouette on canvas
   useEffect(() => {
     const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
+    const slider = sliderRef.current;
+    const host = canvas?.parentElement;
+    const ctx = canvas?.getContext("2d");
+    const view = scroller && EditorView.findFromDOM(scroller);
+    if (!canvas || !host || !slider || !scroller || !ctx || !view) return;
 
+    const token = (scope: string, dark: string, light: string) =>
+      pickTokenColor(theme, [scope], theme.appearance === "dark" ? dark : light);
+    const palette = {
+      text: theme.definition.colors?.["editor.foreground"] ?? (theme.appearance === "dark" ? "#eee" : "#222"),
+      heading: token("markup.heading", "#38e4ff", "#004578"),
+      marker: token("punctuation", "#ff9977", "#b35900"),
+      strong: token("markup.bold", "#ffd866", "#a34700"),
+      emphasis: token("markup.italic", "#ff92df", "#8e1b99"),
+      string: token("string", "#50fa7b", "#006428"),
+      link: token("markup.underline.link", "#66d9ff", "#004e98"),
+      url: token("string.other.link", "#bb89ff", "#663399"),
+      comment: token("comment", "#aaa", "#555"),
+      keyword: token("keyword", "#ff6e91", "#b5003e"),
+      number: token("constant.numeric", "#ffa854", "#934700"),
+      property: token("variable.other.property", "#80deff", "#005999"),
+    };
+    const lines = indexLines(source);
+    const cache = new Map<number, ReturnType<typeof tokenize>>();
+    let frame = 0;
+    let last = "";
+    let metrics = mapViewport(lines.length, host.clientHeight, 0, 1);
+    const lineAt = (height: number) => {
+      const block = view.lineBlockAtHeight(Math.max(0, height));
+      const fraction = Math.min(1, Math.max(0, (height - block.top) / Math.max(1, block.height)));
+      return view.state.doc.lineAt(block.from).number - 1 + fraction;
+    };
     const draw = () => {
-      const width = container.clientWidth || 72;
-      const height = container.clientHeight || 400;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      frame = 0;
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.round(host.clientWidth * dpr);
+      const height = Math.round(host.clientHeight * dpr);
+      const top = scroller.scrollTop - view.documentPadding.top;
+      metrics = mapViewport(lines.length, host.clientHeight, lineAt(top), lineAt(top + scroller.clientHeight));
+      const { first, rows, size, y, ratio } = metrics;
+      slider.style.top = y + "px";
+      slider.style.height = size + "px";
+      host.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+      const active = view.state.doc.lineAt(view.state.selection.main.head).number - 1;
+      const key = [width, height, dpr, first, active].join("/");
+      if (last === key) return;
+      last = key;
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
       ctx.clearRect(0, 0, width, height);
-
-      const lines = content.split("\n");
-      const totalLines = Math.max(1, lines.length);
-      const maxDrawableHeight = Math.max(1, height - 12);
-      const stepY = Math.min(3, maxDrawableHeight / totalLines);
-      const barH = Math.max(1, Math.min(2, stepY * 0.72));
-      const padX = 6;
-      const usableW = Math.max(10, width - padX * 2);
-      const isDark = appearance === "dark";
-
-      let inCodeFence = false;
-      for (let i = 0; i < totalLines; i += 1) {
-        const raw = lines[i];
-        const trimmedStart = raw.trimStart();
-        const isFence =
-          trimmedStart.startsWith("```") || trimmedStart.startsWith("~~~");
-        const color = resolveLineColor(raw, inCodeFence, isDark);
-        if (isFence) inCodeFence = !inCodeFence;
-
-        const trimmed = raw.trim();
-        if (!trimmed) continue;
-
-        const leadSpaces = raw.length - trimmedStart.length;
-        const indentX = Math.min(usableW * 0.5, leadSpaces * 0.85);
-        const charLen = Math.min(trimmed.length, 96);
-        const barW = Math.max(3, ((charLen / 96) * (usableW - indentX)));
-        const y = 6 + i * stepY;
-
-        ctx.fillStyle = color;
-        ctx.fillRect(padX + indentX, y, barW, barH);
+      ctx.font = "600 " + (3.1 * dpr) + "px Consolas, monospace";
+      if (cache.size > rows * 4) cache.clear();
+      for (let i = first; i < Math.min(lines.length, first + rows); i++) {
+        const offset = (i - first) * ROW;
+        if (active === i) {
+          ctx.fillStyle = "rgba(128,128,128,.25)";
+          ctx.fillRect(0, Math.round(offset * dpr), width, Math.round(ROW * dpr));
+        }
+        const tokens = cache.get(i) ?? tokenize(lines[i].line, lines[i].code);
+        cache.set(i, tokens);
+        paintLine(ctx, offset, dpr, tokens, palette, tabSize);
       }
     };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(draw); };
+    let media: MediaQueryList;
+    function watchDpr() {
+      media = matchMedia("(resolution: " + window.devicePixelRatio + "dppx)");
+      media.addEventListener("change", watchDpr, { once: true });
+      schedule();
+    }
+    watchDpr();
+    const resize = new ResizeObserver(schedule);
+    resize.observe(host);
+    resize.observe(scroller);
+    scroller.addEventListener("scroll", schedule);
+    scroller.addEventListener("mdr-editor-layout", schedule);
 
-    draw();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(draw);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [content, appearance]);
-
-  const scrollToClientY = useCallback(
-    (clientY: number) => {
-      if (!scrollElement || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      if (rect.height <= 0) return;
-      const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
-      scrollElement.scrollTop = computeScrollTopFromRulerRatio(
-        ratio,
-        scrollElement.clientHeight,
-        scrollElement.scrollHeight
-      );
-      syncViewport();
-    },
-    [scrollElement, syncViewport]
-  );
-
-  useEffect(() => {
-    if (!dragging) return;
-    const onMove = (e: MouseEvent) => {
+    let drag: { start: number; ratio: number; track: number; size: number } | undefined;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
       e.preventDefault();
-      scrollToClientY(e.clientY);
+      const { first, track, size, y } = metrics;
+      const pos = e.clientY - host.getBoundingClientRect().top;
+      const max = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+      if (pos < y || pos > y + size) {
+        const n = Math.min(view.state.doc.lines, first + Math.floor(Math.max(0, pos) / ROW) + 1);
+        const block = view.lineBlockAt(view.state.doc.line(n).from);
+        scroller.scrollTop = block.top + (block.height - scroller.clientHeight) / 2;
+      }
+      drag = { start: e.clientY, ratio: scroller.scrollTop / max, track, size };
+      host.setPointerCapture(e.pointerId);
+      host.classList.add("is-dragging");
     };
-    const onUp = () => setDragging(false);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    const move = (e: PointerEvent) => {
+      if (!drag) return;
+      const ratio = dragRatio(drag.ratio, e.clientY - drag.start, drag.track, drag.size);
+      scroller.scrollTop = ratio * (scroller.scrollHeight - scroller.clientHeight);
+    };
+    const end = () => { drag = undefined; host.classList.remove("is-dragging"); };
+    host.addEventListener("pointerdown", down);
+    host.addEventListener("pointermove", move);
+    host.addEventListener("lostpointercapture", end);
     return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      end();
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      media.removeEventListener("change", watchDpr);
+      scroller.removeEventListener("scroll", schedule);
+      scroller.removeEventListener("mdr-editor-layout", schedule);
+      host.removeEventListener("pointerdown", down);
+      host.removeEventListener("pointermove", move);
+      host.removeEventListener("lostpointercapture", end);
     };
-  }, [dragging, scrollToClientY]);
+  }, [source, theme, tabSize, scroller]);
 
   return (
-    <div
-      ref={containerRef}
-      className={`mdr-code-minimap ${dragging ? "is-dragging" : ""}`}
-      role="slider"
-      aria-orientation="vertical"
-      aria-label="代码缩略图导航"
-      aria-valuenow={Math.round(viewport.topPercent)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      onMouseDown={(e) => {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        scrollToClientY(e.clientY);
-        setDragging(true);
-      }}
-    >
+    <div className="mdr-code-minimap" role="slider" aria-label="Minimap" aria-orientation="vertical"
+      tabIndex={0} onKeyDown={e => {
+        if (!scroller) return;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          scroller.scrollTop += e.key === "ArrowDown" ? 24 : -24;
+        }
+      }}>
       <canvas ref={canvasRef} className="mdr-code-minimap-canvas" />
-      <div
-        className="mdr-code-minimap-viewport"
-        style={{
-          top: `${viewport.topPercent}%`,
-          height: `${viewport.heightPercent}%`,
-        }}
-      />
+      <div ref={sliderRef} className="mdr-code-minimap-viewport" />
     </div>
   );
 }

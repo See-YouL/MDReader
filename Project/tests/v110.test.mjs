@@ -57,8 +57,8 @@ test("fontScale clamps document font size and UI font scale safely", () => {
   assert.equal(clampDocFontSize(16.4), 16);
   assert.equal(resolveEditorFontSize(15), 14);
 
-  assert.equal(clampUiFontScale(0.2), 0.8);
-  assert.equal(clampUiFontScale(2.5), 1.4);
+  assert.equal(clampUiFontScale(0.2), 0.6);
+  assert.equal(clampUiFontScale(2.5), 2);
   assert.equal(clampUiFontScale(1.15), 1.15);
 });
 
@@ -116,6 +116,8 @@ test("shouldShowReleaseNotesOnStartup triggers on upgrade and stays quiet on cle
     "../assets/demos/04-workspace-manager-resize.gif": { default: "demo4.gif" },
     "../assets/release-notes/v1.1.0.en-US.md?raw": { default: "# EN" },
     "../assets/release-notes/v1.1.0.zh-CN.md?raw": { default: "# ZH" },
+    "../assets/release-notes/v1.1.1.en-US.md?raw": { default: "# EN" },
+    "../assets/release-notes/v1.1.1.zh-CN.md?raw": { default: "# ZH" },
   });
 
   assert.equal(shouldShowReleaseNotesOnStartup("1.1.0", "1.0.3", false), true);

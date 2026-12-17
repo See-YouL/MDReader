@@ -10,7 +10,7 @@ import {
 import { convertFileSrc } from "@tauri-apps/api/core";
 import DOMPurify from "dompurify";
 import { renderMermaidDiagram } from "../core/markdown/mermaidRenderer";
-import { decodePayload } from "../core/markdown/renderer";
+import { decodePayload, isBundledImage } from "../core/markdown/renderer";
 import { highlightCodeWithTheme } from "../core/markdown/shikiHighlighter";
 import {
   isTauriRuntime,
@@ -236,6 +236,12 @@ export const MarkdownReaderView = forwardRef<
       images.map(async (img) => {
         const rawSrc = img.getAttribute("data-raw-src") ?? "";
         if (!rawSrc) return;
+        if (isBundledImage(rawSrc)) {
+          img.src = rawSrc;
+          img.removeAttribute("data-raw-src");
+          img.classList.remove("mdr-img-missing");
+          return;
+        }
 
         if (!tab.filePath || !isTauriRuntime()) {
           img.classList.add("mdr-img-missing");

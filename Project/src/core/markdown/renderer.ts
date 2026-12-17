@@ -58,8 +58,12 @@ export function decodePayload(encoded: string): string {
   }
 }
 
-function isExternalOrDataSrc(src: string): boolean {
-  return /^(https?:|data:|blob:|asset:|tauri:)/i.test(src.trim());
+export function isBundledImage(src: string): boolean {
+  return /^\/(?:src\/)?assets\//.test(src.trim());
+}
+
+export function isDirectlyLoadableImageSrc(src: string): boolean {
+  return isBundledImage(src) || /^(https?:|data:|blob:|asset:|tauri:)/i.test(src.trim());
 }
 
 function createMarkdownPipeline() {
@@ -189,7 +193,7 @@ function createMarkdownPipeline() {
   md.renderer.rules.image = (tokens, idx, options, env, self) => {
     const token = tokens[idx];
     const src = token.attrGet("src") ?? "";
-    if (src && !isExternalOrDataSrc(src)) {
+    if (src && !isDirectlyLoadableImageSrc(src)) {
       token.attrSet("data-raw-src", src);
       // Clear src temporarily to prevent broken relative fetch before Tauri asset mapping
       token.attrSet("src", "");

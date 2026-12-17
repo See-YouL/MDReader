@@ -12,7 +12,8 @@ import {
 
 const LEGACY_WORKSPACE_STORAGE_KEY = "mdreader.workspace.lastRoot.v1";
 const WORKSPACE_SESSION_KEY = "mdreader.workspace.session.v2";
-const SAVED_WORKSPACES_KEY = "mdreader.workspaces.saved.v1";
+const LEGACY_SAVED_KEY = "mdreader.workspaces.saved.v1";
+const SAVED_WORKSPACES_KEY = "mdreader.workspaces.saved.v2";
 
 export interface WorkspaceFolder {
   id: string;
@@ -23,7 +24,7 @@ export interface WorkspaceFolder {
 export interface SavedWorkspace {
   id: string;
   name: string;
-  folders: WorkspaceFolder[];
+  path: string;
   updatedAt: number;
 }
 
@@ -42,35 +43,44 @@ function getWindowSessionSuffix(): string {
   }
 }
 
+function folderName(path: string) {
+  return path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path;
+}
+
+export function migrateSavedWorkspaces(raw: unknown): SavedWorkspace[] {
+  if (!Array.isArray(raw)) return [];
+  const saved = new Map<string, SavedWorkspace>();
+  const named = new Set<string>();
+  for (const item of raw) {
+    const roots = Array.isArray(item?.folders) ? item.folders : [item];
+    for (const [index, root] of roots.entries()) {
+      if (typeof root?.path !== "string" || !root.path.trim()) continue;
+      const path = root.path;
+      const key = normalizeComparePath(path);
+      const single = roots.length === 1;
+      if (saved.has(key) && (!single || named.has(key))) continue;
+      const name = single ? item.name : root.name;
+      const id = typeof item.id === "string" && item.id ? item.id : "ws-" + key;
+      saved.set(key, {
+        id: index ? id + "-" + index : id,
+        path,
+        name: (typeof name === "string" && name.trim()) || folderName(path),
+        updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : 0,
+      });
+      if (single) named.add(key);
+    }
+  }
+  return [...saved.values()];
+}
+
 export function loadSavedWorkspaces(): SavedWorkspace[] {
   try {
-    const raw = localStorage.getItem(SAVED_WORKSPACES_KEY);
+    const current = localStorage.getItem(SAVED_WORKSPACES_KEY);
+    const raw = current ?? localStorage.getItem(LEGACY_SAVED_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(
-        (w): w is SavedWorkspace =>
-          Boolean(w) &&
-          typeof w.id === "string" &&
-          typeof w.name === "string" &&
-          Array.isArray(w.folders)
-      )
-      .map((w) => ({
-        id: w.id,
-        name: w.name.trim() || "未命名工作区",
-        folders: w.folders
-          .filter(
-            (f): f is WorkspaceFolder =>
-              Boolean(f) && typeof f.path === "string" && f.path.trim().length > 0
-          )
-          .map((f) => ({
-            id: typeof f.id === "string" ? f.id : `fld-${normalizeComparePath(f.path)}`,
-            path: f.path,
-            name: typeof f.name === "string" && f.name ? f.name : f.path.split(/[\\/]/).pop() || f.path,
-          })),
-        updatedAt: typeof w.updatedAt === "number" ? w.updatedAt : Date.now(),
-      }));
+    const list = migrateSavedWorkspaces(JSON.parse(raw));
+    if (current === null) saveSavedWorkspaces(list);
+    return list;
   } catch {
     return [];
   }
@@ -158,9 +168,9 @@ function deriveRootDisplayName(
   savedWorkspaces: SavedWorkspace[],
   activeWorkspaceId: string | null
 ): string | null {
-  if (activeWorkspaceId) {
+  if (folders.length === 1 && activeWorkspaceId) {
     const found = savedWorkspaces.find((w) => w.id === activeWorkspaceId);
-    if (found) return found.name;
+    if (found && normalizeComparePath(found.path) === normalizeComparePath(folders[0].path)) return found.name;
   }
   if (folders.length === 0) return null;
   if (folders.length === 1) return folders[0].name;
@@ -186,11 +196,12 @@ interface WorkspaceState {
   addFolderToWorkspace: (dirPath: string) => Promise<void>;
   removeFolderFromWorkspace: (dirPath: string) => void;
   setActiveGitRoot: (dirPath: string | null) => void;
-  saveCurrentWorkspace: (name: string) => SavedWorkspace | null;
-  overwriteSavedWorkspace: (id: string) => void;
+  saveWorkspaceFolder: (dirPath: string, customName?: string) => void;
+  isFolderSaved: (dirPath: string) => boolean;
+  isWorkspaceOpen: (dirPath: string) => boolean;
+  openSavedWorkspace: (id: string, mode?: "append" | "replace") => Promise<void>;
   renameSavedWorkspace: (id: string, newName: string) => void;
   deleteSavedWorkspace: (id: string) => void;
-  loadSavedWorkspace: (id: string) => Promise<void>;
   reloadSavedWorkspaces: () => void;
   restoreLastWorkspace: () => Promise<void>;
   closeWorkspace: () => void;
@@ -263,12 +274,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         throw new Error("所选工作区目录不存在");
       }
       const norm = normalizeComparePath(info.path);
+      const entries = await readDirectoryEntries(info.path);
       const existing = get().folders;
-      if (existing.some((f) => normalizeComparePath(f.path) === norm)) {
-        set({ loading: false });
+      const mounted = existing.find(f => normalizeComparePath(f.path) === norm);
+      if (mounted) {
+        set(state => ({
+          loading: false, selectedPath: mounted.path,
+          entriesByDir: { ...state.entriesByDir, [mounted.path]: entries },
+          expandedDirs: { ...state.expandedDirs, [mounted.path]: true },
+        }));
         return;
       }
-      const entries = await readDirectoryEntries(info.path);
       const nextFolder: WorkspaceFolder = {
         id: `fld-${norm}`,
         path: info.path,
@@ -279,6 +295,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       saveWorkspaceSession(folders, activeWorkspaceId);
       set((state) => ({
         folders,
+        selectedPath: info.path,
         activeGitRoot: state.activeGitRoot ?? info.path,
         rootPath: folders[0]?.path ?? null,
         rootName: deriveRootDisplayName(folders, savedWorkspaces, activeWorkspaceId),
@@ -300,7 +317,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const nextFolders = folders.filter(
       (f) => normalizeComparePath(f.path) !== norm
     );
-    const nextActiveId = nextFolders.length === 0 ? null : activeWorkspaceId;
+    const nextActiveId = savedWorkspaces.some(w =>
+      w.id === activeWorkspaceId && normalizeComparePath(w.path) === norm
+    ) ? null : activeWorkspaceId;
+    const belongs = (path: string) => nextFolders.some(f => {
+      const root = normalizeComparePath(f.path);
+      const key = normalizeComparePath(path);
+      return key === root || key.startsWith(root + "/");
+    });
+    const { selectedPath, expandedDirs, entriesByDir } = get();
     saveWorkspaceSession(nextFolders, nextActiveId);
     const nextGitRoot =
       activeGitRoot && normalizeComparePath(activeGitRoot) === norm
@@ -309,6 +334,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     set({
       folders: nextFolders,
+      selectedPath: selectedPath && belongs(selectedPath) ? selectedPath : null,
+      expandedDirs: Object.fromEntries(Object.entries(expandedDirs).filter(([p]) => belongs(p))),
+      entriesByDir: Object.fromEntries(Object.entries(entriesByDir).filter(([p]) => belongs(p))),
       activeWorkspaceId: nextActiveId,
       activeGitRoot: nextGitRoot,
       rootPath: nextFolders[0]?.path ?? null,
@@ -318,43 +346,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setActiveGitRoot: (dirPath) => set({ activeGitRoot: dirPath }),
 
-  saveCurrentWorkspace: (rawName: string) => {
-    const name = rawName.trim();
-    const { folders, savedWorkspaces } = get();
-    if (!name || folders.length === 0) return null;
-    const created: SavedWorkspace = {
-      id: `ws-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name,
-      folders: folders.map((f) => ({ ...f })),
+  isFolderSaved: path => get().savedWorkspaces.some(w =>
+    normalizeComparePath(w.path) === normalizeComparePath(path)),
+  isWorkspaceOpen: path => get().folders.some(f =>
+    normalizeComparePath(f.path) === normalizeComparePath(path)),
+
+  saveWorkspaceFolder: (path, customName) => {
+    if (!path.trim()) return;
+    const { savedWorkspaces, folders, activeWorkspaceId } = get();
+    const found = savedWorkspaces.find(w => normalizeComparePath(w.path) === normalizeComparePath(path));
+    const item: SavedWorkspace = {
+      path: found?.path ?? path,
+      id: found?.id ?? crypto.randomUUID(),
+      name: customName?.trim() || found?.name || folderName(path),
       updatedAt: Date.now(),
     };
-    const nextList = [created, ...savedWorkspaces];
-    saveSavedWorkspaces(nextList);
-    saveWorkspaceSession(folders, created.id);
-    set({
-      savedWorkspaces: nextList,
-      activeWorkspaceId: created.id,
-      rootName: created.name,
-    });
-    void broadcastPrefsChanged();
-    return created;
-  },
-
-  overwriteSavedWorkspace: (id: string) => {
-    const { folders, savedWorkspaces } = get();
-    if (folders.length === 0) return;
-    const nextList = savedWorkspaces.map((w) =>
-      w.id === id
-        ? { ...w, folders: folders.map((f) => ({ ...f })), updatedAt: Date.now() }
-        : w
-    );
-    saveSavedWorkspaces(nextList);
-    saveWorkspaceSession(folders, id);
-    set({
-      savedWorkspaces: nextList,
-      activeWorkspaceId: id,
-      rootName: deriveRootDisplayName(folders, nextList, id),
-    });
+    const list = [item, ...savedWorkspaces.filter(w => w !== found)];
+    saveSavedWorkspaces(list);
+    set({ savedWorkspaces: list, rootName: deriveRootDisplayName(folders, list, activeWorkspaceId) });
     void broadcastPrefsChanged();
   },
 
@@ -387,51 +396,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     void broadcastPrefsChanged();
   },
 
-  loadSavedWorkspace: async (id: string) => {
-    const target = get().savedWorkspaces.find((w) => w.id === id);
-    if (!target) return;
-    set({ loading: true, error: null });
-    try {
-      const validFolders: WorkspaceFolder[] = [];
-      const entriesByDir: Record<string, DirEntryItem[]> = {};
-      const expandedDirs: Record<string, boolean> = {};
-
-      for (const f of target.folders) {
-        try {
-          const info = await getPathInfo(f.path);
-          if (info.exists && info.isDir) {
-            const entries = await readDirectoryEntries(info.path);
-            validFolders.push({
-              id: `fld-${normalizeComparePath(info.path)}`,
-              path: info.path,
-              name: info.name,
-            });
-            entriesByDir[info.path] = entries;
-            expandedDirs[info.path] = true;
-          }
-        } catch {
-          // Skip missing directory
-        }
-      }
-
-      saveWorkspaceSession(validFolders, target.id);
-      set({
-        folders: validFolders,
-        activeWorkspaceId: target.id,
-        activeGitRoot: validFolders[0]?.path ?? null,
-        rootPath: validFolders[0]?.path ?? null,
-        rootName: target.name,
-        entriesByDir,
-        expandedDirs,
-        selectedPath: null,
-        loading: false,
-      });
-    } catch (err) {
-      set({
-        loading: false,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
+  openSavedWorkspace: async (id, mode = "append") => {
+    const ws = get().savedWorkspaces.find(w => w.id === id);
+    if (!ws) return;
+    if (mode === "replace") await get().openWorkspace(ws.path);
+    else await get().addFolderToWorkspace(ws.path);
+    if (get().error) return;
+    const { folders, savedWorkspaces } = get();
+    const root = folders.find(f => normalizeComparePath(f.path) === normalizeComparePath(ws.path));
+    if (!root) return;
+    const list = savedWorkspaces.map(w => w.id === id ? { ...w, updatedAt: Date.now() } : w);
+    const activeWorkspaceId = folders.length === 1 ? id : null;
+    saveWorkspaceSession(folders, activeWorkspaceId);
+    saveSavedWorkspaces(list);
+    set({
+      savedWorkspaces: list, selectedPath: root.path, activeWorkspaceId,
+      rootName: deriveRootDisplayName(folders, list, activeWorkspaceId),
+    });
+    void broadcastPrefsChanged();
   },
 
   reloadSavedWorkspaces: () => {
@@ -451,7 +433,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         const wsId = params.get("workspaceId");
         const folderParam = params.get("folder");
         if (wsId) {
-          await get().loadSavedWorkspace(wsId);
+          await get().openSavedWorkspace(wsId, "replace");
           return;
         }
         if (folderParam) {

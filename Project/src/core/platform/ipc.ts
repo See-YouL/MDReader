@@ -248,6 +248,14 @@ export interface OpenVsxDetailResponse {
   repository: string | null;
 }
 
+export async function setWindowZoom(scale: number): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke<void>("set_window_zoom", { scale });
+  } else if (typeof document !== "undefined") {
+    document.documentElement.style.zoom = String(scale);
+  }
+}
+
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }

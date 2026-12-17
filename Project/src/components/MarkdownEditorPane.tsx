@@ -305,7 +305,8 @@ export const MarkdownEditorPane = forwardRef<
       {editorVisual.minimapEnabled && (
         <CodeMinimap
           content={tab.content}
-          appearance={currentTheme.appearance}
+          theme={currentTheme}
+          tabSize={editorVisual.indentWidth}
           scrollElement={scrollElement}
         />
       )}

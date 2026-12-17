@@ -38,7 +38,9 @@ pub fn run() {
                     .iter()
                     .find(|p| Path::new(p).is_dir())
                     .cloned();
-                let _ = commands::window::open_new_window(app.clone(), None, folder);
+                tauri::async_runtime::spawn(commands::window::open_new_window(
+                    app.clone(), None, folder,
+                ));
                 return;
             }
             let target_window = app
@@ -81,6 +83,7 @@ pub fn run() {
             commands::vscode_integration::vscode_enable_integration,
             commands::vscode_integration::vscode_disable_integration,
             commands::window::set_window_theme,
+            commands::window::set_window_zoom,
             commands::window::open_new_window,
             commands::window::broadcast_prefs_changed,
             core::http::get_system_proxy_status,

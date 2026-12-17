@@ -6,6 +6,7 @@ import appIcon from "../../src-tauri/icons/128x128.png";
 import {
   Blocks,
   Files,
+  FolderKanban,
   GitBranch,
   Moon,
   PanelLeftClose,
@@ -62,6 +63,7 @@ import {
   takeStartupPaths,
 } from "../core/platform/ipc";
 import { resolveScheduledAppearance } from "../core/theme/schedule";
+import { WorkspacesPanel } from "../features/workspaces/WorkspacesPanel";
 import { ExplorerPanel } from "../features/explorer/ExplorerPanel";
 import { GitPanel } from "../features/git/GitPanel";
 import { MarketplacePanel } from "../features/marketplace/MarketplacePanel";
@@ -90,6 +92,7 @@ interface ActivityItem {
 
 const ALL_ACTIVITY_ITEMS: ActivityItem[] = [
   { id: "explorer", title: "资源管理器", shortcut: "Ctrl+Shift+E", icon: Files },
+  { id: "workspaces", title: "工作区管理器", shortcut: "Ctrl+Shift+M", icon: FolderKanban },
   { id: "search", title: "搜索与替换", shortcut: "Ctrl+Shift+F", icon: Search },
   { id: "git", title: "源代码管理", shortcut: "Ctrl+Shift+G", icon: GitBranch },
   { id: "marketplace", title: "插件市场", shortcut: "Ctrl+Shift+X", icon: Blocks },
@@ -685,7 +688,10 @@ export function WorkbenchShell() {
       }
 
       if (event.shiftKey) {
-        if (key === "e") {
+        if (key === "m") {
+          event.preventDefault();
+          selectActivityView("workspaces");
+        } else if (key === "e") {
           event.preventDefault();
           selectActivityView("explorer");
         } else if (key === "f" && ENABLE_SIDEBAR_SEARCH_UI) {
@@ -766,6 +772,8 @@ export function WorkbenchShell() {
 
   const renderSidebarPanel = () => {
     switch (activeView) {
+      case "workspaces":
+        return <WorkspacesPanel />;
       case "explorer":
         return <ExplorerPanel onRequestCloseTab={requestCloseTab} />;
       case "search":
@@ -864,8 +872,8 @@ export function WorkbenchShell() {
                   key={item.id}
                   type="button"
                   className={`mdr-activity-btn ${isActive ? "is-active" : ""}`}
-                  title={`${item.title} (${item.shortcut})`}
-                  aria-label={item.title}
+                  title={`${messages.activity[item.id]} (${item.shortcut})`}
+                  aria-label={messages.activity[item.id]}
                   aria-pressed={isActive}
                   onClick={() => selectActivityView(item.id)}
                 >
@@ -953,10 +961,10 @@ export function WorkbenchShell() {
             <aside
               className="mdr-sidebar"
               style={{ width: `${sidebarWidth}px` }}
-              aria-label={activeMeta.title}
+              aria-label={messages.activity[activeMeta.id]}
             >
               <div className="mdr-sidebar-header">
-                <span>{activeMeta.title}</span>
+                <span>{messages.activity[activeMeta.id]}</span>
                 <button
                   type="button"
                   className="mdr-icon-btn"
@@ -969,6 +977,7 @@ export function WorkbenchShell() {
               </div>
               <div
                 className={
+                  activeView === "workspaces" ||
                   activeView === "explorer" ||
                   activeView === "search" ||
                   activeView === "git" ||
@@ -1093,8 +1102,9 @@ export function WorkbenchShell() {
             <ExtensionDetailView detail={activeTab.extensionDetail} />
           ) : activeTab?.kind === "settings" ? (
             <SettingsView
-              onOpenReleaseNotes={() => {
-                window.dispatchEvent(new CustomEvent("mdreader:open-release-notes"));
+              onOpenReleaseNotes={version => {
+                const notes = getBundledReleaseNotes(useSettingsStore.getState().locale, version);
+                openReleaseNotesTab(notes.title, notes.content);
               }}
             />
           ) : (

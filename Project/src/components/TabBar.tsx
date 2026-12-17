@@ -1,3 +1,4 @@
+import { useMenuPosition } from "../core/layout/useMenuPosition";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Blocks,
@@ -100,6 +101,7 @@ export function TabBar({
   const [dragOverTarget, setDragOverTarget] = useState<string | null>(null);
 
   const menuRef = useRef<HTMLDivElement | null>(null);
+  useMenuPosition(menuRef, contextMenu);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const inlineInputRef = useRef<HTMLInputElement | null>(null);
 

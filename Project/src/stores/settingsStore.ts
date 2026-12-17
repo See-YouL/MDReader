@@ -1,11 +1,12 @@
+import { setWindowZoom } from "../core/platform/ipc";
 import { create } from "zustand";
 import type { SettingsSectionId } from "../components/SettingsMenuPopover";
 import type { GitSmartCommitPreference } from "../core/git/commitActionState";
 import {
   DOC_FONT_SIZE_DEFAULT,
   DOC_FONT_SIZE_STEP,
-  UI_FONT_SCALE_DEFAULT,
-  UI_FONT_SCALE_STEP,
+  UI_ZOOM_DEFAULT,
+  UI_ZOOM_STEP,
   applyFontScaleToDocument,
   clampDocFontSize,
   clampUiFontScale,
@@ -271,7 +272,7 @@ function loadFontScale(): { docFontSize: number; uiFontScale: number } {
     if (!raw) {
       return {
         docFontSize: DOC_FONT_SIZE_DEFAULT,
-        uiFontScale: UI_FONT_SCALE_DEFAULT,
+        uiFontScale: UI_ZOOM_DEFAULT,
       };
     }
     const parsed = JSON.parse(raw) as {
@@ -286,12 +287,12 @@ function loadFontScale(): { docFontSize: number; uiFontScale: number } {
       uiFontScale:
         typeof parsed.uiFontScale === "number"
           ? clampUiFontScale(parsed.uiFontScale)
-          : UI_FONT_SCALE_DEFAULT,
+          : UI_ZOOM_DEFAULT,
     };
   } catch {
     return {
       docFontSize: DOC_FONT_SIZE_DEFAULT,
-      uiFontScale: UI_FONT_SCALE_DEFAULT,
+      uiFontScale: UI_ZOOM_DEFAULT,
     };
   }
 }
@@ -427,7 +428,19 @@ const initialFontScale = loadFontScale();
 const initialEditorVisual = loadEditorVisualSettings();
 const initialLastSeenVersion = loadLastSeenVersion();
 
-applyFontScaleToDocument(initialFontScale.docFontSize, initialFontScale.uiFontScale);
+let appliedZoom: number | undefined;
+function applyFontScale(doc: number, scale: number) {
+  applyFontScaleToDocument(doc);
+  if (scale !== appliedZoom) {
+    appliedZoom = scale;
+    void setWindowZoom(clampUiFontScale(scale)).catch(error => {
+      appliedZoom = undefined;
+      console.error(error);
+    });
+  }
+}
+
+applyFontScale(initialFontScale.docFontSize, initialFontScale.uiFontScale);
 if (typeof document !== "undefined") {
   document.documentElement.lang = initialLocale;
 }
@@ -490,40 +503,40 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     setDocFontSize: (px) => {
       const safe = clampDocFontSize(px);
       saveFontScale(safe, get().uiFontScale);
-      applyFontScaleToDocument(safe, get().uiFontScale);
+      applyFontScale(safe, get().uiFontScale);
       set({ docFontSize: safe });
     },
     stepDocFontSize: (direction) => {
       const next = clampDocFontSize(get().docFontSize + direction * DOC_FONT_SIZE_STEP);
       saveFontScale(next, get().uiFontScale);
-      applyFontScaleToDocument(next, get().uiFontScale);
+      applyFontScale(next, get().uiFontScale);
       set({ docFontSize: next });
       return next;
     },
     resetDocFontSize: () => {
       saveFontScale(DOC_FONT_SIZE_DEFAULT, get().uiFontScale);
-      applyFontScaleToDocument(DOC_FONT_SIZE_DEFAULT, get().uiFontScale);
+      applyFontScale(DOC_FONT_SIZE_DEFAULT, get().uiFontScale);
       set({ docFontSize: DOC_FONT_SIZE_DEFAULT });
       return DOC_FONT_SIZE_DEFAULT;
     },
     setUiFontScale: (scale) => {
       const safe = clampUiFontScale(scale);
       saveFontScale(get().docFontSize, safe);
-      applyFontScaleToDocument(get().docFontSize, safe);
+      applyFontScale(get().docFontSize, safe);
       set({ uiFontScale: safe });
     },
     stepUiFontScale: (direction) => {
-      const next = clampUiFontScale(get().uiFontScale + direction * UI_FONT_SCALE_STEP);
+      const next = clampUiFontScale(get().uiFontScale + direction * UI_ZOOM_STEP);
       saveFontScale(get().docFontSize, next);
-      applyFontScaleToDocument(get().docFontSize, next);
+      applyFontScale(get().docFontSize, next);
       set({ uiFontScale: next });
       return next;
     },
     resetUiFontScale: () => {
-      saveFontScale(get().docFontSize, UI_FONT_SCALE_DEFAULT);
-      applyFontScaleToDocument(get().docFontSize, UI_FONT_SCALE_DEFAULT);
-      set({ uiFontScale: UI_FONT_SCALE_DEFAULT });
-      return UI_FONT_SCALE_DEFAULT;
+      saveFontScale(get().docFontSize, UI_ZOOM_DEFAULT);
+      applyFontScale(get().docFontSize, UI_ZOOM_DEFAULT);
+      set({ uiFontScale: UI_ZOOM_DEFAULT });
+      return UI_ZOOM_DEFAULT;
     },
     editorVisual: initialEditorVisual,
     setEditorVisual: (patch) => {
@@ -665,7 +678,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       const snapshot = themeEngine.apply(nextPrefs);
       const nextFont = loadFontScale();
       const nextLocale = loadLocale();
-      applyFontScaleToDocument(nextFont.docFontSize, nextFont.uiFontScale);
+      applyFontScale(nextFont.docFontSize, nextFont.uiFontScale);
       if (typeof document !== "undefined") {
         document.documentElement.lang = nextLocale;
       }

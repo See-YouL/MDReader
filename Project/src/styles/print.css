@@ -1,9 +1,7 @@
 /* Dedicated @media print stylesheet for crisp vector PDF export via WebView2 PrintToPdf */
 
 @media print {
-  @page {
-    margin: 0;
-  }
+  /* WebView2 supplies the user-selected page margins. */
 
   html,
   body,
@@ -37,6 +35,8 @@
   .mdr-findbar,
   .mdr-statusbar,
   .mdr-editor-host,
+  .mdr-editor-with-minimap,
+  .mdr-zoom-toast,
   .mdr-split-sash,
   .mdr-code-copy-btn,
   .mdr-no-print,

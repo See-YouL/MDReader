@@ -4,6 +4,16 @@ use tauri::{AppHandle, Emitter, Manager, Theme, WebviewUrl, WebviewWindow, Webvi
 static WINDOW_COUNTER: AtomicU64 = AtomicU64::new(1);
 
 #[tauri::command]
+pub fn set_window_zoom(window: WebviewWindow, scale: f64) -> Result<(), String> {
+    if !scale.is_finite() {
+        return Err("Invalid window zoom".into());
+    }
+    window
+        .set_zoom(scale.clamp(0.6, 2.0))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn set_window_theme(window: WebviewWindow, appearance: String) -> Result<(), String> {
     let target = match appearance.as_str() {
         "dark" => Some(Theme::Dark),
@@ -16,8 +26,9 @@ pub fn set_window_theme(window: WebviewWindow, appearance: String) -> Result<(),
         .map_err(|err| format!("Failed to synchronize native window theme: {err}"))
 }
 
+// WebView2 creation waits on the Windows message loop. Keep it off the UI thread.
 #[tauri::command]
-pub fn open_new_window(
+pub async fn open_new_window(
     app: AppHandle,
     workspace_id: Option<String>,
     folder_path: Option<String>,

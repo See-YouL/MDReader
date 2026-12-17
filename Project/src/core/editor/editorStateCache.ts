@@ -86,6 +86,9 @@ export function getOrCreateEditorState(
       )
     ),
     EditorView.updateListener.of((update) => {
+      if (update.selectionSet || update.geometryChanged) {
+        update.view.scrollDOM.dispatchEvent(new Event("mdr-editor-layout"));
+      }
       if (update.docChanged) {
         onDocChange(update.state.doc.toString());
       }

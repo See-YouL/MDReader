@@ -28,11 +28,12 @@ function setup(t) {
     const settings = load("settingsStore", {
       storage: { getItem: key => data.get(key), setItem: (k, v) => data.set(k, v) },
       "../core/theme/themeEngine": { themeEngine: { resolveTheme: () => ({}) } },
+      "../core/platform/ipc": { setWindowZoom: async () => {} },
       "../core/layout/fontScale": {
         DOC_FONT_SIZE_DEFAULT: 15,
         DOC_FONT_SIZE_STEP: 1,
-        UI_FONT_SCALE_DEFAULT: 1,
-        UI_FONT_SCALE_STEP: 0.05,
+        UI_ZOOM_DEFAULT: 1,
+        UI_ZOOM_STEP: 0.1,
         clampDocFontSize: n => n,
         clampUiFontScale: n => n,
         applyFontScaleToDocument: () => {},

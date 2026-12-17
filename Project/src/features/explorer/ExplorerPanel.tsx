@@ -14,10 +14,13 @@ import {
   ListTree,
   Pencil,
   RefreshCw,
-  Save,
+  Star,
+  Plus,
+  ChevronsDownUp,
   Trash2,
   X,
 } from "lucide-react";
+import { useMenuPosition } from "../../core/layout/useMenuPosition";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { SCROLL_TO_HEADING_EVENT } from "../../components/MarkdownReaderView";
 import { ResizablePaneStack } from "../../components/ResizablePaneStack";
@@ -28,7 +31,6 @@ import {
   pickWorkspaceFolder,
   revealInFileManager,
 } from "../../core/platform/ipc";
-import { WorkspaceManagerSection } from "./WorkspaceManagerSection";
 import { getGroupColorHex } from "../../core/tabs/groupColorAllocator";
 import { useSettingsStore } from "../../stores/settingsStore";
 import {
@@ -50,6 +52,7 @@ interface InlineActionState {
 }
 
 interface TreeContextMenuState {
+  root?: boolean;
   entry: DirEntryItem;
   parentDir: string;
   x: number;
@@ -61,7 +64,8 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
   const {
     folders,
     rootPath,
-    rootName,
+    saveWorkspaceFolder,
+    isFolderSaved,
     entriesByDir,
     expandedDirs,
     selectedPath,
@@ -92,8 +96,7 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
 
   const appearance = useSettingsStore((s) => s.appliedTheme.appearance);
 
-  const [workspaceMgrExpanded, setWorkspaceMgrExpanded] = useState(true);
-  const [creatingWorkspaceSave, setCreatingWorkspaceSave] = useState(false);
+  const t = messages.explorer;
   const [openEditorsExpanded, setOpenEditorsExpanded] = useState(true);
   const [workspaceExpanded, setWorkspaceExpanded] = useState(true);
   const [outlineExpanded, setOutlineExpanded] = useState(true);
@@ -164,7 +167,7 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
     if (!rootPath) return null;
     if (!selectedPath) return rootPath;
 
-    // If selectedPath is a known directory, create inside it; otherwise use root
+    if (folders.some(f => f.path === selectedPath)) return selectedPath;
     for (const [dir, entries] of Object.entries(entriesByDir)) {
       const match = entries.find((e) => e.path === selectedPath);
       if (match) {
@@ -179,6 +182,7 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
     if (!targetParent) return;
     setInlineError(null);
     setWorkspaceExpanded(true);
+    if (!expandedDirs[targetParent]) void toggleDirExpanded(targetParent);
     setInlineAction({
       mode,
       parentDir: targetParent,
@@ -366,57 +370,18 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
     );
   };
 
+  const selectedRoot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    selectedRoot.current?.scrollIntoView({ block: "nearest" });
+  }, [selectedPath, folders]);
+
+  useMenuPosition(menuRef, contextMenu);
+
   return (
     <div className="mdr-explorer">
       <ResizablePaneStack
-        panelId="explorer"
+        panelId="explorer-v2"
         panes={[
-          {
-            id: "workspaces",
-            title: messages.explorer.workspaces,
-            defaultWeight: 0.55,
-            minHeight: 76,
-            expanded: workspaceMgrExpanded,
-            onExpandedChange: setWorkspaceMgrExpanded,
-            headerActions: (
-              <>
-                <button
-                  type="button"
-                  className="mdr-mini-btn"
-                  title={messages.explorer.saveWorkspace}
-                  disabled={folders.length === 0}
-                  onClick={() => {
-                    setWorkspaceMgrExpanded(true);
-                    setCreatingWorkspaceSave(true);
-                  }}
-                >
-                  <Save size={12} />
-                </button>
-                <button
-                  type="button"
-                  className="mdr-mini-btn"
-                  title={messages.explorer.addFolder}
-                  onClick={() => void handleAddFolderDialog()}
-                >
-                  <FolderPlus size={12} />
-                </button>
-                <button
-                  type="button"
-                  className="mdr-mini-btn"
-                  title={messages.titlebar.newWindow}
-                  onClick={() => void openNewWindow()}
-                >
-                  <ExternalLink size={12} />
-                </button>
-              </>
-            ),
-            renderBody: () => (
-              <WorkspaceManagerSection
-                creatingSave={creatingWorkspaceSave}
-                onFinishCreatingSave={() => setCreatingWorkspaceSave(false)}
-              />
-            ),
-          },
           {
             id: "open-editors",
             title: `${messages.explorer.openEditors} (${tabs.length})`,
@@ -541,50 +506,27 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
             id: "workspace-tree",
             title: (
               <span className="mdr-truncate" title={rootPath ?? undefined}>
-                {rootName ?? messages.explorer.workspaceTree}
+                {t.workspaceTree} ({folders.length})
               </span>
             ),
             defaultWeight: 1.85,
             minHeight: 110,
             expanded: workspaceExpanded,
             onExpandedChange: setWorkspaceExpanded,
-            headerActions:
-              folders.length > 0 ? (
-                <>
-                  <button
-                    type="button"
-                    className="mdr-mini-btn"
-                    title="新建文件"
-                    onClick={() => startCreate("create-file")}
-                  >
-                    <FilePlus2 size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className="mdr-mini-btn"
-                    title="新建文件夹"
-                    onClick={() => startCreate("create-folder")}
-                  >
-                    <FolderPlus size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className="mdr-mini-btn"
-                    title={messages.common.refresh}
-                    onClick={() => void refreshDirectory()}
-                  >
-                    <RefreshCw size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className="mdr-mini-btn"
-                    title={messages.explorer.addFolder}
-                    onClick={() => void handleAddFolderDialog()}
-                  >
-                    <FolderOpen size={13} />
-                  </button>
-                </>
-              ) : undefined,
+            headerActions: (
+              <>
+                <button className="mdr-mini-btn mdr-ws-add" title={t.addFolder}
+                  onClick={() => { setWorkspaceExpanded(true); void handleAddFolderDialog(); }}>
+                  <Plus size={14} />{t.addRoot}
+                </button>
+                <button className="mdr-mini-btn" title={messages.common.refresh}
+                  onClick={() => void refreshDirectory()}><RefreshCw size={13} /></button>
+                <button className="mdr-mini-btn" title={t.collapse}
+                  onClick={() => useWorkspaceStore.setState({ expandedDirs: {}, selectedPath: null })}>
+                  <ChevronsDownUp size={13} />
+                </button>
+              </>
+            ),
             bodyClassName: "mdr-tree-scroll",
             renderBody: () => (
               <>
@@ -618,8 +560,6 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
                       <span>{messages.explorer.openFolderBtn}</span>
                     </button>
                   </div>
-                ) : folders.length === 1 ? (
-                  renderDirectory(folders[0].path, 0)
                 ) : (
                   <div className="mdr-multiroot-list">
                     {folders.map((folder) => {
@@ -627,9 +567,24 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
                       return (
                         <div key={folder.id} className="mdr-multiroot-folder">
                           <div
-                            className="mdr-tree-row mdr-multiroot-header"
+                            ref={selectedPath === folder.path ? selectedRoot : undefined}
+                            className={"mdr-tree-row mdr-multiroot-header" + (selectedPath === folder.path ? " is-selected" : "")}
+                            tabIndex={0}
+                            onKeyDown={e => {
+                              if (e.target !== e.currentTarget) return;
+                              if (e.key === "Enter") void toggleDirExpanded(folder.path);
+                              if (e.key === "Insert") startCreate(e.shiftKey ? "create-folder" : "create-file", folder.path);
+                            }}
+                            onContextMenu={e => {
+                              e.preventDefault();
+                              setSelectedPath(folder.path);
+                              setContextMenu({
+                                root: true, x: e.clientX, y: e.clientY, parentDir: folder.path,
+                                entry: { ...folder, normalizedKey: folder.id, isDir: true, isMarkdown: false, extension: null },
+                              });
+                            }}
                             title={folder.path}
-                            onClick={() => void toggleDirExpanded(folder.path)}
+                            onClick={() => { setSelectedPath(folder.path); void toggleDirExpanded(folder.path); }}
                           >
                             <span className="mdr-tree-chevron">
                               {isExpanded ? (
@@ -649,11 +604,19 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
                               <button
                                 type="button"
                                 className="mdr-mini-btn"
-                                title="在此新建文件"
+                                title={t.newFile}
                                 onClick={() => startCreate("create-file", folder.path)}
                               >
-                                <FilePlus2 size={11} />
+                                <FilePlus2 size={13} />
                               </button>
+                              <button className="mdr-mini-btn" title={t.newFolder}
+                                onClick={() => startCreate("create-folder", folder.path)}><FolderPlus size={13} /></button>
+                              <button className="mdr-mini-btn" title={isFolderSaved(folder.path) ? t.saved : t.favorite}
+                                disabled={isFolderSaved(folder.path)} onClick={() => saveWorkspaceFolder(folder.path)}>
+                                <Star size={13} fill={isFolderSaved(folder.path) ? "currentColor" : "none"} />
+                              </button>
+                              <button className="mdr-mini-btn" title={messages.common.refresh}
+                                onClick={() => void refreshDirectory(folder.path)}><RefreshCw size={13} /></button>
                               <button
                                 type="button"
                                 className="mdr-mini-btn"
@@ -668,6 +631,9 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
                         </div>
                       );
                     })}
+                    <button className="mdr-ws-another" title={t.addFolder} onClick={() => void handleAddFolderDialog()}>
+                      <Plus size={14} />{t.another}
+                    </button>
                   </div>
                 )}
               </>
@@ -731,7 +697,7 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
                 }}
               >
                 <FilePlus2 size={13} />
-                <span>在此新建文件</span>
+                <span>{t.newFile}</span>
               </button>
               <button
                 type="button"
@@ -744,12 +710,27 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
                 }}
               >
                 <FolderPlus size={13} />
-                <span>在此新建文件夹</span>
+                <span>{t.newFolder}</span>
               </button>
               <div className="mdr-context-sep" />
             </>
           )}
 
+          {contextMenu.root ? <div className="mdr-root-menu" onClick={() => setContextMenu(null)}>
+            <button className="mdr-context-item" disabled={isFolderSaved(contextMenu.entry.path)}
+              onClick={() => saveWorkspaceFolder(contextMenu.entry.path)}>
+              <Star size={13} />{isFolderSaved(contextMenu.entry.path) ? t.saved : t.favorite}
+            </button>
+            <button className="mdr-context-item" onClick={() => void revealInFileManager(contextMenu.entry.path)}>
+              <FolderOpen size={13} />{messages.titlebar.revealInExplorer}
+            </button>
+            <button className="mdr-context-item" onClick={() => void openNewWindow({ folderPath: contextMenu.entry.path })}>
+              <ExternalLink size={13} />{t.openNewWindow}
+            </button>
+            <button className="mdr-context-item" onClick={() => removeFolderFromWorkspace(contextMenu.entry.path)}>
+              <X size={13} />{t.removeFolder}
+            </button>
+          </div> : <>
           <button
             type="button"
             className="mdr-context-item"
@@ -809,6 +790,7 @@ export function ExplorerPanel({ onRequestCloseTab }: ExplorerPanelProps) {
             <Trash2 size={13} />
             <span>删除（移入回收站）</span>
           </button>
+          </>}
         </div>
       )}
 
