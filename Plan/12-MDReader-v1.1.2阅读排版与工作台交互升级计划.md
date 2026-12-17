@@ -60,7 +60,16 @@
 
 以编辑器实际滚动位置驱动缩略图内容和滑块，复用现有分屏同步逻辑。切换标签或卸载时清理监听。用同一长文、相同起点和同组滚轮输入分别在正文、缩略图、滑块上操作，比较最终首行和滚动偏移。检查快速反向、上下边界、短文、点击和拖拽，确保无漂移、跳动或串到其他标签。
 
-## 6. 中英文 README 全部换用实机录制
+## 6. README 下载入口与中英文实机演示
+
+中英文 README 顶部导航的下载链接统一去掉版本号，保留现有的 [最新版本链接](https://github.com/See-YouL/MDReader/releases/latest)。
+
+- `README.md` 将「立即下载 v1.1.0」改为「立即下载」。
+- `README.en.md` 将「Download v1.1.0」改为「Download」。
+
+验收时分别点击两个入口，确认均打开仓库标记为 Latest 的 Release 页面。后续发版无需更新入口文案或链接。
+
+### 中英文 README 全部换用实机录制
 
 使用 Windows 上运行的候选版本和脱敏样例工程，按 `Project/scripts/record-demos/` 的录屏流程制作 GIF。逐一核对 `README.md` 与 `README.en.md` 的引用、说明和替代文本。优先沿用 `Assets/demos/` 下的文件名。
 
