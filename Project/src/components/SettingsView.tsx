@@ -1199,6 +1199,13 @@ export function SettingsView({ onOpenReleaseNotes }: SettingsViewProps) {
                   <button
                     type="button"
                     className="mdr-btn-secondary"
+                    onClick={() => onOpenReleaseNotes("1.1.2")}
+                  >
+                    {locale === "zh-CN" ? "查看 v1.1.2 更新说明" : "What’s new in v1.1.2"}
+                  </button>
+                  <button
+                    type="button"
+                    className="mdr-btn-secondary"
                     onClick={() => onOpenReleaseNotes("1.1.1")}
                   >
                     {locale === "zh-CN" ? "查看 v1.1.1 更新说明" : "What’s new in v1.1.1"}

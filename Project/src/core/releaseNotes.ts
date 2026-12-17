@@ -7,16 +7,23 @@ import v112DiffDualUrl from "../assets/demos/v1.1.2/diff-dual-overview.gif";
 import v112MinimapWheelUrl from "../assets/demos/v1.1.2/minimap-wheel-sync.gif";
 import v112GitCommitUrl from "../assets/demos/v1.1.2/git-commit-before-after.png";
 import v112ReadmePreviewUrl from "../assets/demos/v1.1.2/readme-preview.png";
+import v113WorkspaceFoldUrl from "../assets/demos/v1.1.3/workspace-fold.gif";
 import v110En from "../assets/release-notes/v1.1.0.en-US.md?raw";
 import v110Zh from "../assets/release-notes/v1.1.0.zh-CN.md?raw";
 import v111En from "../assets/release-notes/v1.1.1.en-US.md?raw";
 import v111Zh from "../assets/release-notes/v1.1.1.zh-CN.md?raw";
 import v112En from "../assets/release-notes/v1.1.2.en-US.md?raw";
 import v112Zh from "../assets/release-notes/v1.1.2.zh-CN.md?raw";
+import v113En from "../assets/release-notes/v1.1.3.en-US.md?raw";
+import v113Zh from "../assets/release-notes/v1.1.3.zh-CN.md?raw";
 import type { AppLocale } from "./i18n";
 
-export const RELEASE_NOTES_VERSION = "1.1.2" as const;
-export type BundledReleaseNotesVersion = "1.1.0" | "1.1.1" | typeof RELEASE_NOTES_VERSION;
+export const RELEASE_NOTES_VERSION = "1.1.3" as const;
+export type BundledReleaseNotesVersion =
+  | "1.1.0"
+  | "1.1.1"
+  | "1.1.2"
+  | typeof RELEASE_NOTES_VERSION;
 
 function compareSemverTriple(a: string, b: string): number {
   const parse = (v: string) =>
@@ -64,8 +71,10 @@ export function getBundledReleaseNotes(
     raw = locale === "en-US" ? v110En : v110Zh;
   } else if (version === "1.1.1") {
     raw = locale === "en-US" ? v111En : v111Zh;
-  } else {
+  } else if (version === "1.1.2") {
     raw = locale === "en-US" ? v112En : v112Zh;
+  } else {
+    raw = locale === "en-US" ? v113En : v113Zh;
   }
 
   const content = raw
@@ -77,7 +86,8 @@ export function getBundledReleaseNotes(
     .replace(/__V112_DIFF_DUAL__/g, v112DiffDualUrl)
     .replace(/__V112_MINIMAP_WHEEL__/g, v112MinimapWheelUrl)
     .replace(/__V112_GIT_COMMIT__/g, v112GitCommitUrl)
-    .replace(/__V112_README_PREVIEW__/g, v112ReadmePreviewUrl);
+    .replace(/__V112_README_PREVIEW__/g, v112ReadmePreviewUrl)
+    .replace(/__V113_WORKSPACE_FOLD__/g, v113WorkspaceFoldUrl);
 
   return {
     title:

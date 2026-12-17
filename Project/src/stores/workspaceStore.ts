@@ -9,6 +9,10 @@ import {
   readDirectoryEntries,
   renameFsEntry,
 } from "../core/platform/ipc";
+import {
+  collapseSubtree,
+  expandTopLevel,
+} from "../core/layout/treeCollapse";
 
 const LEGACY_WORKSPACE_STORAGE_KEY = "mdreader.workspace.lastRoot.v1";
 const WORKSPACE_SESSION_KEY = "mdreader.workspace.session.v2";
@@ -206,6 +210,9 @@ interface WorkspaceState {
   restoreLastWorkspace: () => Promise<void>;
   closeWorkspace: () => void;
   toggleDirExpanded: (dirPath: string) => Promise<void>;
+  collapseWorkspaceSubtree: (rootPath: string) => void;
+  expandWorkspaceTopLevel: (rootPath: string) => Promise<void>;
+  collapseAllWorkspaces: () => void;
   refreshDirectory: (dirPath?: string) => Promise<void>;
   setSelectedPath: (path: string | null) => void;
   createFile: (parentDir: string, name: string) => Promise<DirEntryItem>;
@@ -532,6 +539,58 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({ error: err instanceof Error ? err.message : String(err) });
     }
   },
+
+  /**
+   * Collapse only `rootPath` and its descendants; sibling workspaces, the
+   * selection and the cached directory listings are kept as they are.
+   */
+  collapseWorkspaceSubtree: (rootPath: string) => {
+    if (!rootPath) return;
+    set((state) => ({
+      expandedDirs: collapseSubtree(state.expandedDirs, rootPath),
+    }));
+  },
+
+  /**
+   * Expand `rootPath` and its direct child folders only (deeper levels stay
+   * collapsed). Missing listings are reloaded so a fresh mount shows contents.
+   */
+  expandWorkspaceTopLevel: async (rootPath: string) => {
+    if (!rootPath) return;
+    const { entriesByDir, folders } = get();
+    const mounted = folders.find(
+      (folder) => normalizeComparePath(folder.path) === normalizeComparePath(rootPath)
+    );
+    const root = mounted?.path ?? rootPath;
+    let rootEntries = entriesByDir[root];
+
+    if (!rootEntries) {
+      try {
+        rootEntries = await readDirectoryEntries(root);
+        set((state) => ({
+          entriesByDir: { ...state.entriesByDir, [root]: rootEntries as DirEntryItem[] },
+        }));
+      } catch (err) {
+        set({ error: err instanceof Error ? err.message : String(err) });
+        rootEntries = [];
+      }
+    }
+
+    const childDirs = (rootEntries ?? [])
+      .filter((entry) => entry.isDir)
+      .map((entry) => entry.path);
+
+    set((state) => ({
+      expandedDirs: {
+        ...state.expandedDirs,
+        ...expandTopLevel(root, childDirs),
+      },
+    }));
+  },
+
+  /** Top bar "Collapse all": reset every workspace tree in one shot. */
+  collapseAllWorkspaces: () =>
+    set({ expandedDirs: {}, selectedPath: null }),
 
   refreshDirectory: async (dirPath?: string) => {
     const { folders, expandedDirs } = get();

@@ -41,7 +41,7 @@ MDReader/
 ├── .github/workflows/                          # GitHub Actions 工作流
 │   └── windows-upgrade.yml                     # 只读验收公开版本的 EXE/MSI 同格式覆盖升级
 ├── Assets/                                     # 面向文档展示的演示动画与视觉素材
-│   └── demos/                                  # README 引用的实机录制核心特性动画 GIF 与 WCAG 双主题主视觉 PNG
+│   └── demos/                                  # README 引用的实机录制核心特性动画 GIF（含 06 按工作区折叠）与 WCAG 双主题主视觉 PNG
 ├── Docs/                                       # 编写的手册文件
 │   └── 01-Windows开发环境搭建手册.md            # Windows 本地开发环境安装与验收指南
 ├── Plan/                                       # 计划文件
@@ -66,8 +66,8 @@ MDReader/
 │   │   │   ├── App.tsx                         # 根组件
 │   │   │   └── WorkbenchShell.tsx              # 工作台、活动栏独立面板与拖动排序、极简空画布、设置菜单、分区缩放、多窗口与更新日志首启调度
 │   │   ├── assets/                             # 前端打包内嵌离线资源
-│   │   │   ├── demos/                          # 离线内嵌于更新说明文档的演示动画图（含 v1.1.2/ 实机前后对照图与动图）
-│   │   │   └── release-notes/                  # 中/英版本更新说明 Markdown（v1.1.0、v1.1.1、v1.1.2，zh-CN / en-US）
+│   │   │   ├── demos/                          # 离线内嵌于更新说明文档的演示动画图（含 v1.1.2/ 前后对照图与 v1.1.3/ 按工作区折叠动图）
+│   │   │   └── release-notes/                  # 中/英版本更新说明 Markdown（v1.1.0–v1.1.3，zh-CN / en-US）
 │   │   ├── components/                         # 通用与主内容区组件
 │   │   │   ├── CodeMinimap.tsx                 # 高 DPI 字符缩略图、活动行、拖拽滑块与全区域滚轮联动
 │   │   │   ├── ConfirmDialog.tsx               # 二次确认弹窗（未保存关闭 / 移入回收站 / 批量替换 / Git 放弃与智能提交 / 插件卸载）
@@ -108,6 +108,7 @@ MDReader/
 │   │   │   │   ├── autoHideScrollbars.ts       # 全局竖向/横向滚动条悬停/滚动显隐监听器
 │   │   │   │   ├── fontScale.ts                # 文档字号和整窗缩放边界及文档样式
 │   │   │   │   ├── paneSizing.ts               # 侧边栏垂直分栏权重计算与拖拽约束算法
+│   │   │   │   ├── treeCollapse.ts             # 单工作区目录子树折叠/展开纯逻辑（前缀匹配、折叠子树与展开一级）
 │   │   │   │   └── useMenuPosition.ts          # 缩放和调整窗口时约束标签与目录树右键菜单位置
 │   │   │   ├── markdown/                       # Markdown 全离线解析与扩展渲染
 │   │   │   │   ├── mathPlugin.ts               # KaTeX 离线数学公式插件（防金额 $ 误判）
@@ -155,7 +156,7 @@ MDReader/
 │   │   │   ├── tabStore.ts                     # 窗口隔离多标签状态（含只读更新说明标签）、保存与热重载
 │   │   │   ├── updateStore.ts                  # 启动检查调度、并发去重与更新提示状态
 │   │   │   ├── workbenchStore.ts               # 工作台面板、活动栏持久化排序、侧边栏宽/折叠与视图开关守卫状态
-│   │   │   └── workspaceStore.ts               # 多根目录挂载、单目录收藏与旧版组合迁移、文件操作
+│   │   │   └── workspaceStore.ts               # 多根目录挂载、单目录收藏与旧版组合迁移、按工作区折叠子树与文件操作
 │   │   ├── styles/                             # 样式与设计系统
 │   │   │   ├── print.css                       # PDF 矢量打印样式，页边距由 WebView2 控制
 │   │   │   ├── tokens.css                      # 基础回退 CSS Design Tokens
@@ -215,7 +216,8 @@ MDReader/
 │   │   ├── updates.test.mjs                    # 启动、离线、并发检查、忽略版本与 Markdown 更新说明渲染测试
 │   │   ├── v110.test.mjs                       # 分栏算法、字体缩放、彩虹缩进、渲染 Diff、首启更新日志、i18n 键一致性与 CSS 变量完整性测试
 │   │   ├── v111.test.mjs                       # 双版本离线动图、字符缩略图、收藏迁移与追加、整窗缩放测试
-│   │   └── v112.test.mjs                       # 任务清单与表格、活动栏排序迁移、双列 Diff 坐标、Minimap 滚轮换算、v1.1.2 双语更新说明与 README 校验测试
+│   │   ├── v112.test.mjs                       # 任务清单与表格、活动栏排序迁移、双列 Diff 坐标、Minimap 滚轮换算、v1.1.2 双语更新说明与 README 校验测试
+│   │   └── v113.test.mjs                       # 单工作区子树折叠前缀匹配、store 折叠/展开动作、i18n 键与 v1.1.3 双语更新说明及 README 校验测试
 │   ├── vscode-bridge/                          # 内置极简 VS Code 桥接插件源码与打包脚本
 │   │   ├── build-vsix.mjs                      # 零依赖 VSIX 打包脚本（输出至 src-tauri/resources/）
 │   │   ├── extension.js                        # CustomReadonlyEditor 与右键快捷打开 MDReader 实现

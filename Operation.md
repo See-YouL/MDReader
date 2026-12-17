@@ -12,6 +12,28 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 23:41:18 (UTC+8)
+- **日期时间**：2026-12-17 23:41:18 (UTC+8)
+- **修改的文件**：
+  - 替换 `Assets/demos/06-workspace-fold.gif`、`Project/src/assets/demos/06-workspace-fold.gif`、`Project/src/assets/demos/v1.1.3/workspace-fold.gif`（由零依赖脚本绘制改为 v1.1.3 候选版实机截图合成，920 × 558，6 帧）
+  - 修改 `README.md`、`README.en.md`（`06-workspace-fold.gif` 替代文本按实机镜头重写）、`Project/scripts/record-demos/README.md`（新增 v1.1.3 实机录制流程说明）、`Operation.md`
+  - 重新构建 `Project/dist/`（内嵌 `assets/workspace-fold-*.gif`）
+  - 构建候选版 `Project/src-tauri/target/release/mdreader.exe`（版本 1.1.3，未打包安装包）
+- **修改文件的作用**：在本机使用脱敏样例工作区（`Sample-Project-Docs` / `Sample-API-Reference`）实机运行 v1.1.3 候选版，依次采集「悬停根目录行显现折叠按钮 → 悬停按钮提示 → 点击后仅折叠该工作区、同级工作区保持展开 → 折叠态显示展开箭头 → 再次点击仅恢复根与一级子目录」的真实窗口截图，统一裁剪侧边栏区域、把工具栏绝对路径条带以主题背景色遮盖后合成演示 GIF，替换此前脚本绘制的流程示意图；同步 README 双语替代文本与录制说明。顺带修复 `Project/src-tauri/tauri.conf.json` 版本号因早期批量替换导致的中文编码损坏（已从 git 恢复后仅改版本行）。前端测试 41/41 通过、`npm run build` 通过。未打包安装包、未发布 Release。
+- **Agent 工具**：DeepSeek Harness
+- **大语言模型**：deepseek-v4.1-flash
+
+### 2026-12-17 23:02:40 (UTC+8)
+- **日期时间**：2026-12-17 23:02:40 (UTC+8)
+- **修改的文件**：
+  - 新增 `Project/src/core/layout/treeCollapse.ts`、`Project/tests/v113.test.mjs`、`Project/src/assets/release-notes/v1.1.3.zh-CN.md`、`Project/src/assets/release-notes/v1.1.3.en-US.md`、`Assets/demos/06-workspace-fold.gif`、`Project/src/assets/demos/06-workspace-fold.gif`、`Project/src/assets/demos/v1.1.3/workspace-fold.gif`
+  - 修改 `Project/src/stores/workspaceStore.ts`、`Project/src/features/explorer/ExplorerPanel.tsx`、`Project/src/styles/workbench.css`、`Project/src/core/i18n/zh-CN.ts`、`Project/src/core/i18n/en-US.ts`、`Project/src/core/releaseNotes.ts`、`Project/scripts/record-demos/generate-demos.mjs`、`Project/scripts/record-demos/README.md`、`Project/tests/v110.test.mjs`、`Project/tests/v111.test.mjs`、`Project/tests/v112.test.mjs`
+  - 修改版本号文件 `Project/package.json`、`Project/package-lock.json`、`Project/src-tauri/tauri.conf.json`、`Project/src-tauri/Cargo.toml`、`Project/src-tauri/Cargo.lock`
+  - 更新 `README.md`、`README.en.md`、`AGENTS.md`、`Operation.md`
+- **修改文件的作用**：执行 MDReader v1.1.3 单工作区目录一键折叠计划：新增 `treeCollapse.ts` 前缀匹配/折叠子树/展开一级纯逻辑；`workspaceStore` 新增 `collapseWorkspaceSubtree`、`expandWorkspaceTopLevel`、`collapseAllWorkspaces` 三个动作（子树按大小写与分隔符归一化判定，缓存与选中项保留）；`ExplorerPanel` 每个根目录行新增悬浮「折叠此工作区 / 展开此工作区」按钮（`stopPropagation`、`aria-label`、`aria-expanded`、焦点环、折叠后滚动回根目录行），顶部栏全部折叠补充 `aria-label` 与 `title` 弱化说明；补充中英文案与三主题可见性样式；新增 `v113.test.mjs`（前端全量 41/41、Rust 31/31 通过，`npm run build` 通过），版本升至 1.1.3，撰写中英文更新说明并接入 `releaseNotes.ts`，以零依赖脚本生成 `06-workspace-fold.gif` 演示动图（说明为流程演示示意，待候选版实机录屏替换），同步中英文 README 按工作区折叠说明，更新目录结构并记录本次操作。未打包安装包、未发布 Release。
+- **Agent 工具**：DeepSeek Harness
+- **大语言模型**：deepseek-v4.1-flash
+
 ### 2026-12-17 22:52:10 (UTC+8)
 - **日期时间**：2026-12-17 22:52:10 (UTC+8)
 - **修改的文件**：
