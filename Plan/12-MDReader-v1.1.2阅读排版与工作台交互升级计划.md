@@ -60,7 +60,15 @@
 
 以编辑器实际滚动位置驱动缩略图内容和滑块，复用现有分屏同步逻辑。切换标签或卸载时清理监听。用同一长文、相同起点和同组滚轮输入分别在正文、缩略图、滑块上操作，比较最终首行和滚动偏移。检查快速反向、上下边界、短文、点击和拖拽，确保无漂移、跳动或串到其他标签。
 
-## 6. README 下载入口与中英文实机演示
+## 6. 中英文 README 版本徽章、下载入口与实机演示
+
+### 自动显示最新 Release 版本号
+
+将 `README.md` 和 `README.en.md` 顶部固定显示 `v1.1.0` 的版本徽章替换为 Shields.io 动态徽章。两份文档均以 GitHub 标记为 Latest 的 Release 标签为准，保留版本号的 `v` 前缀、蓝色和 `flat-square` 样式。点击徽章与点击下载入口均跳转到 [最新 Release](https://github.com/See-YouL/MDReader/releases/latest)，移除固定的 `/releases/tag/v1.1.0` 链接。
+
+发布 v1.1.2 并将其标记为 Latest 后，待徽章缓存刷新，核对两份 README 均自动显示 `v1.1.2`，并分别点击徽章验证跳转。后续切换 Latest 时无需修改 README。
+
+### 下载入口去除版本号
 
 中英文 README 顶部导航的下载链接统一去掉版本号，保留现有的 [最新版本链接](https://github.com/See-YouL/MDReader/releases/latest)。
 
