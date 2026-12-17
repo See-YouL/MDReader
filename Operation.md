@@ -12,6 +12,13 @@
 
 <!-- 新记录请直接追加在此行下方（最新记录在最顶部） -->
 
+### 2026-12-17 23:48:20 (UTC+8)
+- **日期时间**：2026-12-17 23:48:20 (UTC+8)
+- **修改的文件**：删除 `Project/release-notes-v1.1.3-gh.md`（仅作 GitHub Release 说明正文草稿，发布后不再入库）；新增 git 标签 `v1.1.3` 与 GitHub Release `MDReader v1.1.3`；发布 Project/src-tauri/target/release/bundle/nsis/MDReader_1.1.3_x64-setup.exe、Project/src-tauri/target/release/bundle/msi/MDReader_1.1.3_x64_zh-CN.msi；修改 Project/src/components/SettingsView.tsx（设置页补充「查看 v1.1.2 更新说明」入口）、`Operation.md`。
+- **修改文件的作用**：完成 v1.1.3 打包与开源发布：EXE 9367603 字节 / SHA-256 5A72263A…415D71，MSI 11182080 字节 / SHA-256 7C85B2A4…B2C90C；提交 1cd14eb 推送至 origin/main，创建标签 v1.1.3 并发布正式 Release（Latest），内置检查更新可识别 1.1.3；发布说明正文草稿移出仓库，并补回设置页缺失的 v1.1.2 更新说明回看入口。
+- **Agent 工具**：DeepSeek Harness
+- **大语言模型**：deepseek-v4.1-flash
+
 ### 2026-12-17 23:41:18 (UTC+8)
 - **日期时间**：2026-12-17 23:41:18 (UTC+8)
 - **修改的文件**：
