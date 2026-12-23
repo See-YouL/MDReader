@@ -742,7 +742,170 @@ function buildEditorDiffSettingsGif() {
   return encodeGif(W, H, frames);
 }
 
-// 6. Hero Banner PNG (WCAG Dark left | WCAG Light right split comparison)
+// 6. Per-Workspace One-Click Directory Fold (v1.1.3)
+// Mirrors assets/release-notes/v1.1.3.*.md scene 1: two deeply expanded workspaces,
+// the first one folded from its root row (expand icon appears), then reopened one level.
+function buildWorkspaceFoldGif() {
+  const W = 720, H = 400;
+  const frames = [];
+  const sidebarX = 42;
+  const rowH = 16;
+  const workspaces = [
+    {
+      name: "FM26-ROBOT-ARM",
+      color: 18,
+      children: [
+        { depth: 1, label: "HARDWARE", dir: true },
+        { depth: 2, label: "SCHEMATICS", dir: true },
+        { depth: 3, label: "POWER.KICAD_SCH", dir: false },
+        { depth: 2, label: "PINOUT.MD", dir: false },
+        { depth: 1, label: "FIRMWARE", dir: true },
+        { depth: 2, label: "CONTROL.C", dir: false },
+        { depth: 2, label: "BOARD_CONFIG.H", dir: false },
+        { depth: 1, label: "README.MD", dir: false },
+      ],
+    },
+    {
+      name: "BACKEND-DOCS",
+      color: 21,
+      children: [
+        { depth: 1, label: "GUIDE", dir: true },
+        { depth: 2, label: "API-REFERENCE.MD", dir: false },
+        { depth: 1, label: "ARCHIVE", dir: true },
+        { depth: 2, label: "OLD-RFC.MD", dir: false },
+      ],
+    },
+  ];
+
+  for (let stage = 0; stage < 4; stage += 1) {
+    const c = new Canvas(W, H, 0);
+    drawShell(c, {
+      title: "PER-WORKSPACE FOLD (2 ROOTS)",
+      statusGit: "MAIN",
+      statusTheme: "WCAG DARK",
+    });
+
+    // Explorer panel header with the unchanged global "Collapse all" toolbar button
+    c.text("WORKSPACES (2)", sidebarX, 38, 7, 1);
+    c.pill(196, 32, 20, 14, 2, 4);
+    c.rect(201, 35, 11, 1, 3);
+    c.rect(201, 38, 11, 1, 3);
+    c.rect(201, 41, 11, 1, 3);
+    c.rect(206, 34, 1, 2, 3);
+    c.rect(206, 42, 1, 2, 3);
+    c.rect(34, 50, 186, 1, 4);
+
+    let y = 58;
+    let firstRootY = 0;
+    workspaces.forEach((ws, index) => {
+      const folded = index === 0 && (stage === 1 || stage === 2);
+      const hovered =
+        (index === 0 && stage === 0) || (index === 1 && stage === 3);
+      firstRootY = index === 0 ? y : firstRootY;
+
+      if (hovered) {
+        c.rect(34, y - 3, 186, rowH, 3);
+      } else if (index === 1) {
+        c.rect(34, y - 3, 186, rowH, 25);
+      }
+
+      // Chevron + folder glyph + root name
+      c.rect(sidebarX, y + 2, 4, 1, 7);
+      c.rect(sidebarX, y + 2, 1, 4, 7);
+      c.strokeRect(sidebarX + 8, y + 1, 8, 7, index === 0 ? ws.color : 7);
+      c.text(ws.name, sidebarX + 20, y, index === 0 ? 9 : 8, 1);
+
+      // Per-workspace fold button (row right edge)
+      const btnX = 194;
+      const exposed = hovered || folded;
+      if (exposed) {
+        c.rect(btnX, y - 2, 15, 13, 3);
+        c.strokeRect(btnX, y - 2, 15, 13, 16);
+        c.rect(btnX + 3, y + 1, 9, 1, 9);
+        c.rect(btnX + 3, y + 3, 9, 1, 9);
+        c.rect(btnX + 3, y + 5, 9, 1, 9);
+        // Folded rows show the "expand" arrows instead of the "collapse" ones
+        c.rect(btnX + 6, y - 1, 1, 2, 9);
+        c.rect(btnX + 8, y - 1, 1, 2, 9);
+        if (folded) {
+          c.rect(btnX + 6, y + 8, 1, 2, 9);
+          c.rect(btnX + 8, y + 8, 1, 2, 9);
+        } else {
+          c.rect(btnX + 6, y + 7, 1, 2, 9);
+          c.rect(btnX + 8, y + 7, 1, 2, 9);
+        }
+      }
+      y += rowH;
+
+      if (!folded) {
+        ws.children.forEach((child) => {
+          const cx = sidebarX + 10 + child.depth * 12;
+          if (child.dir) {
+            c.rect(cx, y + 2, 4, 1, 7);
+            c.rect(cx, y + 2, 1, 4, 7);
+            c.rect(cx + 8, y + 1, 8, 7, index === 0 ? ws.color : 7);
+          } else {
+            c.rect(cx + 8, y + 1, 7, 8, 7);
+          }
+          c.text(child.label, cx + 19, y, child.dir ? 8 : 7, 1);
+          y += rowH;
+        });
+      } else {
+        c.text(
+          stage === 1 ? "FOLDED - 1 CLICK" : "FOLDED - SIBLING INTACT",
+          sidebarX + 30,
+          y,
+          7,
+          1
+        );
+        y += rowH;
+      }
+      y += 2;
+    });
+
+    // Cursor over the first root row fold button on stages 0-1
+    if (stage <= 1) c.cursor(200, firstRootY + 1);
+    if (stage === 2) c.cursor(180, 300);
+
+    // Main canvas explaining the active stage
+    c.text("MULTI-WORKSPACE EXPLORER", 248, 84, 17, 2);
+    const captions = [
+      ["TWO WORKSPACES DEEPLY EXPANDED", "CLICK THE ROOT-ROW FOLD BUTTON"],
+      ["ONLY WORKSPACE 1 COLLAPSED", "WORKSPACE 2 KEEPS ITS FULL TREE"],
+      ["SIBLING, TABS AND OUTLINE INTACT", "TOOLTIP: COLLAPSE THIS WORKSPACE"],
+      ["CLICK AGAIN TO REOPEN ONE LEVEL", "DEEPER FOLDERS STAY CLOSED"],
+    ][stage];
+    c.pill(248, 124, 428, 66, 2, 16);
+    c.text(captions[0], 264, 142, 9, 1);
+    c.text(captions[1], 264, 164, stage === 1 ? 18 : 7, 1);
+
+    // Hover tooltip preview for the per-workspace button
+    if (stage !== 0) {
+      c.pill(60, 214, 152, 18, 2, 5);
+      c.text(
+        stage === 3 ? "EXPAND THIS WORKSPACE" : "COLLAPSE THIS WORKSPACE",
+        68,
+        220,
+        8,
+        1
+      );
+    }
+
+    // Opened documents / outline stay untouched in every stage
+    c.rect(34, 262, 186, 1, 4);
+    c.text("V OPEN DOCUMENTS (2)", 42, 270, 7, 1);
+    c.text("> PINOUT.MD", 48, 288, 9, 1);
+    c.text("> API-REFERENCE.MD", 48, 306, 7, 1);
+    c.rect(34, 330, 186, 1, 4);
+    c.text("V OUTLINE", 42, 338, 7, 1);
+    c.text("H1 OVERVIEW  H2 PINOUT", 48, 354, 7, 1);
+
+    frames.push({ canvas: c, delayCs: stage === 0 ? 140 : 130 });
+  }
+  return encodeGif(W, H, frames);
+}
+
+// 7. Hero Banner PNG (WCAG Dark left | WCAG Light right split comparison)
 function buildHeroPng() {
   const W = 960, H = 440;
   const c = new Canvas(W, H, 0);
@@ -797,6 +960,7 @@ const outputs = [
   ["03-vscode-one-click.gif", buildVsCodeOneClickGif()],
   ["04-workspace-manager-resize.gif", buildWorkspaceManagerGif()],
   ["05-editor-diff-and-settings.gif", buildEditorDiffSettingsGif()],
+  ["06-workspace-fold.gif", buildWorkspaceFoldGif()],
   ["hero-workbench-dark-light.png", buildHeroPng()],
 ];
 

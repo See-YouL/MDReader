@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
+  ChevronsUpDown,
   Copy,
   ExternalLink,
   FileCode2,
@@ -19,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useMenuPosition } from "../../core/layout/useMenuPosition";
+import { isSubtreeCollapsed } from "../../core/layout/treeCollapse";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useI18n } from "../../core/i18n";
 import {
@@ -60,6 +62,9 @@ export function ExplorerPanel() {
     addFolderToWorkspace,
     removeFolderFromWorkspace,
     toggleDirExpanded,
+    collapseWorkspaceSubtree,
+    expandWorkspaceTopLevel,
+    collapseAllWorkspaces,
     refreshDirectory,
     setSelectedPath,
     createFile,
@@ -332,6 +337,22 @@ export function ExplorerPanel() {
     selectedRoot.current?.scrollIntoView({ block: "nearest" });
   }, [selectedPath, folders]);
 
+  // Root rows by path, so collapsing a subtree can bring its root row back into
+  // view instead of leaving the panel scrolled past the (now shorter) tree.
+  const rootRowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const rootScrollRequest = useRef<string | null>(null);
+  const collapseWorkspaceRow = (folderPath: string) => {
+    rootScrollRequest.current = folderPath;
+    collapseWorkspaceSubtree(folderPath);
+    if (selectedPath !== folderPath) setSelectedPath(folderPath);
+  };
+  useEffect(() => {
+    const target = rootScrollRequest.current;
+    if (!target) return;
+    rootScrollRequest.current = null;
+    rootRowRefs.current[target]?.scrollIntoView({ block: "nearest" });
+  }, [expandedDirs]);
+
   useMenuPosition(menuRef, contextMenu);
 
   return (
@@ -361,10 +382,9 @@ export function ExplorerPanel() {
           <button
             type="button"
             className="mdr-mini-btn"
-            title={t.collapse}
-            onClick={() =>
-              useWorkspaceStore.setState({ expandedDirs: {}, selectedPath: null })
-            }
+            title={`${t.collapse} — ${t.collapseAllHint}`}
+            aria-label={`${t.collapse} — ${t.collapseAllHint}`}
+            onClick={() => collapseAllWorkspaces()}
           >
             <ChevronsDownUp size={13} />
           </button>
@@ -404,12 +424,25 @@ export function ExplorerPanel() {
           <div className="mdr-multiroot-list">
             {folders.map((folder) => {
               const isExpanded = Boolean(expandedDirs[folder.path]);
+              const subtreeCollapsed = isSubtreeCollapsed(
+                folder.path,
+                expandedDirs
+              );
+              const foldLabel = subtreeCollapsed
+                ? `${t.expandWorkspace}：${folder.name}`
+                : `${t.collapseWorkspace}：${folder.name}`;
               return (
                 <div key={folder.id} className="mdr-multiroot-folder">
                   <div
-                    ref={selectedPath === folder.path ? selectedRoot : undefined}
+                    ref={(node) => {
+                      rootRowRefs.current[folder.path] = node;
+                      if (selectedPath === folder.path) {
+                        selectedRoot.current = node;
+                      }
+                    }}
                     className={
                       "mdr-tree-row mdr-multiroot-header" +
+                      (subtreeCollapsed ? " is-folded" : "") +
                       (selectedPath === folder.path ? " is-selected" : "")
                     }
                     tabIndex={0}
@@ -456,6 +489,29 @@ export function ExplorerPanel() {
                     <span className="mdr-tree-label mdr-multiroot-name">
                       {folder.name}
                     </span>
+                    <button
+                      type="button"
+                      className={`mdr-mini-btn mdr-multiroot-fold${
+                        subtreeCollapsed ? " is-folded" : ""
+                      }`}
+                      title={foldLabel}
+                      aria-label={foldLabel}
+                      aria-expanded={!subtreeCollapsed}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (subtreeCollapsed) {
+                          void expandWorkspaceTopLevel(folder.path);
+                        } else {
+                          collapseWorkspaceRow(folder.path);
+                        }
+                      }}
+                    >
+                      {subtreeCollapsed ? (
+                        <ChevronsUpDown size={13} />
+                      ) : (
+                        <ChevronsDownUp size={13} />
+                      )}
+                    </button>
                     <div
                       className="mdr-multiroot-actions"
                       onClick={(e) => e.stopPropagation()}

@@ -49,6 +49,11 @@ Manage documentation from multiple repositories side by side inside **a single M
 - **Multi-root folders in one window**: Click any favorited workspace to append it into the current window by default — Explorer tree, `Ctrl+P` quick search, and Git repository switcher all stay seamlessly linked.
 - **Per-folder favorites & multi-window**: Save individual project folders, append/replace in place, or open any folder in an independent window with theme, language, zoom, and proxy settings synced live.
 - **Dedicated Activity Bar panels & drag reordering**: Explorer (workspace tree), Open Documents, Outline, Workspace Manager, and Source Control each have their own icon and can be drag-reordered vertically with persistent order.
+- **One-click per-workspace directory folding**: Every root row in Explorer has its own **Collapse This Workspace / Expand This Workspace** button that folds only that project's subtree — other workspaces, open documents and the outline stay untouched; clicking again restores just the root plus its first level, while the toolbar's "Collapse all" still folds every workspace at once.
+
+<div align="center">
+<img src="Assets/demos/06-workspace-fold.gif" alt="Real-app demo: hovering a workspace root row reveals its own fold button, the button tooltip names the action, one click folds only that workspace while siblings stay expanded, and a second click restores just the root plus its first level" width="84%" />
+</div>
 
 ---
 

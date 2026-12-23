@@ -4762,6 +4762,32 @@ mark.mdr-find-hit.is-current {
   display: inline-flex;
 }
 
+/*
+ * Per-workspace fold toggle. It is ordered before the hover action group so both
+ * never overlap; the group is hidden (display:none) on hover, which shifts this
+ * button to the row end. Kept visible when focused for keyboard users and when
+ * the subtree is already collapsed so the "expand" affordance stays discoverable.
+ */
+.mdr-multiroot-fold {
+  flex-shrink: 0;
+  margin-left: auto;
+  opacity: 0;
+  color: var(--mdr-ui-fg-muted);
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.mdr-multiroot-header:hover .mdr-multiroot-fold,
+.mdr-multiroot-header:focus-within .mdr-multiroot-fold,
+.mdr-multiroot-fold:focus-visible,
+.mdr-multiroot-fold.is-folded {
+  opacity: 1;
+}
+
+.mdr-multiroot-fold:focus-visible {
+  outline: 1px solid var(--mdr-ui-accent, currentColor);
+  outline-offset: -1px;
+}
+
 .mdr-git-multiroot-picker {
   padding: 0 2px 6px;
 }

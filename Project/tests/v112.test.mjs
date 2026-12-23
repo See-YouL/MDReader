@@ -284,8 +284,9 @@ test("v1.1.2 bilingual release notes resolve all offline real-app assets and REA
     assert.ok(stat.size > 1024, `Asset ${file} must be non-empty (${stat.size} bytes)`);
     mocks["../assets/demos/" + file] = "/assets/" + file;
   }
+  mocks["../assets/demos/v1.1.3/workspace-fold.gif"] = "/assets/v1.1.3/workspace-fold.gif";
   for (const locale of ["zh-CN", "en-US"]) {
-    for (const version of ["1.1.0", "1.1.1", "1.1.2"]) {
+    for (const version of ["1.1.0", "1.1.1", "1.1.2", "1.1.3"]) {
       const p = `assets/release-notes/v${version}.${locale}.md`;
       mocks["../" + p + "?raw"] = readSrc(p);
     }
@@ -295,10 +296,11 @@ test("v1.1.2 bilingual release notes resolve all offline real-app assets and REA
     "core/releaseNotes.ts",
     mocks
   );
-  assert.equal(RELEASE_NOTES_VERSION, "1.1.2");
+  // v1.1.3 superseded the default release-notes version; history stays bundled
+  assert.equal(RELEASE_NOTES_VERSION, "1.1.3");
 
   for (const locale of ["zh-CN", "en-US"]) {
-    const { title, content } = getBundledReleaseNotes(locale);
+    const { title, content } = getBundledReleaseNotes(locale, "1.1.2");
     assert.match(title, /1\.1\.2/);
     assert.doesNotMatch(content, /__V112_/);
     const { html } = renderMarkdownDocument(content);

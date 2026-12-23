@@ -121,12 +121,15 @@ test("shouldShowReleaseNotesOnStartup triggers on upgrade and stays quiet on cle
     "../assets/demos/v1.1.2/minimap-wheel-sync.gif": { default: "mm.gif" },
     "../assets/demos/v1.1.2/git-commit-before-after.png": { default: "git.png" },
     "../assets/demos/v1.1.2/readme-preview.png": { default: "readme.png" },
+    "../assets/demos/v1.1.3/workspace-fold.gif": { default: "fold.gif" },
     "../assets/release-notes/v1.1.0.en-US.md?raw": { default: "# EN" },
     "../assets/release-notes/v1.1.0.zh-CN.md?raw": { default: "# ZH" },
     "../assets/release-notes/v1.1.1.en-US.md?raw": { default: "# EN" },
     "../assets/release-notes/v1.1.1.zh-CN.md?raw": { default: "# ZH" },
     "../assets/release-notes/v1.1.2.en-US.md?raw": { default: "# EN" },
     "../assets/release-notes/v1.1.2.zh-CN.md?raw": { default: "# ZH" },
+    "../assets/release-notes/v1.1.3.en-US.md?raw": { default: "# EN" },
+    "../assets/release-notes/v1.1.3.zh-CN.md?raw": { default: "# ZH" },
   });
 
   assert.equal(shouldShowReleaseNotesOnStartup("1.1.0", "1.0.3", false), true);

@@ -36,11 +36,12 @@ test("both editions of offline notes keep their GIFs and strong text", () => {
       "v1.1.2/minimap-wheel-sync.gif",
       "v1.1.2/git-commit-before-after.png",
       "v1.1.2/readme-preview.png",
+      "v1.1.3/workspace-fold.gif",
     ]) {
       mocks["../assets/demos/" + file] = prefix + file;
     }
     for (const locale of ["zh-CN", "en-US"]) {
-      for (const version of ["1.1.0", "1.1.1", "1.1.2"]) {
+      for (const version of ["1.1.0", "1.1.1", "1.1.2", "1.1.3"]) {
         const path = "assets/release-notes/v" + version + "." + locale + ".md";
         mocks["../" + path + "?raw"] = read(path);
       }
@@ -103,6 +104,7 @@ test("migrate once, preserve aliases, append, refocus, replace and remove indepe
     removeItem: key => data.delete(key),
   };
   const { useWorkspaceStore: { getState: get } } = load("stores/workspaceStore.ts", {
+    "../core/layout/treeCollapse": load("core/layout/treeCollapse.ts"),
     "../core/platform/ipc": {
       getPathInfo: async path => ({ exists: path !== "missing", isDir: true, path, name: path }),
       readDirectoryEntries: async () => [], broadcastPrefsChanged: async () => {},
